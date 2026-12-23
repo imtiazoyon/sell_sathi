@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+<TextView style="@style/ScreenTitle" android:text="সেলসাথী এজেন্ট"/>
+<TextView style="@style/ScreenSubtitle" android:text="নিয়মভিত্তিক পাইলট · আসল দোকানের ডেটা। AI ও সোশ্যাল মেসেজ এখনও যুক্ত নয়।"/>
+<LinearLayout android:id="@+id/agent_chat" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+<EditText android:id="@+id/agent_question" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="এই মাসের বিক্রি কত?" android:maxLength="500" android:inputType="textMultiLine"/>
+<Button android:id="@+id/agent_send" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="এজেন্টকে পাঠান"/>
+<TextView style="@style/ScreenSubtitle" android:text="অর্ডার: ক্রেতা | পণ্য | পরিমাণ"/>
+<TextView style="@style/ScreenTitle" android:text="অটোমেশন নিয়ম"/>
+<TextView android:id="@+id/agent_state" style="@style/ScreenSubtitle" android:text="লোড হচ্ছে…"/>
+<Switch android:id="@+id/agent_enabled" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="প্রতি ঘণ্টায় পরীক্ষা"/>
+<EditText android:id="@+id/agent_threshold" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="কম স্টকের সীমা" android:text="5" android:inputType="number"/>
+<Button android:id="@+id/agent_save" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="নিয়ম সেভ করুন"/>
+<Button android:id="@+id/agent_run" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="এখন পরীক্ষা করুন"/>
+</LinearLayout>

@@ -1,0 +1,24 @@
+import {PGlite} from '@electric-sql/pglite';import {readFileSync} from 'node:fs';
+const db=new PGlite(),base='backend';
+await db.exec(`create role anon; create role authenticated;create schema auth;create table auth.users(id uuid primary key,aud text,role text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;`);
+for(const f of ['001_initial.sql','001b_private_schema.sql','002_authenticated_pilot_api.sql','004_business_agent.sql'])await db.exec((f==='001b_private_schema.sql'?'begin;':'')+readFileSync(base+'/migrations/'+f,'utf8')+(f==='001b_private_schema.sql'?'commit;':''));
+await db.exec(readFileSync(base+'/tests/authenticated_pilot.sql','utf8'));
+await db.exec(`insert into auth.users values('00000000-0000-0000-0000-000000000001','authenticated','authenticated'),('00000000-0000-0000-0000-000000000002','authenticated','authenticated');
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+do $$declare s bigint;p bigint;o bigint;m jsonb;begin
+s:=public.ss_create_shop('Test');p:=public.ss_save_product(s,'Item',45050,3,null);
+m:=public.ss_agent_snapshot(s);if (m->>'enabled')::boolean or (m->'metrics'->>'stock_units')::int<>3 then raise exception 'default rules';end if;
+o:=public.ss_create_order(s,'Fictional',jsonb_build_array(jsonb_build_object('product_id',p,'quantity',2)),'00000000-0000-0000-0000-000000000003');
+m:=public.ss_agent_snapshot(s);if (m->'metrics'->>'pending_orders')::int<>1 then raise exception 'pending';end if;
+perform public.ss_change_order(s,o,'confirm');m:=public.ss_agent_snapshot(s);if (m->'metrics'->>'monthly_paid_paisa')::int<>0 then raise exception 'unpaid sale counted';end if;
+perform public.ss_change_order(s,o,'record_payment');m:=public.ss_agent_set_rules(s,true,2);
+if not (m->>'enabled')::boolean or (m->'metrics'->>'monthly_paid_paisa')::int<>90100 or (m->'metrics'->'low_stock'->0->>'stock')::int<>1 or m->'last_run' is null then raise exception 'bad metrics or rule';end if;
+perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+begin perform public.ss_agent_snapshot(s);raise exception 'cross shop permitted';exception when insufficient_privilege then null;end;
+begin perform public.ss_agent_set_rules(s,false,5);raise exception 'cross shop write permitted';exception when insufficient_privilege then null;end;
+perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+perform public.ss_change_order(s,o,'cancel');m:=public.ss_agent_run(s);
+if (m->'metrics'->>'monthly_paid_paisa')::int<>0 or (m->'metrics'->>'stock_units')::int<>3 then raise exception 'cancel wrong';end if;
+end $$; reset role; select salessathi.agent_run_enabled();`);
+console.log('PASS: existing orders, opt-in automation, paid monthly revenue, stock alerts, tenant isolation, cancel, scheduled runner');await db.close();

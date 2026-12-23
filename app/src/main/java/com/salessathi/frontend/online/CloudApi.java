@@ -67,6 +67,9 @@ public final class CloudApi {
   public byte[] downloadPhoto(String path)throws Exception{
     HttpURLConnection c=photoConnection(path,true);try{c.setRequestMethod("GET");int status=c.getResponseCode();if(status!=200)throw new IOException("ছবি পাওয়া যায়নি।");ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>1048576)throw new IOException("ছবি অনেক বড়।");out.write(buf,0,n);}}return out.toByteArray();}finally{c.disconnect();}
   }
+  public JSONObject agentSnapshot(long shop)throws Exception{return (JSONObject)rpc("ss_agent_snapshot",obj("p_shop",shop));}
+  public JSONObject agentRules(long shop,boolean enabled,int threshold)throws Exception{return (JSONObject)rpc("ss_agent_set_rules",obj("p_shop",shop,"p_enabled",enabled,"p_threshold",threshold));}
+  public JSONObject agentRun(long shop)throws Exception{return (JSONObject)rpc("ss_agent_run",obj("p_shop",shop));}
   public void createOrder(long shop,String customer,long product,int qty,String requestKey)throws Exception{rpc("ss_create_order",obj("p_shop",shop,"p_customer",customer,"p_items",new JSONArray().put(obj("product_id",product,"quantity",qty)),"p_request_key",requestKey));}
   public void changeOrder(long shop,long order,String action)throws Exception{rpc("ss_change_order",obj("p_shop",shop,"p_order",order,"p_action",action));}
 }
