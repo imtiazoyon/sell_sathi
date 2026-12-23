@@ -1,0 +1,25 @@
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync} from 'node:fs';
+const db=new PGlite(),base='backend';
+await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key,aud text,role text); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant usage on schema auth to authenticated;
+create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(bucket_id text,name text,primary key(bucket_id,name)); alter table storage.objects enable row level security; grant usage on schema storage to anon,authenticated; grant select,insert,update,delete on storage.objects to anon,authenticated;`);
+for (let f of ['001_initial.sql','001b_private_schema.sql','002_authenticated_pilot_api.sql','003_product_photos.sql']) await db.exec((f==='001b_private_schema.sql'?'begin;':'')+readFileSync(base+'/migrations/'+f,'utf8')+(f==='001b_private_schema.sql'?'commit;':''));
+await db.exec(readFileSync(base+'/tests/authenticated_pilot.sql','utf8'));
+await db.exec(`insert into auth.users values('00000000-0000-0000-0000-000000000001','authenticated','authenticated'),('00000000-0000-0000-0000-000000000002','authenticated','authenticated'),('00000000-0000-0000-0000-000000000003','authenticated','authenticated');
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+do $$declare s bigint;p bigint; path text;begin
+s:=public.ss_create_shop('Photo test');p:=public.ss_save_product(s,'Sample',100,3,null);path:=s||'/'||p||'.jpg';
+insert into storage.objects values('salessathi-product-photos',path);
+if (public.ss_dashboard(s)->'products'->0->>'photo_path')<>path then raise exception 'dashboard missing photo';end if;
+insert into storage.objects values('salessathi-product-photos',path) on conflict(bucket_id,name) do update set name=excluded.name;
+begin insert into storage.objects values('salessathi-product-photos',s||'/999.jpg');raise exception 'non-product upload permitted';exception when insufficient_privilege then null;end;
+perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+if exists(select 1 from storage.objects) then raise exception 'other shop read';end if;
+begin insert into storage.objects values('salessathi-product-photos',path);raise exception 'other shop write';exception when insufficient_privilege then null;end;
+perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+delete from storage.objects where name=path;
+if (public.ss_dashboard(s)->'products'->0->>'photo_path') is not null then raise exception 'photo delete failed';end if;
+end $$; reset role;`);
+console.log('PASS legacy API tests, owner upload/replace/delete, dashboard path, cross-shop and nonexistent product denied');
+await db.close();
