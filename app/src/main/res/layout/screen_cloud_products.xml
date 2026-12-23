@@ -1,0 +1,1 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/FrontColumn"><TextView style="@style/ScreenTitle" android:text="পণ্য ও স্টক"/><LinearLayout android:id="@+id/cloud_product_list" style="@style/FrontColumn"/></LinearLayout>

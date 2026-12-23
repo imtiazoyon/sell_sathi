@@ -17,7 +17,7 @@ public final class LoginScreen extends Screen {
   public LoginScreen(MainActivity host){super(host);}
   public void show(){
     host.setContentView(R.layout.screen_login);
-    host.findViewById(R.id.login_demo).setOnClickListener(v->host.enterDemo(0));
+    host.findViewById(R.id.login_online).setOnClickListener(v->host.openOnline());host.findViewById(R.id.login_demo).setOnClickListener(v->host.enterDemo(0));
     host.findViewById(R.id.login_channels).setOnClickListener(v->host.enterDemo(5));
   }
 }

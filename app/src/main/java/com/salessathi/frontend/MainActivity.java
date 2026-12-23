@@ -27,7 +27,7 @@ public final class MainActivity extends Activity {
   public LinearLayout slot(){return slot;}
   public int channel(){return channel;}
   public String contact(){return contact;}
-  public void enterDemo(int next){entered=true;store.enter();go(next);}
+  public void openOnline(){startActivity(new android.content.Intent(this,com.salessathi.frontend.online.CloudActivity.class));} public void enterDemo(int next){entered=true;store.enter();go(next);}
   public void go(int route){page=route;contact=null;render();}
   public void chooseChannel(int n){channel=n;contact=null;render();}
   public void openChat(String person){contact=person;render();}

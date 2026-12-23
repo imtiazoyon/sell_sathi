@@ -16,7 +16,7 @@ import java.text.NumberFormat;
 public final class SettingsScreen extends Screen {
   public SettingsScreen(MainActivity host){super(host);}
   public void show(){
-    mount(R.layout.screen_settings,null,null);
+    mount(R.layout.screen_settings,null,null);LinearLayout online=card(CARD);add(online,button("\u0985\u09a8\u09b2\u09be\u0987\u09a8 \u09b2\u0997\u0987\u09a8 \u0995\u09b0\u09c1\u09a8",true,host::openOnline),8);
     LinearLayout c=card(CARD);add(c,label("দোকানের সেটআপ",17,INK,true),0);caption(c,store.shop.isEmpty()?"এখনো দোকানের নাম দেওয়া হয়নি":store.shop);
     add(c,button("দোকানের নাম সেট করুন",false,this::shopForm),8);
     LinearLayout d=card(CARD);add(d,label("চ্যানেল সংযোগ",17,INK,true),0);

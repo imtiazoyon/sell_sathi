@@ -1,0 +1,1 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/FrontColumn"><TextView style="@style/ScreenTitle" android:text="অর্ডার"/><TextView style="@style/ScreenSubtitle" android:text="পেমেন্টের হিসাব নথিভুক্ত হয়; প্রকৃত টাকা লেনদেন নয়।"/><LinearLayout android:id="@+id/cloud_order_list" style="@style/FrontColumn"/></LinearLayout>
