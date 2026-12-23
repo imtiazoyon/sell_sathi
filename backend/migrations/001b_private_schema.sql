@@ -1,0 +1,10 @@
+SET LOCAL search_path = salessathi, pg_catalog;
+ALTER TABLE shops ENABLE ROW LEVEL SECURITY;
+ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON SCHEMA salessathi FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON ALL TABLES IN SCHEMA salessathi FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA salessathi FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA salessathi FROM PUBLIC, anon, authenticated;
+ALTER VIEW shop_sales SET (security_invoker = true);
