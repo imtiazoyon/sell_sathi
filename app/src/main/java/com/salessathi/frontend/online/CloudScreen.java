@@ -15,6 +15,7 @@ abstract class CloudScreen {
   View mount(int layout,LinearLayout slot){return host.getLayoutInflater().inflate(layout,slot,true);}
   TextView label(String s){TextView v=new TextView(host);v.setText(s);v.setTextSize(16);v.setTextColor(Color.rgb(28,58,45));v.setPadding(0,dp(7),0,dp(7));return v;}
   void text(LinearLayout l,String s){l.addView(label(s));}
+  void productRow(LinearLayout list,JSONObject p){LinearLayout row=new LinearLayout(host);row.setGravity(Gravity.CENTER_VERTICAL);ImageView image=new ImageView(host);image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setImageResource(android.R.drawable.ic_menu_gallery);image.setContentDescription("পণ্যের ছবি");LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(dp(56),dp(56));size.setMarginEnd(dp(10));row.addView(image,size);TextView name=label(p.optString("name")+" • "+money(p.optLong("price_paisa"))+" • স্টক "+p.optInt("stock"));row.addView(name,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));list.addView(row);host.loadPhoto(p.optString("photo_path",""),image);}
   void btn(LinearLayout l,String title,Runnable run){Button b=new Button(host);b.setText(title);b.setAllCaps(false);b.setOnClickListener(v->run.run());l.addView(b);}
   JSONArray items(String key){JSONArray a=host.data.optJSONArray(key);return a==null?new JSONArray():a;}
   String money(long p){return "৳"+NumberFormat.getNumberInstance(Locale.forLanguageTag("bn-BD")).format(p/100.0);}
