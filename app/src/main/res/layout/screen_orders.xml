@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/FrontColumn">
+
+<TextView android:id="@+id/screen_title" style="@style/ScreenTitle" android:text="অর্ডার"/>
+<TextView android:id="@+id/screen_subtitle" style="@style/ScreenSubtitle" android:text="নিশ্চিত করলে স্টক কমবে; পেমেন্ট নেওয়া হবে না।"/>
+<TextView android:id="@+id/screen_primary" style="@style/PrimaryButton" android:text="+ অর্ডার খসড়া"/>
+
+<LinearLayout android:id="@+id/screen_content" style="@style/FrontColumn"></LinearLayout>
+</LinearLayout>

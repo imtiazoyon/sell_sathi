@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/FrontColumn">
+
+<TextView android:id="@+id/screen_title" style="@style/ScreenTitle" android:text="পণ্য ও স্টক"/>
+<TextView android:id="@+id/screen_subtitle" style="@style/ScreenSubtitle" android:text="পণ্যের দাম এবং স্টক এখান থেকেই বদলানো যায়।"/>
+<TextView android:id="@+id/screen_primary" style="@style/PrimaryButton" android:text="+ পণ্য যোগ করুন"/>
+
+<LinearLayout android:id="@+id/screen_content" style="@style/FrontColumn"></LinearLayout>
+</LinearLayout>

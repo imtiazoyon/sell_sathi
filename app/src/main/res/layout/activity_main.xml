@@ -1,0 +1,16 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="#F5F7EE">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingStart="17dp" android:paddingEnd="17dp" android:paddingTop="10dp" android:paddingBottom="10dp" android:background="#172F26">
+<ImageView android:layout_width="40dp" android:layout_height="40dp" android:src="@drawable/store_icon" android:importantForAccessibility="no"/>
+<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:text="সেলসাথী" android:textSize="24sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ডেমো মোড" android:textSize="12sp" android:textStyle="bold" android:textColor="#E7F7A5"/>
+</LinearLayout>
+<ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+<LinearLayout android:id="@+id/screen_slot" style="@style/FrontColumn" android:paddingStart="16dp" android:paddingTop="14dp" android:paddingEnd="16dp" android:paddingBottom="22dp"/>
+</ScrollView>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#FCFDF8" android:padding="6dp">
+<TextView android:id="@+id/nav_home" style="@style/NavTab" android:text="▤\nহোম" android:contentDescription="হোম"/>
+<TextView android:id="@+id/nav_inbox" style="@style/NavTab" android:text="✉\nইনবক্স" android:contentDescription="ইনবক্স"/>
+<TextView android:id="@+id/nav_catalog" style="@style/NavTab" android:text="▦\nপণ্য" android:contentDescription="পণ্য"/>
+<TextView android:id="@+id/nav_orders" style="@style/NavTab" android:text="□\nঅর্ডার" android:contentDescription="অর্ডার"/>
+<TextView android:id="@+id/nav_settings" style="@style/NavTab" android:text="⋯\nআরও" android:contentDescription="আরও"/>
+</LinearLayout></LinearLayout>

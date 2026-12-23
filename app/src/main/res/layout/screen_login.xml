@@ -1,0 +1,5 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="#F5F7EE">
+<LinearLayout style="@style/FrontColumn" android:paddingStart="23dp" android:paddingEnd="23dp" android:paddingTop="33dp" android:paddingBottom="24dp">
+<LinearLayout style="@style/HeroCard"><TextView style="@style/HeroAmount" android:text="সেলসাথী"/><TextView style="@style/HeroLabel" android:text="অনলাইন বিক্রেতার কাজের জায়গা"/></LinearLayout>
+<LinearLayout style="@style/LightCard"><TextView style="@style/ScreenTitle" android:text="আপনার দোকানে প্রবেশ"/><TextView style="@style/ScreenSubtitle" android:text="আসল অ্যাকাউন্ট দিয়ে প্রবেশ এখনো চালু নয়। ডেমোতে ইমেইল বা পাসওয়ার্ড লাগবে না।"/><TextView android:id="@+id/login_demo" style="@style/PrimaryButton" android:text="ডেমোতে প্রবেশ করুন"/><TextView android:id="@+id/login_channels" style="@style/QuietButton" android:text="কোন চ্যানেল সংযোগ করা যাবে?"/></LinearLayout>
+</LinearLayout></ScrollView>

@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/FrontColumn">
+
+<TextView android:id="@+id/screen_title" style="@style/ScreenTitle" android:text="আপনার ব্যবসার চিত্র"/>
+<TextView android:id="@+id/screen_subtitle" style="@style/ScreenSubtitle" android:text="আজকের কাজ · পণ্য, বার্তা ও অর্ডার"/>
+
+
+<LinearLayout android:id="@+id/screen_content" style="@style/FrontColumn"><LinearLayout style="@style/HeroCard"><TextView style="@style/HeroLabel" android:text="মোট বিক্রি"/><TextView android:id="@+id/sales_amount" style="@style/HeroAmount" android:text="৳০"/><TextView style="@style/HeroNote" android:text="ডেমো হিসাব · পেমেন্ট পাওয়া হিসেবে চিহ্নিত অর্ডার"/></LinearLayout></LinearLayout>
+</LinearLayout>

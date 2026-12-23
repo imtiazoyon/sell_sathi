@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/FrontColumn">
+<TextView android:id="@+id/screen_primary" style="@style/QuietButton" android:text="‹ ইনবক্সে ফিরুন"/>
+<TextView android:id="@+id/screen_title" style="@style/ScreenTitle" android:text="কথোপকথন"/>
+<TextView android:id="@+id/screen_subtitle" style="@style/ScreenSubtitle" android:text="নমুনা কথোপকথন"/>
+
+
+<LinearLayout android:id="@+id/screen_content" style="@style/FrontColumn"></LinearLayout>
+</LinearLayout>
