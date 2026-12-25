@@ -82,3 +82,4 @@ body[aria-busy=true]::after{content:'Working…';position:fixed;top:8px;right:12
 .control-context{padding:12px 16px;margin-bottom:12px;border:1px solid #bcd8ca;border-radius:12px;background:#e5f4e9;display:grid;gap:4px;color:#194d3e}
 .control-context small{color:#47645a}
 .control-header .control-link{font-size:14px}.adminhead .control-link{align-self:center}
+.order-delivery{margin-top:12px;overflow-wrap:anywhere}.order-delivery summary{cursor:pointer;font-weight:600}.order-delivery p{margin:5px 0}

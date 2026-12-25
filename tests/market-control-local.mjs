@@ -21,7 +21,7 @@ for(const f of ['001_initial.sql','001b_private_schema.sql','002_authenticated_p
 }
 await marketDb.exec(readMarket('backend/schema.sql'));await marketDb.exec(readMarket('backend/public_catalog.sql'));
 await marketDb.exec("insert into commerce_lab.templates select n,'Synthetic product '||n,'lab',500+n,10,0,0,'','test',n,1 from generate_series(1,500)n");
-await marketDb.exec(readMarket('backend/account_auth.sql'));await marketDb.exec(readMarket('backend/account_chat.sql'));
+await marketDb.exec(readMarket('backend/account_auth.sql'));await marketDb.exec(readMarket('backend/account_checkout.sql'));await marketDb.exec(readMarket('backend/account_chat.sql'));
 const owner='owner@example.invalid',staff='staff@example.invalid',buyer='buyer@example.invalid',other='other@example.invalid',pass='synthetic-password';
 const accounts={main:new Map(),market:new Map()},tokens=new Map();
 async function user(which,email,name,admin=false){
@@ -94,7 +94,7 @@ async function mainLogin(p,email){
 }
 async function marketLogin(p,role,email){
  await p.goto(root+'/market-site/');await p.locator('[data-product]').first().waitFor();await click(p,'[data-nav=login]');
- const f=p.locator('[data-account-role='+role+']');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button').click();await idle(p);
+ const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button').click();await idle(p);
 }
 async function edit(p,id,stock){
  await click(p,'[data-edit="'+id+'"]');await p.locator('[name=stock]').fill(String(stock));await click(p,'[data-form=product] button.primary');
@@ -161,8 +161,19 @@ try{
  // Buyer checkout from the Market website reaches the control center.
  const b=await makeContext();await marketLogin(b,'buyer',buyer);
  await click(b,'[data-add="1"]');await click(b,'[data-nav=cart]');await click(b,'[data-checkout]');
+ await b.locator('[name=name]').fill('Synthetic buyer');
+ await b.locator('[name=phone]').fill('01700000000');
+ await b.locator('[name=district]').selectOption('Dhaka');
+ await b.locator('[name=area]').fill('Sample area');
+ await b.locator('[name=street]').fill('Synthetic street 1');
+ await b.locator('[name=preview_ack]').check();
+ await click(b,'[data-form=delivery-checkout] button[type=submit]');
  snapshot=await dbRpc('market','account_snapshot',{},marketOwner);assert.equal(snapshot.orders.length,1);assert.equal(snapshot.products[0].stock,14);
  const oid=snapshot.orders[0].id;await click(s,'[data-control-refresh]');await click(s,'[data-admin=orders]');
+ await s.locator('.order-delivery summary').click();
+ assert(await s.getByText('Synthetic street 1, Sample area, Dhaka').isVisible());
+ assert.equal(snapshot.orders[0].payment_method,'cod_preview');
+ assert.equal(snapshot.orders[0].paid,false);
  await click(s,'[data-order="'+oid+'"][data-action="confirm"]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].status,'confirmed');
  // Actual chat from the synthetic buyer. The control center replies via shared Inbox.
  await click(b,'.inbox-head');await message(b,'Market support test');

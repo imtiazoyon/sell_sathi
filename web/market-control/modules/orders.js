@@ -1,6 +1,10 @@
 import { state } from './state.js';
 import { esc, money, pretty, run } from './ui.js';
 import { doAction } from './api.js';
+function deliveryDetails(o){
+ const a=o.delivery_address;if(!a)return '';
+ return '<details class="order-delivery"><summary>Delivery details · '+(o.payment_method==='online_preview'?'Online payment simulation':'Cash on delivery preview')+'</summary><p>'+esc(a.name)+' · '+esc(a.phone)+'</p><p>'+esc([a.street,a.area,a.district,a.postal].filter(Boolean).join(', '))+'</p>'+(a.notes?'<p>Notes: '+esc(a.notes)+'</p>':'')+'<small>No shipment or real payment.</small></details>';
+}
 export function orderList(admin = false) {
   return state.data.orders.length
     ? state.data.orders
@@ -17,8 +21,8 @@ export function orderList(admin = false) {
             '</p><p>' +
             money(o.total) +
             ' · ' +
-            (o.paid ? 'Mock paid' : 'Not paid') +
-            '</p></div>' +
+            (o.paid ? 'Payment recorded (preview)' : 'Not paid') +
+            '</p>'+deliveryDetails(o)+'</div>' +
             (admin
               ? '<div class="row">' +
                 (o.status === 'pending'
@@ -26,7 +30,7 @@ export function orderList(admin = false) {
                   : o.status === 'confirmed' && !o.paid
                     ? '<button data-order="' +
                       o.id +
-                      '" data-action="pay">Record mock payment</button>'
+                      '" data-action="pay">Record preview payment</button>'
                     : '') +
                 (o.status !== 'cancelled'
                   ? '<button class="danger" data-order="' +
@@ -38,12 +42,12 @@ export function orderList(admin = false) {
             '</div>',
         )
         .join('')
-    : '<p class="muted">No test orders yet.</p>';
+    : '<p class="muted">No orders yet.</p>';
 }
 
 export function handleOrdersClick(e, d) {
   if (d.order) {
-    if (confirm(pretty(d.action) + ' test order #' + d.order + '?'))
+    if (confirm(pretty(d.action) + ' preview order #' + d.order + '?'))
       run(() =>
         doAction(d.action, {
           order_id: +d.order,
