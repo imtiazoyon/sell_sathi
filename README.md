@@ -1,6 +1,6 @@
 # SalesSathiFrontend — developer handoff
 
-Android 8+, Java + Android XML. App ID: com.salessathi.frontend. This is an offline preview: no backend credentials, permissions or real message transmission. The previous SalesSathi demo is a separate project/package.
+Android 8+, Java + Android XML. App ID: com.salessathi.frontend. This Android branch includes the original offline demo and a separate native online pilot using the main SalesSathi authenticated API. No real social-channel message transmission is enabled. See [ANDROID_ONLINE.md](ANDROID_ONLINE.md) for the online feature package map, tests and integration boundaries.
 
 | Area | Java in `app/src/main/java/com/salessathi/frontend/` | XML in `app/src/main/res/layout/` |
 | --- | --- | --- |

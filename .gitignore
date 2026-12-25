@@ -14,3 +14,6 @@ local.properties
 .env.*
 !.env.example
 google-services.json
+
+# Optional local browser regression dependencies
+node_modules
