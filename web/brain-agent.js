@@ -1,16 +1,13 @@
 // A conversational pilot alongside, not a replacement for, the deterministic Agent.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let scope=null,mode='owner',messages=[],proposal=null;
-function reset(next=null){scope=next==null?null:String(next);mode='owner';messages=[];proposal=null;}
+let scope=null,messages=[],proposal=null;
+const mode='owner';
+function reset(next=null){scope=next==null?null:String(next);messages=[];proposal=null;}
 function configure(next){if(String(next)!==scope)reset(next)}
-function pickMode(next){
- if(!['owner','customer-preview'].includes(next)||mode===next)return;
- mode=next;messages=[];proposal=null;
-}
 function view(available){
- const label=mode==='owner'?'Owner control':'Customer reply preview';
- return '<section class="panel brain-panel"><div class="row"><div><h2>SalesSathi AI Brain</h2><p class="muted">Gemma 4 · Free pilot · একই AI, আলাদা অনুমতি</p></div><span class="pill">'+esc(label)+'</span></div><p class="muted">Owner কথোপকথন ও Market পণ্যের তথ্য। Agent কোনো পরিবর্তন সরাসরি করে না। Customer preview কোনো গ্রাহককে পাঠানো হয় না।</p>'+
- (!available?'<div class="warning">AI চালাতে আগে Market-এর যাচাইকৃত Admin অ্যাকাউন্ট Connect করুন।</div><button class="primary" data-market-open>Connect Market</button>':'<div class="actions brain-modes"><button class="'+(mode==='owner'?'primary':'')+'" data-brain-mode="owner">Owner Agent</button><button class="'+(mode==='customer-preview'?'primary':'')+'" data-brain-mode="customer-preview">Customer preview</button><button data-brain-clear>নতুন চ্যাট</button></div><div class="brain-chat" role="log" aria-live="polite">'+(messages.length?messages.map(m=>'<div class="bubble '+(m.role==='user'?'mine':'')+'">'+esc(m.text)+'</div>').join(''):'<div class="bubble">'+(mode==='owner'?'আমাকে বাংলায় জিজ্ঞেস করুন। যেমন, “Market-এ কোন পণ্যের স্টক কম?” অথবা “পণ্য #5-এর দাম ১২০০ করো”।':'নমুনা গ্রাহকের প্রশ্ন লিখুন। যেমন, “এই পণ্যটির দাম কত এবং স্টক আছে?”')+'</div>')+'</div>'+
+ const label='Owner Agent';
+ return '<section class="panel brain-panel"><div class="row"><div><h2>SalesSathi AI Brain</h2><p class="muted">Gemma 4 · Owner Agent</p></div><span class="pill">'+esc(label)+'</span></div><p class="muted">Owner কথোপকথন ও Market পণ্যের তথ্য। Agent কোনো পরিবর্তন সরাসরি করে না। কাস্টমারের AI ও Human chat E-commerce Inbox-এ।</p>'+
+ (!available?'<div class="warning">AI চালাতে আগে Market-এর যাচাইকৃত Admin অ্যাকাউন্ট Connect করুন।</div><button class="primary" data-market-open>Connect Market</button>':'<div class="actions brain-modes"><button data-brain-clear>নতুন চ্যাট</button></div><div class="brain-chat" role="log" aria-live="polite">'+(messages.length?messages.map(m=>'<div class="bubble '+(m.role==='user'?'mine':'')+'">'+esc(m.text)+'</div>').join(''):'<div class="bubble">'+'আমাকে বাংলায় জিজ্ঞেস করুন। যেমন, “Market-এ কোন পণ্যের স্টক কম?” অথবা “পণ্য #5-এর দাম ১২০০ করো”।'+'</div>')+'</div>'+
  (proposal?'<div class="warning"><b>Agent-এর প্রস্তাব — এখনো কোনো পরিবর্তন হয়নি</b><p>'+esc(proposal.description)+'</p><div class="actions"><button class="primary" data-brain-approve>আমি অনুমোদন করছি</button><button data-brain-discard>বাতিল</button></div></div>':'')+
  '<form data-form="brain-query" class="form vertical"><label>তোমার মেসেজ<input name="question" maxlength="1200" required placeholder="Agent-কে বলুন…"></label><button class="primary">পাঠান</button></form><small>পাসওয়ার্ড, গ্রাহকের ফোন/ইমেইল বা পেমেন্টের তথ্য লিখবেন না। ফ্রি ব্যবহার সীমিত। এই চ্যাট আপাতত চলতি সেশনে থাকে।</small>')+'</section>';
 }
@@ -39,4 +36,4 @@ async function approve(execute){
 }
 function discard(){if(proposal){messages.push({role:'assistant',text:'প্রস্তাব বাতিল হয়েছে। কোনো পরিবর্তন করা হয়নি।'});proposal=null}}
 function clear(){messages=[];proposal=null}
-export const BrainAgent={reset,configure,pickMode,view,ask,approve,discard,clear};
+export const BrainAgent={reset,configure,view,ask,approve,discard,clear};

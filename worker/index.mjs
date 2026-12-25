@@ -32,10 +32,41 @@ async function readLimited(req,max=16000){
   return out+decoder.decode();
  }finally{reader.releaseLock()}
 }
+const MARKET_ORIGIN='https://salessathi-commerce-lab.imtiazahmedoyon.workers.dev';
+const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+function customerResponse(body,status=200){
+ return Response.json(body,{status,headers:{'Access-Control-Allow-Origin':MARKET_ORIGIN,'Vary':'Origin','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+}
+async function customerRoute(req,env,fetcher){
+ if(req.headers.get('Origin')!==MARKET_ORIGIN)return json({error:'Origin denied'},403);
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':MARKET_ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Max-Age':'600','Vary':'Origin'}});
+ if(req.method!=='POST')return customerResponse({error:'Method not allowed'},405);
+ if(env.AI_DEMO_ENABLED!=='true'||env.CUSTOMER_AI_ENABLED!=='true'||!env.AI||!env.AGENT_LIMITER||!(/^[0-9a-f]{64}$/.test(env.CUSTOMER_AI_WRITE_SECRET||'')))return customerResponse({error:'AI support is not available. Human support remains available.'},503);
+ try{
+  const token=bearer(req.headers.get('Authorization'));
+  if(req.headers.has('X-Market-Authorization'))throw fail(400,'Invalid credentials');
+  const raw=await readLimited(req,2048);let b;try{b=JSON.parse(raw)}catch{throw fail(400,'Invalid JSON')}
+  if(!b||!uuid(b.threadId)||!Number.isSafeInteger(b.messageId)||b.messageId<1||Object.keys(b).some(k=>!['threadId','messageId'].includes(k)))throw fail(400,'Invalid message');
+  const id={p_thread:b.threadId,p_message:b.messageId,p_secret:env.CUSTOMER_AI_WRITE_SECRET};
+  if(!(await env.AGENT_LIMITER.limit({key:'customer-thread:'+b.threadId})).success)throw fail(429,'AI demo limit reached');
+  const claim=await db('market','/rest/v1/rpc/market_ai_claim',token,id,fetcher);
+  if(!claim?.claimed)return customerResponse({saved:false,reason:'already-handled'});
+  const products=await db('market','/rest/v1/rpc/lab_public_catalog',token,{},fetcher);
+  if(!Array.isArray(products))throw Error('Catalog unavailable');
+  const result=await converse({provider:params=>env.AI.run(MODEL,params),mode:'customer',message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]}});
+  if(result.proposal||!result.reply)throw Error('Invalid customer reply');
+  const done=await db('market','/rest/v1/rpc/market_ai_complete',token,{...id,p_reply:result.reply},fetcher);
+  return customerResponse({saved:!!done?.saved,id:done?.id??null});
+ }catch(e){
+  const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:503;
+  return customerResponse({error:status===429?'AI demo limit reached. Human support remains available.':'AI support could not reply. Your message is still in the Inbox.'},status);
+ }
+}
 export function createWorker(fetcher=fetch){
  return {async fetch(req,env){
   const path=new URL(req.url).pathname;
   if(!path.startsWith('/api/agent/'))return env.ASSETS.fetch(req);
+  if(path==='/api/agent/customer')return customerRoute(req,env,fetcher);
   if(path!=='/api/agent/chat')return json({error:'Not found'},404);
   if(req.method!=='POST')return json({error:'Method not allowed'},405);
   // Explicit cross-origin browser requests denied. No cookies or CORS;
@@ -46,7 +77,7 @@ export function createWorker(fetcher=fetch){
   try{
    const raw=await readLimited(req);
    let body;try{body=JSON.parse(raw)}catch{throw fail(400,'Invalid JSON')}
-   if(!body||!['owner','customer-preview'].includes(body.mode)||typeof body.message!=='string'||body.message.trim().length<1||body.message.length>1200||body.history!==undefined&&(!Array.isArray(body.history)||body.history.length>6))throw fail(400,'Invalid chat request');
+   if(!body||body.mode!=='owner'||typeof body.message!=='string'||body.message.trim().length<1||body.message.length>1200||body.history!==undefined&&(!Array.isArray(body.history)||body.history.length>6))throw fail(400,'Invalid chat request');
    const {uid,market,main}=await scope(req,body,fetcher);
    // Rate limiting is an additional best-effort protection; provider Free plan hard cap is required.
    if(!(await env.AGENT_LIMITER.limit({key:'owner:'+uid})).success)throw fail(429,'Free demo limit reached. Try again shortly.');

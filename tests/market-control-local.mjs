@@ -22,7 +22,9 @@ for(const f of ['001_initial.sql','001b_private_schema.sql','002_authenticated_p
 }
 await marketDb.exec(readMarket('backend/schema.sql'));await marketDb.exec(readMarket('backend/public_catalog.sql'));
 await marketDb.exec("insert into commerce_lab.templates select n,'Synthetic product '||n,'lab',500+n,10,0,0,'','test',n,1 from generate_series(1,500)n");
-await marketDb.exec(readMarket('backend/account_auth.sql'));await marketDb.exec(readMarket('backend/account_checkout.sql'));await marketDb.exec(readMarket('backend/account_chat.sql'));
+await marketDb.exec(readMarket('backend/account_auth.sql'));await marketDb.exec(readMarket('backend/account_checkout.sql'));await marketDb.exec(readMarket('backend/account_chat.sql'));await marketDb.exec(readMarket('backend/customer_ai_chat.sql'));
+await marketDb.exec('update commerce_lab.customer_ai_config set enabled=true');
+const aiSecret=(await marketDb.query('select writer_secret from commerce_lab.customer_ai_config')).rows[0].writer_secret;
 const owner='owner@example.invalid',staff='staff@example.invalid',buyer='buyer@example.invalid',other='other@example.invalid',pass='synthetic-password';
 const accounts={main:new Map(),market:new Map()},tokens=new Map();
 async function user(which,email,name,admin=false){
@@ -35,7 +37,7 @@ const marketOwner=await user('market',owner,'Market admin',true),marketBuyer=awa
 await mainDb.exec('set role authenticated');await mainDb.query("select set_config('request.jwt.claim.sub',$1,false)",[mainOwner]);
 const shop=(await mainDb.query("select public.ss_create_shop('Main shop') as v")).rows[0].v;
 await mainDb.exec('reset role');await mainDb.query("insert into salessathi.shop_members(shop_id,user_id,role) values($1,$2,'staff')",[shop,mainStaff]);
-const names={main:{ss_shops:[],ss_dashboard:['p_shop'],ss_agent_snapshot:['p_shop']},market:{account_snapshot:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_history:['p_thread','p_before'],market_chat_send:['p_thread','p_text','p_key'],lab_public_catalog:[]}};
+const names={main:{ss_shops:[],ss_dashboard:['p_shop'],ss_agent_snapshot:['p_shop']},market:{account_snapshot:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_history:['p_thread','p_before'],market_chat_send:['p_thread','p_text','p_key'],lab_public_catalog:[],market_ai_claim:['p_thread','p_message','p_secret'],market_ai_complete:['p_thread','p_message','p_reply','p_secret']}};
 const queue={main:Promise.resolve(),market:Promise.resolve()};let issuedCross=0,mainWrites=0,errors=[];
 async function dbRpc(which,n,p,id){
  if(!Object.hasOwn(names[which],n)){if(which==='main')mainWrites++;throw Error('Unexpected RPC '+n);}
@@ -69,6 +71,11 @@ async function makeContext(){
  await ctx.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());
   if(url.origin!==root){await route.abort();return;}
+  if(url.pathname==='/api/agent/customer'){
+   const h=await req.allHeaders();h.origin='https://salessathi-commerce-lab.imtiazahmedoyon.workers.dev';
+   const result=await worker.fetch(new Request(req.url(),{method:req.method(),headers:h,body:req.postData()}),{AI_DEMO_ENABLED:'true',CUSTOMER_AI_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:aiSecret,AI:mockModel,AGENT_LIMITER:{limit:async()=>({success:true})}});
+   const answer=await result.text();if(result.status!==200)console.error('Customer AI fixture error',result.status,answer);return route.fulfill({status:result.status,body:answer,contentType:'application/json'});
+  }
   if(url.pathname==='/api/agent/chat'){
    const requestHeaders=await req.allHeaders();
    const result=await worker.fetch(new Request(req.url(),{method:req.method(),headers:requestHeaders,body:req.postData()}),{AI_DEMO_ENABLED:'true',AI:mockModel,AGENT_LIMITER:{limit:async()=>({success:true})}});
@@ -102,7 +109,7 @@ async function makeContext(){
   if(!file)file='index.html';
   if(file==='market-control/')file+='index.html';
   if(!/^(?:live\.html|live\.js|market-products\.js|brain-agent\.js|agent\.js|messenger-inbox\.js|index\.html|style\.css|app\.js|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg|market-control\/(?:index\.html|style\.css|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg))$/.test(file))return route.fulfill({status:404,body:'Not found'});
-  let data=(market?readMarket('web/'+file):readMain('web/'+file)).replaceAll('https://gkugkjjgjamxqbfmbfzn.supabase.co',mainBase).replaceAll('https://frbikbjrecggtztnohrg.supabase.co',marketBase);
+  let data=(market?readMarket('web/'+file):readMain('web/'+file)).replaceAll('https://gkugkjjgjamxqbfmbfzn.supabase.co',mainBase).replaceAll('https://frbikbjrecggtztnohrg.supabase.co',marketBase).replaceAll('https://sell-sathi.imtiazahmedoyon.workers.dev/api/agent/customer',root+'/api/agent/customer');
   if(file.endsWith('.html')) data=data.replace(/connect-src [^;]+;/g,"connect-src 'self';");
   const contentType=file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html';
   return route.fulfill({status:200,body:data,contentType});
@@ -179,13 +186,11 @@ try{
  await click(s,'[data-brain-discard]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,12);
  await s.locator('[data-form=brain-query] [name=question]').fill('আবার স্টক ১৬ করার প্রস্তাব দাও');await click(s,'[data-form=brain-query] button');await click(s,'[data-brain-approve]');
  assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,16);
- // Customer mode does not receive any administration tools.
- await click(s,'[data-brain-mode=customer-preview]');await s.locator('[data-form=brain-query] [name=question]').fill('এই পণ্যটি আছে?');await click(s,'[data-form=brain-query] button');
- assert.equal(await s.locator('[data-brain-approve]').count(),0);assert.deepEqual(aiRequests.at(-1).tools.map(x=>x.function.name),['search_products']);
- assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,16);
+ assert.equal(await s.locator('[data-brain-mode]').count(),0);
+ assert.equal(await s.locator('[data-form=agent]').count(),0);
  // Restore the synthetic fixture for existing legacy-control regression.
  await click(s,'[data-page=products]');await s.locator('[data-form=market-search] [name=q]').fill('');await click(s,'[data-form=market-search] button');await click(s,'[data-market-edit="1"]');await s.locator('#market-editor [name=stock]').fill('12');await click(s,'[data-form=market-product] button.primary');
- console.log('PASS: native AI owner proposal review/approve/discard, buyer-safe reply preview, two credentials scoped to respective projects, simulated inference only');
+ console.log('PASS: native AI owner proposal review/approve/discard, owner-only page, dual credentials scoped to respective projects, simulated inference only');
  // New connection can also be started directly from Products.
  const inline=await makeContext();await mainLogin(inline,owner);await click(inline,'[data-page=products]');await click(inline,'[data-market-source=market]');
  await inline.locator('[data-form=market-connect] [name=password]').fill(pass);await click(inline,'[data-form=market-connect] button');await inline.locator('[data-market-edit="1"]').waitFor();
@@ -214,14 +219,18 @@ try{
  assert.equal(snapshot.orders[0].paid,false);
  await click(s,'[data-order="'+oid+'"][data-action="confirm"]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].status,'confirmed');
  // Actual chat from the synthetic buyer. The control center replies via shared Inbox.
- await click(b,'.inbox-head');await message(b,'Market support test');
+ await click(b,'.inbox-head');
+ await b.locator('#chat-message').fill('AI price question');await click(b,'.chat-ai-send');
+ await b.locator('#chat-stream .chat-attribution').getByText('SalesSathi AI',{exact:true}).waitFor();
+ assert.deepEqual(aiRequests.at(-1).tools.map(x=>x.function.name),['search_products']);
+ await message(b,'Market support test');
  await click(s,'[data-nav=chat]');await s.locator('.chat-thread').first().waitFor();await s.locator('.chat-thread').first().click();
- await s.locator('#chat-stream').getByText('Market support test',{exact:true}).waitFor();await message(s,'Reply from SalesSathi');
- await b.locator('#chat-stream').getByText('Reply from SalesSathi',{exact:true}).waitFor({timeout:15000});
+ await s.locator('#chat-stream').getByText('Market support test',{exact:true}).waitFor();await s.locator('#chat-stream .chat-attribution').getByText('SalesSathi AI',{exact:true}).waitFor();await message(s,'Reply from SalesSathi');
+ await b.locator('#chat-stream').getByText('Reply from SalesSathi',{exact:true}).waitFor({timeout:15000});await b.locator('#chat-stream .chat-attribution').getByText('Human',{exact:true}).waitFor();
  // The original admin UI opens that same customer conversation.
  await click(m,'.inbox-head');await m.locator('.chat-thread').first().waitFor();await m.locator('.chat-thread').first().click();
  await m.locator('#chat-stream').getByText('Reply from SalesSathi',{exact:true}).waitFor();
  assert.equal(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  assert.equal(issuedCross,0);assert.equal(mainWrites,0);assert.deepEqual(errors,[]);
- console.log('PASS: main verified owner gate; staff denied; shared Market stock edits in both directions, approved Agent mutation, buyer checkout → main order confirmation, two-way shared Inbox, no main writes or cross-project token transmission');
+ console.log('PASS: main verified owner gate; staff denied; shared Market stock edits in both directions, approved Agent mutation, buyer checkout → main order confirmation, two-way shared Inbox with persisted AI/Human labels, no main writes or cross-project token transmission');
 }finally{await browser.close();await Promise.all(Object.values(queue));await mainDb.close();await marketDb.close();}
