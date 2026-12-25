@@ -1,4 +1,5 @@
-// SalesSathi connection-verification pilot. Intentionally receive-only, no message storage or replies.
+// Signed callback + opt-in owned-page inbox pilot. No replies.
+import { inboundText } from "./inbox.js";
 const enc = new TextEncoder();
 const MAX_BYTES = 1024 * 1024;
 const response = (status, body, extra={}) => new Response(body, {
@@ -22,7 +23,7 @@ async function limitedBody(req){
   }finally{reader.releaseLock();}
   const raw=new Uint8Array(total);let off=0;for(const c of chunks){raw.set(c,off);off+=c.byteLength;}return raw;
 }
-export async function handle(req, env, log=()=>{}) {
+export async function handle(req, env, log=()=>{}, store=null) {
   if(!["GET","POST"].includes(req.method))return response(405,"Method not allowed",{"allow":"GET, POST"});
   const token=env("META_VERIFY_TOKEN"), secret=env("META_APP_SECRET");
   if(!token || token.length<24 || token.length>512 || !secret || secret.length<16 || secret.length>512)
@@ -46,7 +47,15 @@ export async function handle(req, env, log=()=>{}) {
   let event;try{event=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));}catch{return response(400,"Invalid JSON");}
   if(!event||!["page","instagram"].includes(event.object)||!Array.isArray(event.entry))return response(400,"Unexpected event");
   // Never log message text, customer identifiers, tokens, or the payload.
-  // Acknowledgement is intentional only for connection verification. Real inbox is a separate, scoped pilot.
-  log("Meta signed "+event.object+" event verified (verification-only; not stored)");
+  // The verifier may be retained untouched until the opt-in storage deployment is ready.
+  if (store) {
+    const incoming = inboundText(event);
+    if (incoming.length > 250) return response(413,"Too many messages");
+    if (incoming.length) {
+      try { await store(incoming); }
+      catch { log("Meta inbox storage failed"); return response(503,"Retry later"); }
+    }
+    log("Meta signed event handled");
+  } else log("Meta signed "+event.object+" event verified (verification-only; not stored)");
   return response(200,"EVENT_RECEIVED");
 }

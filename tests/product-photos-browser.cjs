@@ -1,8 +1,8 @@
 const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert');
 (async()=>{
-const b=await chromium.launch({headless:true,args:['--no-sandbox']});
+const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
 try{
- const page=await b.newPage({viewport:{width:390,height:844}});const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a7+0AAAAASUVORK5CYII=','base64');
+ const page=await b.newPage({viewport:{width:390,height:844}});const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7CYF4AAAAAElFTkSuQmCC','base64');
  let data={shop_id:1,role:'owner',sales_paisa:0,products:[],orders:[]},stored=null,uploads=0;
  await page.route('https://sales.test/**',async route=>{const p=new URL(route.request().url()).pathname;const file=p==='/'?'/index.html':p;await route.fulfill({contentType:file.endsWith('.js')?'text/javascript':'text/html',body:fs.readFileSync('web'+file)})});
  await page.route('https://gkugkjjgjamxqbfmbfzn.supabase.co/**',async route=>{
