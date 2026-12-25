@@ -22,7 +22,7 @@ for(const f of ['001_initial.sql','001b_private_schema.sql','002_authenticated_p
 }
 await marketDb.exec(readMarket('backend/schema.sql'));await marketDb.exec(readMarket('backend/public_catalog.sql'));
 await marketDb.exec("insert into commerce_lab.templates select n,'Synthetic product '||n,'lab',500+n,10,0,0,'','test',n,1 from generate_series(1,500)n");
-await marketDb.exec(readMarket('backend/account_auth.sql'));await marketDb.exec(readMarket('backend/account_checkout.sql'));await marketDb.exec(readMarket('backend/account_chat.sql'));await marketDb.exec(readMarket('backend/customer_ai_chat.sql'));
+await marketDb.exec(readMarket('backend/account_auth.sql'));await marketDb.exec(readMarket('backend/account_checkout.sql'));await marketDb.exec(readMarket('backend/account_chat.sql'));await marketDb.exec(readMarket('backend/customer_ai_chat.sql'));await marketDb.exec(readMarket('backend/customer_ai_timer.sql'));
 await marketDb.exec('update commerce_lab.customer_ai_config set enabled=true');
 const aiSecret=(await marketDb.query('select writer_secret from commerce_lab.customer_ai_config')).rows[0].writer_secret;
 const owner='owner@example.invalid',staff='staff@example.invalid',buyer='buyer@example.invalid',other='other@example.invalid',pass='synthetic-password';
@@ -220,13 +220,21 @@ try{
  await click(s,'[data-order="'+oid+'"][data-action="confirm"]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].status,'confirmed');
  // Actual chat from the synthetic buyer. The control center replies via shared Inbox.
  await click(b,'.inbox-head');
- await b.locator('#chat-message').fill('AI price question');await click(b,'.chat-ai-send');
- await b.locator('#chat-stream .chat-attribution').getByText('SalesSathi AI',{exact:true}).waitFor();
+ assert.equal(await b.locator('[data-form=market-chat] button[type=submit]').count(),1);
+ await b.locator('#chat-message').fill('AI price question');await click(b,'.chat-send');
+ await b.locator('#chat-stream .chat-attribution').getByText('SalesSathi AI',{exact:true}).first().waitFor();
  assert.deepEqual(aiRequests.at(-1).tools.map(x=>x.function.name),['search_products']);
  await message(b,'Market support test');
  await click(s,'[data-nav=chat]');await s.locator('.chat-thread').first().waitFor();await s.locator('.chat-thread').first().click();
- await s.locator('#chat-stream').getByText('Market support test',{exact:true}).waitFor();await s.locator('#chat-stream .chat-attribution').getByText('SalesSathi AI',{exact:true}).waitFor();await message(s,'Reply from SalesSathi');
+ await s.locator('#chat-stream').getByText('Market support test',{exact:true}).waitFor();await s.locator('#chat-stream .chat-attribution').getByText('SalesSathi AI',{exact:true}).first().waitFor();await message(s,'Reply from SalesSathi');
  await b.locator('#chat-stream').getByText('Reply from SalesSathi',{exact:true}).waitFor({timeout:15000});await b.locator('#chat-stream .chat-attribution').getByText('Human',{exact:true}).waitFor();
+ const beforeAI=aiRequests.length;
+ await message(b,'Follow-up during Human priority');
+ assert.equal(aiRequests.length,beforeAI);
+ assert((await b.locator('#toast').innerText()).includes('Human support has priority'));
+ const timer=(await marketDb.query("select extract(epoch from p.ready_at-m.sent_at) seconds from commerce_lab.customer_ai_pending p join commerce_lab.chat_messages m on m.id=p.message_id")).rows[0];
+ assert.equal(Number(timer.seconds),120);
+
  // The original admin UI opens that same customer conversation.
  await click(m,'.inbox-head');await m.locator('.chat-thread').first().waitFor();await m.locator('.chat-thread').first().click();
  await m.locator('#chat-stream').getByText('Reply from SalesSathi',{exact:true}).waitFor();

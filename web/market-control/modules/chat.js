@@ -76,7 +76,10 @@ async function refreshChat(force=false){
    if(!chat.selected&&result.thread_id)chat.selected=result.thread_id;
    merge(result.messages);if(!chat.loadedOlder)chat.hasMore=!!result.has_more;
   }
-  status('Updated · refreshes every 4 seconds');
+  const threadMode=selectedThread();
+  const until=Date.parse(threadMode?.ai_wait_until||'');
+  const humanUntil=Date.parse(threadMode?.human_until||'');
+  status(until>Date.now()?'Human priority · AI waits '+Math.max(1,Math.ceil((until-Date.now())/1000))+'s':humanUntil>Date.now()?'Human support active · AI waits for reply':'Updated · refreshes every 4 seconds');
   paint();
  }catch(e){if(active()&&chat.version===version)status('Could not refresh. Trying again…');}
  finally{if(chat.version===version)chat.loading=false;}

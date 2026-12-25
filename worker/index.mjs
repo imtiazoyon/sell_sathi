@@ -50,7 +50,7 @@ async function customerRoute(req,env,fetcher){
   const id={p_thread:b.threadId,p_message:b.messageId,p_secret:env.CUSTOMER_AI_WRITE_SECRET};
   if(!(await env.AGENT_LIMITER.limit({key:'customer-thread:'+b.threadId})).success)throw fail(429,'AI demo limit reached');
   const claim=await db('market','/rest/v1/rpc/market_ai_claim',token,id,fetcher);
-  if(!claim?.claimed)return customerResponse({saved:false,reason:'already-handled'});
+  if(!claim?.claimed)return customerResponse({saved:false,reason:claim?.deferred?'human-priority':'already-handled'});
   const products=await db('market','/rest/v1/rpc/lab_public_catalog',token,{},fetcher);
   if(!Array.isArray(products))throw Error('Catalog unavailable');
   const result=await converse({provider:params=>env.AI.run(MODEL,params),mode:'customer',message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]}});
@@ -62,8 +62,33 @@ async function customerRoute(req,env,fetcher){
   return customerResponse({error:status===429?'AI demo limit reached. Human support remains available.':'AI support could not reply. Your message is still in the Inbox.'},status);
  }
 }
+
+// A scheduled tick processes at most one matured queue item, even with the buyer offline.
+// Only the secret-guarded RPCs and public catalog are callable here, never private snapshots.
+async function scheduledRpc(name,body,fetcher){
+ const m=PROJECTS.market;
+ const res=await fetcher(m.base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:m.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(!res.ok)throw Error('Scheduled AI unavailable');
+ return res.json();
+}
+export async function processDue(env,fetcher=fetch){
+ if(env.AI_DEMO_ENABLED!=='true'||env.CUSTOMER_AI_ENABLED!=='true'||!env.AI||!(/^[0-9a-f]{64}$/.test(env.CUSTOMER_AI_WRITE_SECRET||'')))return {saved:false};
+ const p_secret=env.CUSTOMER_AI_WRITE_SECRET;
+ try{
+  const claim=await scheduledRpc('market_ai_due_claim',{p_secret},fetcher);
+  if(!claim?.claimed)return {saved:false};
+  if(!uuid(claim.thread_id)||!Number.isSafeInteger(claim.message_id))throw Error('Invalid claim');
+  const products=await scheduledRpc('lab_public_catalog',{},fetcher);
+  if(!Array.isArray(products))throw Error('Catalog unavailable');
+  const reply=await converse({provider:params=>env.AI.run(MODEL,params),mode:'customer',message:claim.message,history:claim.history||[],market:{products},main:{products:[]}});
+  if(reply.proposal||!reply.reply)throw Error('Invalid reply');
+  const done=await scheduledRpc('market_ai_due_complete',{p_thread:claim.thread_id,p_message:claim.message_id,p_reply:reply.reply,p_secret},fetcher);
+  return {saved:!!done?.saved};
+ }catch{ return {saved:false}; }
+}
+
 export function createWorker(fetcher=fetch){
- return {async fetch(req,env){
+ return {async scheduled(_event,env){await processDue(env,fetcher)},async fetch(req,env){
   const path=new URL(req.url).pathname;
   if(!path.startsWith('/api/agent/'))return env.ASSETS.fetch(req);
   if(path==='/api/agent/customer')return customerRoute(req,env,fetcher);
