@@ -1,7 +1,7 @@
 // Native Products view for the connected Market. Market DB is the single source
 // of truth; its administrator RPC and independent session remain authoritative.
 import {state} from './market-control/modules/state.js';
-import {session,signIn,logoutAccount,saveSession,friendly} from './market-control/modules/account-session.js';
+import {session,signIn,logoutAccount,saveSession,friendly,currentAccess} from './market-control/modules/account-session.js';
 import {configureMainScope,ensureMain,bindOwner,binding,matches,clearBinding} from './market-control/modules/main-owner.js';
 import {establish,refresh,mutate} from './market-control/modules/api.js';
 import {pic,photo} from './market-control/modules/products.js';
@@ -101,4 +101,24 @@ async function poll(){
  await load();
  return snapshotFingerprint()!==before||!connected();
 }
-export const MarketProducts={setScope,load,select,resetAuth,tabs,view,summary,click,submit,canPoll,poll,isSelected:()=>allowed&&selection==='market'};
+// Agent requests use both verified project sessions, without passing either
+// password or refresh token. Existing RPC is the only mutation entry point.
+async function agentCredential(){
+ if(!connected())throw Error('E-commerce Market আগে Connect করুন।');
+ const verified=await ensureMain(true);
+ if(!matches(verified)||String(state.data.email||'').toLowerCase()!==verified.email)throw Error('Market owner connection changed.');
+ return {mainToken:verified.token,marketToken:await currentAccess(),shop:verified.shop};
+}
+async function approveAgent(proposal){
+ await agentCredential();
+ const allowed=['product_add','product_edit','product_hide','product_delete','confirm','cancel','pay'];
+ if(!proposal||!allowed.includes(proposal.action)||!proposal.data||typeof proposal.key!=='string'||!/^[-0-9a-f]{36}$/.test(proposal.key))throw Error('Invalid Agent proposal');
+ await refresh();
+ if(['confirm','cancel','pay'].includes(proposal.action)){
+  const o=state.data.orders.find(o=>o.id===proposal.data.order_id);
+  if(!o||o.status!==proposal.old?.status||o.paid!==proposal.old?.paid)throw Error('Market অর্ডার বদলে গেছে। নতুন প্রস্তাব নিন।');
+ }
+ try{await mutate(proposal.action,proposal.data,proposal.key)}catch(e){if(/Product changed|Product not found/.test(String(e.message)))throw Error('Market পণ্য বদলে গেছে। Agent-কে আবার প্রস্তাব তৈরি করতে বলুন।');throw e}
+ await afterMutation();
+}
+export const MarketProducts={setScope,load,select,resetAuth,connected,agentCredential,approveAgent,tabs,view,summary,click,submit,canPoll,poll,isSelected:()=>allowed&&selection==='market'};

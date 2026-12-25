@@ -5,6 +5,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {PGlite} from '@electric-sql/pglite';
+import {createWorker} from '../worker/index.mjs';
 const require=createRequire(import.meta.url),{chromium}=require('playwright');
 const bundled=process.env.COMMERCE_CHROMIUM?null:(await import('@sparticuz/chromium')).default;
 const marketRoot=process.env.MARKET_SOURCE;
@@ -16,7 +17,7 @@ const mainBase=root+'/mainapi',marketBase=root+'/marketapi';
 const mainDb=new PGlite(),marketDb=new PGlite();
 const baseSetup="create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,aud text,role text,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;";
 await Promise.all([mainDb.exec(baseSetup),marketDb.exec(baseSetup)]);
-for(const f of ['001_initial.sql','001b_private_schema.sql','002_authenticated_pilot_api.sql']){
+for(const f of ['001_initial.sql','001b_private_schema.sql','002_authenticated_pilot_api.sql','004_business_agent.sql']){
  await mainDb.exec((f.startsWith('001b')?'begin;':'')+readMain('backend/migrations/'+f)+(f.startsWith('001b')?'commit;':''));
 }
 await marketDb.exec(readMarket('backend/schema.sql'));await marketDb.exec(readMarket('backend/public_catalog.sql'));
@@ -34,7 +35,7 @@ const marketOwner=await user('market',owner,'Market admin',true),marketBuyer=awa
 await mainDb.exec('set role authenticated');await mainDb.query("select set_config('request.jwt.claim.sub',$1,false)",[mainOwner]);
 const shop=(await mainDb.query("select public.ss_create_shop('Main shop') as v")).rows[0].v;
 await mainDb.exec('reset role');await mainDb.query("insert into salessathi.shop_members(shop_id,user_id,role) values($1,$2,'staff')",[shop,mainStaff]);
-const names={main:{ss_shops:[],ss_dashboard:['p_shop']},market:{account_snapshot:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_history:['p_thread','p_before'],market_chat_send:['p_thread','p_text','p_key'],lab_public_catalog:[]}};
+const names={main:{ss_shops:[],ss_dashboard:['p_shop'],ss_agent_snapshot:['p_shop']},market:{account_snapshot:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_history:['p_thread','p_before'],market_chat_send:['p_thread','p_text','p_key'],lab_public_catalog:[]}};
 const queue={main:Promise.resolve(),market:Promise.resolve()};let issuedCross=0,mainWrites=0,errors=[];
 async function dbRpc(which,n,p,id){
  if(!Object.hasOwn(names[which],n)){if(which==='main')mainWrites++;throw Error('Unexpected RPC '+n);}
@@ -45,6 +46,22 @@ async function dbRpc(which,n,p,id){
  });
  queue[which]=task.catch(()=>{});return task;
 }
+const aiRequests=[];
+const worker=createWorker(async(url,opts)=>{
+ const u=new URL(url),which=u.hostname.startsWith('gkug')?'main':'market',identity=tokens.get(String(opts.headers.Authorization||'').replace('Bearer ',''));
+ if(!identity||identity.which!==which){issuedCross++;return Response.json({message:'Invalid token'},{status:403})}
+ if(u.pathname==='/auth/v1/user')return Response.json({id:identity.id,email:identity.email,email_confirmed_at:'2026-01-01T00:00:00Z'});
+ try{return Response.json(await dbRpc(which,u.pathname.split('/').at(-1),JSON.parse(opts.body||'{}'),identity.id))}catch(e){return Response.json({message:e.message},{status:403})}
+});
+const mockModel={run:async(model,params)=>{
+ aiRequests.push(params);
+ assert(!JSON.stringify(params).includes(owner));assert(!JSON.stringify(params).includes('access_token'));
+ if(params.messages.at(-1).role==='tool')return {choices:[{message:{content:'প্রস্তাব বা তথ্য প্রস্তুত।'}}]};
+ const names=params.tools.map(x=>x.function.name);
+ const name=names.includes('propose_market_product')?'propose_market_product':'search_products';
+ const args=name==='propose_market_product'?{id:1,operation:'stock',value:16}:{query:'Synthetic product 1',limit:2};
+ return {choices:[{message:{content:null,tool_calls:[{id:'fixture-call',type:'function',function:{name,arguments:JSON.stringify(args)}}]}}]};
+}};
 const browser=await chromium.launch({executablePath:process.env.COMMERCE_CHROMIUM||await bundled.executablePath(),args:[...(bundled?.args||['--no-sandbox']),'--no-proxy-server'],headless:true});
 const response=(route,code,json)=>route.fulfill({status:code,json});
 async function makeContext(){
@@ -52,6 +69,11 @@ async function makeContext(){
  await ctx.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());
   if(url.origin!==root){await route.abort();return;}
+  if(url.pathname==='/api/agent/chat'){
+   const requestHeaders=await req.allHeaders();
+   const result=await worker.fetch(new Request(req.url(),{method:req.method(),headers:requestHeaders,body:req.postData()}),{AI_DEMO_ENABLED:'true',AI:mockModel,AGENT_LIMITER:{limit:async()=>({success:true})}});
+   const answer=await result.text();if(result.status!==200)console.error('Brain pilot synthetic request error',result.status,answer);return route.fulfill({status:result.status,body:answer,contentType:'application/json'});
+  }
   const match=/^\/(mainapi|marketapi)\/(.*)$/.exec(url.pathname);
   if(match){
    const which=match[1]==='mainapi'?'main':'market',endpoint=match[2];
@@ -79,7 +101,7 @@ async function makeContext(){
   let file=market?url.pathname.slice('/market-site/'.length):url.pathname.slice(1);
   if(!file)file='index.html';
   if(file==='market-control/')file+='index.html';
-  if(!/^(?:live\.html|live\.js|market-products\.js|agent\.js|messenger-inbox\.js|index\.html|style\.css|app\.js|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg|market-control\/(?:index\.html|style\.css|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg))$/.test(file))return route.fulfill({status:404,body:'Not found'});
+  if(!/^(?:live\.html|live\.js|market-products\.js|brain-agent\.js|agent\.js|messenger-inbox\.js|index\.html|style\.css|app\.js|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg|market-control\/(?:index\.html|style\.css|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg))$/.test(file))return route.fulfill({status:404,body:'Not found'});
   let data=(market?readMarket('web/'+file):readMain('web/'+file)).replaceAll('https://gkugkjjgjamxqbfmbfzn.supabase.co',mainBase).replaceAll('https://frbikbjrecggtztnohrg.supabase.co',marketBase);
   if(file.endsWith('.html')) data=data.replace(/connect-src [^;]+;/g,"connect-src 'self';");
   const contentType=file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html';
@@ -148,6 +170,22 @@ try{
  await click(s,'[data-market-visibility="'+created.id+'"]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products.find(x=>x.id===created.id).active,true);
  await click(s,'[data-market-delete="'+created.id+'"]');assert(!(await dbRpc('market','account_snapshot',{},marketOwner)).products.some(x=>x.id===created.id));
  assert.equal(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ // Real main web UI -> Worker permission boundary -> simulated model -> actual Market SQL.
+ await click(s,'[data-page=agent]');await s.locator('[data-form=brain-query]').waitFor();
+ await s.locator('[data-form=brain-query] [name=question]').fill('Market-এর ১ নম্বর পণ্যের স্টক ১৬ করো');
+ await click(s,'[data-form=brain-query] button');
+ await s.locator('[data-brain-approve]').waitFor({timeout:8000}).catch(async e=>{console.error(await s.locator('.brain-panel').innerText());throw e});
+ assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,12);
+ await click(s,'[data-brain-discard]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,12);
+ await s.locator('[data-form=brain-query] [name=question]').fill('আবার স্টক ১৬ করার প্রস্তাব দাও');await click(s,'[data-form=brain-query] button');await click(s,'[data-brain-approve]');
+ assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,16);
+ // Customer mode does not receive any administration tools.
+ await click(s,'[data-brain-mode=customer-preview]');await s.locator('[data-form=brain-query] [name=question]').fill('এই পণ্যটি আছে?');await click(s,'[data-form=brain-query] button');
+ assert.equal(await s.locator('[data-brain-approve]').count(),0);assert.deepEqual(aiRequests.at(-1).tools.map(x=>x.function.name),['search_products']);
+ assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,16);
+ // Restore the synthetic fixture for existing legacy-control regression.
+ await click(s,'[data-page=products]');await s.locator('[data-form=market-search] [name=q]').fill('');await click(s,'[data-form=market-search] button');await click(s,'[data-market-edit="1"]');await s.locator('#market-editor [name=stock]').fill('12');await click(s,'[data-form=market-product] button.primary');
+ console.log('PASS: native AI owner proposal review/approve/discard, buyer-safe reply preview, two credentials scoped to respective projects, simulated inference only');
  // New connection can also be started directly from Products.
  const inline=await makeContext();await mainLogin(inline,owner);await click(inline,'[data-page=products]');await click(inline,'[data-market-source=market]');
  await inline.locator('[data-form=market-connect] [name=password]').fill(pass);await click(inline,'[data-form=market-connect] button');await inline.locator('[data-market-edit="1"]').waitFor();

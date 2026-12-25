@@ -7,7 +7,7 @@ const context=vm.createContext({console,document,Intl,setInterval(){},URLSearchP
 vm.runInContext(fs.readFileSync('web/messenger-inbox.js','utf8').replace('export const MessengerInbox','const MessengerInbox'),context);
 const liveSource=fs.readFileSync('web/live.js','utf8');
 assert(liveSource.includes('import {MessengerInbox} from "./messenger-inbox.js?v=inbox1";'));
-vm.runInContext('const MarketProducts={resetAuth(){},setScope(){},async load(){},summary(){return ""},tabs(){return ""},isSelected(){return false}}',context);
+vm.runInContext('const BrainAgent={reset(){},configure(){},view(){return ""}}; const MarketProducts={resetAuth(){},setScope(){},async load(){},summary(){return ""},tabs(){return ""},isSelected(){return false}}',context);
 vm.runInContext(liveSource.replace(/^import .*;$/gm,''),context);
 (async()=>{
  await vm.runInContext(`(async()=>{
