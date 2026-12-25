@@ -77,7 +77,7 @@ async function makeContext(){
   }
   const market=url.pathname.startsWith('/market-site/');
   let file=market?url.pathname.slice('/market-site/'.length):url.pathname.slice(1);
-  if(!file)file=market?'index.html':'live.html';
+  if(!file)file='index.html';
   if(file==='market-control/')file+='index.html';
   if(!/^(?:live\.html|live\.js|market-products\.js|agent\.js|messenger-inbox\.js|index\.html|style\.css|app\.js|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg|market-control\/(?:index\.html|style\.css|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg))$/.test(file))return route.fulfill({status:404,body:'Not found'});
   let data=(market?readMarket('web/'+file):readMain('web/'+file)).replaceAll('https://gkugkjjgjamxqbfmbfzn.supabase.co',mainBase).replaceAll('https://frbikbjrecggtztnohrg.supabase.co',marketBase);
@@ -90,7 +90,7 @@ async function makeContext(){
 const idle=p=>p.waitForFunction(()=>!document.body.hasAttribute('aria-busy'));
 async function click(p,s){await p.locator(s).filter({visible:true}).first().click();await idle(p)}
 async function mainLogin(p,email){
- await p.goto(root+'/live.html');await p.locator('#auth-form [name=email]').fill(email);await p.locator('#auth-form [name=password]').fill(pass);await click(p,'#auth-submit');
+ await p.goto(root+'/');await p.locator('#auth-form [name=email]').fill(email);await p.locator('#auth-form [name=password]').fill(pass);await click(p,'#auth-submit');
 }
 async function marketLogin(p,role,email){
  await p.goto(root+'/market-site/');await p.locator('[data-product]').first().waitFor();await click(p,'[data-nav=login]');
@@ -118,7 +118,7 @@ try{
  await click(s,'[data-control-refresh]');await click(s,'[data-edit="1"]');assert.equal(await s.locator('[name=stock]').inputValue(),'12');await click(s,'[data-close]');
  // Returning to the native Products view automatically shows the connected catalog,
  // with a distinct local inventory and same Market RPC (not copied product rows).
- await s.goto(root+'/live.html');await idle(s);await s.locator('[data-market-open]').waitFor();
+ await s.goto(root+'/');await idle(s);await s.locator('[data-market-open]').waitFor();
  await click(s,'[data-page=products]');await s.locator('[data-market-edit="1"]').waitFor();
  assert.equal(await s.locator('.controller-market').innerText().then(t=>t.includes('৫০০')),true);
  assert.equal(await s.locator('.market-product-row').first().innerText().then(t=>t.includes('স্টক ১২')),true);
