@@ -1,0 +1,104 @@
+// Native Products view for the connected Market. Market DB is the single source
+// of truth; its administrator RPC and independent session remain authoritative.
+import {state} from './market-control/modules/state.js';
+import {session,signIn,logoutAccount,saveSession,friendly} from './market-control/modules/account-session.js';
+import {configureMainScope,ensureMain,bindOwner,binding,matches,clearBinding} from './market-control/modules/main-owner.js';
+import {establish,refresh,mutate} from './market-control/modules/api.js';
+import {pic,photo} from './market-control/modules/products.js';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=new Intl.NumberFormat('bn-BD',{maximumFractionDigits:2});
+let scope=null,allowed=false,selection='local',owner=null,problem='',query='',limit=20,draft=null;
+function clearData(){state.role=null;state.data={products:[],orders:[],audit:[]};state.pendingReq=null;owner=null;draft=null;problem='';query='';limit=20}
+const connected=()=>allowed&&state.role==='admin'&&!!owner&&matches(owner)&&!!session;
+function setScope(shopId,role,access){
+ const next=shopId==null?null:String(shopId);
+ if(next!==scope||allowed!==(role==='owner')){clearData();scope=next;allowed=role==='owner';selection=allowed&&session&&binding()?.shop===scope?'market':'local'}
+ configureMainScope(allowed?scope:null,access);
+}
+async function load(){
+ if(!allowed)return;
+ if(!session||binding()?.shop!==scope){
+  state.role=null;state.data={products:[],orders:[],audit:[]};
+  if(selection==='market'){try{owner=await ensureMain(true);problem=''}catch(e){owner=null;problem=e.message}}
+  return;
+ }
+ try{
+  owner=await ensureMain(true);
+  if(!matches(owner))throw Error('সংযোগটি অন্য অ্যাকাউন্টের। আবার Connect করুন।');
+  await establish(owner);problem='';
+ }catch(e){state.role=null;state.data={products:[],orders:[],audit:[]};draft=null;problem=e.message}
+}
+async function select(source){
+ if(!allowed)return;
+ selection=source==='market'?'market':'local';draft=null;
+ if(selection==='market')await load();
+}
+function resetAuth(){clearData();saveSession(null);clearBinding();scope=null;allowed=false;selection='local';configureMainScope(null,null)}
+function tabs(){return allowed?'<section class="panel controller-source"><h2>পণ্যের উৎস</h2><div class="actions"><button class="'+(selection==='market'?'primary':'')+'" data-market-source="market">E-commerce Market'+(connected()?' · সংযুক্ত':'')+'</button><button class="'+(selection==='local'?'primary':'')+'" data-market-source="local">নিজস্ব তালিকা</button></div><small>প্রতিটি উৎসের ডেটা আলাদা; Market থেকে পণ্য কপি করা হয় না।</small></section>':''}
+const btn=(attr,label,cl='')=>'<button type="button" '+attr+(cl?' class="'+cl+'"':'')+'>'+label+'</button>';
+function field(n,label,v,type='text',extra=''){return '<label>'+label+'<input name="'+n+'" type="'+type+'" value="'+esc(v??'')+'" '+extra+' required></label>'}
+function editor(){if(!draft)return '';const p=draft.product;
+ return '<section class="panel" id="market-editor"><h2>'+(p?'Market পণ্য সম্পাদনা':'Market পণ্য যোগ করুন')+'</h2><form data-form="market-product" class="form">'+field('title','নাম',p?.title,'text','maxlength="120"')+field('category','ক্যাটাগরি',p?.category,'text','maxlength="60"')+field('price','দাম (৳)',p?.price,'number','min="1" max="100000000" step="1"')+field('stock','স্টক',p?.stock,'number','min="0" max="100000" step="1"')+'<label>বিবরণ<textarea name="description" maxlength="500">'+esc(p?.description??'')+'</textarea></label><label>ছবি (ঐচ্ছিক)<input type="file" name="photo" accept="image/*"><small>JPEG, সর্বোচ্চ 80 KB (স্বয়ংক্রিয় কম্প্রেশন)</small></label><button class="primary">Market-এ সেভ</button>'+btn('data-market-cancel','বাতিল')+'</form></section>';
+}
+function view(){
+ if(!allowed||selection!=='market')return '';
+ if(!connected())return '<section class="panel"><h2>E-commerce Market Connect</h2><p class="muted">সংযুক্ত হলে এখানে Market-এর সমস্ত পণ্য দেখা ও পরিবর্তন করা যাবে।</p>'+ (problem?'<p class="warning">'+esc(problem)+'</p>':'')+(owner?'<form data-form="market-connect" class="form vertical"><label>Market admin email<input name="email" type="email" autocomplete="username" readonly value="'+esc(owner.email)+'"></label><label>Market admin password<input name="password" type="password" autocomplete="current-password" required></label><button class="primary">Connect Market</button></form>':btn('data-market-reload','আবার চেষ্টা করুন'))+'</section>';
+ const all=state.data.products,needle=query.trim().toLowerCase(),rows=all.filter(p=>!needle||[p.title,p.category,String(p.id)].some(x=>String(x).toLowerCase().includes(needle)));
+ return '<section class="panel controller-market"><div class="row"><div><h2>E-commerce পণ্য</h2><p class="muted">Market-এর নিজস্ব ডেটাবেজ · '+fmt.format(all.length)+'টি পণ্য (দৃশ্যমান ও লুকানো) · সক্রিয় অবস্থায় প্রতি ২০ সেকেন্ডে আপডেট</p></div><div class="actions">'+btn('data-market-reload','রিফ্রেশ')+btn('data-market-add','+ পণ্য যোগ','primary')+btn('data-market-disconnect','Disconnect')+'</div></div><form data-form="market-search" class="form"><label>পণ্য খুঁজুন<input name="q" placeholder="নাম / ক্যাটাগরি / SKU" value="'+esc(query)+'"></label><button>খুঁজুন</button></form><small>'+fmt.format(rows.length)+'টি ফলাফল</small></section>'+editor()+'<section class="panel">'+(rows.length?rows.slice(0,limit).map(p=>'<div class="row market-product-row"><div class="product"><span class="emoji market-thumb">'+pic(p)+'</span><div><strong>'+esc(p.title)+'</strong><p>'+esc(p.category)+' · #'+p.id+'</p><small>৳'+fmt.format(p.price)+' · স্টক '+fmt.format(p.stock)+' · '+(p.active?'দৃশ্যমান':'লুকানো')+'</small></div></div><div class="actions">'+btn('data-market-edit="'+p.id+'"','সম্পাদনা')+btn('data-market-visibility="'+p.id+'"',p.active?'লুকান':'দেখান')+btn('data-market-delete="'+p.id+'"','মুছুন','danger')+'</div></div>').join(''):'<p class="muted">কোনো পণ্য পাওয়া যায়নি।</p>')+(rows.length>limit?btn('data-market-more','আরও দেখুন'):'')+'</section>';
+}
+function summary(){
+ if(!connected())return '';
+ const n=state.data.products.length,active=state.data.products.filter(p=>p.active);
+ return '<section class="panel"><div class="row"><div><h2>সংযুক্ত E-commerce Market</h2><p class="muted">'+fmt.format(n)+'টি পণ্য · '+fmt.format(active.reduce((a,p)=>a+p.stock,0))+'টি দৃশ্যমান স্টক ইউনিট · আলাদা উৎস</p></div>'+btn('data-market-open','পণ্য পরিচালনা','primary')+'</div></section>';
+}
+async function click(d){
+ if(d.marketSource){await select(d.marketSource);return true}
+ if(d.marketReload!==undefined){draft=null;await load();return true}
+ if(!connected())return false;
+ const p=id=>state.data.products.find(x=>String(x.id)===String(id));
+ if(d.marketAdd!==undefined){draft={product:null};return true}
+ if(d.marketEdit){const x=p(d.marketEdit);if(x)draft={product:{...x}};return true}
+ if(d.marketCancel!==undefined){draft=null;return true}
+ if(d.marketMore!==undefined){limit+=20;return true}
+ if(d.marketDisconnect!==undefined){await logoutAccount();clearBinding();clearData();selection='local';return true}
+ if(d.marketVisibility||d.marketDelete){const x=p(d.marketVisibility||d.marketDelete);if(!x)return true;
+  const del=!!d.marketDelete;
+  if(!confirm(del?('Market থেকে '+x.title+' মুছে ফেলবেন? পুরনো অর্ডার থাকবে।'):(x.active?'লুকাবেন ':'দেখাবেন ')+x.title+'?'))return true;
+  await mutate(del?'product_delete':'product_hide',{id:x.id,revision:x.revision,...(del?{}:{active:!x.active})});
+  draft=null;await afterMutation();return true;
+ }
+ return false;
+}
+async function afterMutation(){try{await refresh();problem=''}catch(e){state.role=null;state.data={products:[],orders:[],audit:[]};problem='পরিবর্তন সেভ হয়েছে। নতুন তথ্য আনতে আবার রিফ্রেশ করুন। '+e.message}}
+async function submit(f,d){
+ if(!allowed)return false;
+ if(f.dataset.form==='market-connect'){
+  try{
+   owner=await ensureMain(true);
+   if(String(d.get('email')).toLowerCase()!==owner.email)throw Error('Owner email changed. Reconnect.');
+   await signIn(owner.email,String(d.get('password')));await establish(owner);bindOwner(owner);problem='';selection='market';draft=null;
+  }catch(e){await logoutAccount();clearBinding();state.role=null;state.data={products:[],orders:[],audit:[]};problem=friendly(e)}
+  return true;
+ }
+ if(!connected())return false;
+ if(f.dataset.form==='market-search'){query=String(d.get('q'));limit=20;draft=null;return true}
+ if(f.dataset.form==='market-product'&&draft){
+  const p=draft.product,params={title:String(d.get('title')).trim(),category:String(d.get('category')).trim(),description:String(d.get('description')),price:Number(d.get('price')),stock:Number(d.get('stock'))};
+  const img=await photo(d.get('photo'));if(img)params.image=img;
+  if(p){params.id=p.id;params.revision=p.revision}
+  try{await mutate(p?'product_edit':'product_add',params)}catch(e){if(/Product changed/.test(e.message)){draft=null;await load();throw Error('পণ্য অন্য জায়গায় পরিবর্তিত হয়েছে। নতুন তথ্য দেখে আবার সম্পাদনা করুন।')}throw e}
+  draft=null;await afterMutation();return true;
+ }
+ return false;
+}
+// Only poll while a connected Market view is in the foreground, never while
+// an edit is open. Product revisions also change on stock/order mutations.
+function canPoll(){return connected()&&!draft}
+function snapshotFingerprint(){return connected()?JSON.stringify(state.data.products.map(p=>[p.id,p.revision,p.active,p.stock,p.price])):''}
+async function poll(){
+ if(!canPoll())return false;
+ const before=snapshotFingerprint();
+ await load();
+ return snapshotFingerprint()!==before||!connected();
+}
+export const MarketProducts={setScope,load,select,resetAuth,tabs,view,summary,click,submit,canPoll,poll,isSelected:()=>allowed&&selection==='market'};

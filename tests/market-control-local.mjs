@@ -79,7 +79,7 @@ async function makeContext(){
   let file=market?url.pathname.slice('/market-site/'.length):url.pathname.slice(1);
   if(!file)file=market?'index.html':'live.html';
   if(file==='market-control/')file+='index.html';
-  if(!/^(?:live\.html|live\.js|agent\.js|messenger-inbox\.js|index\.html|style\.css|app\.js|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg|market-control\/(?:index\.html|style\.css|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg))$/.test(file))return route.fulfill({status:404,body:'Not found'});
+  if(!/^(?:live\.html|live\.js|market-products\.js|agent\.js|messenger-inbox\.js|index\.html|style\.css|app\.js|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg|market-control\/(?:index\.html|style\.css|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg))$/.test(file))return route.fulfill({status:404,body:'Not found'});
   let data=(market?readMarket('web/'+file):readMain('web/'+file)).replaceAll('https://gkugkjjgjamxqbfmbfzn.supabase.co',mainBase).replaceAll('https://frbikbjrecggtztnohrg.supabase.co',marketBase);
   if(file.endsWith('.html')) data=data.replace(/connect-src [^;]+;/g,"connect-src 'self';");
   const contentType=file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html';
@@ -102,7 +102,7 @@ async function edit(p,id,stock){
 async function message(p,text){await p.locator('#chat-message').fill(text);await click(p,'.chat-send');await p.locator('#chat-stream').getByText(text,{exact:true}).waitFor();}
 try{
  // Staff cannot enter the control, even using a hand-written direct route.
- const blocked=await makeContext();await mainLogin(blocked,staff);assert.equal(await blocked.locator('.market-open').count(),0);
+ const blocked=await makeContext();await mainLogin(blocked,staff);assert.equal(await blocked.locator('.market-open').count(),0);await click(blocked,'[data-page=products]');assert.equal(await blocked.locator('[data-market-source]').count(),0);
  await blocked.goto(root+'/market-control/?shop='+shop);await idle(blocked);await blocked.locator('.control-link').filter({hasText:'SalesSathi'}).last().waitFor();assert.equal(await blocked.locator('[data-form=connect-market]').count(),0);await blocked.close();
  const s=await makeContext();await mainLogin(s,owner);await s.locator('.market-open').first().waitFor();await s.locator('.market-open').first().click();await idle(s);
  const login=s.locator('[data-form=connect-market]');await login.waitFor();
@@ -116,6 +116,45 @@ try{
  await click(m,'[data-edit="1"]');assert.equal(await m.locator('[name=stock]').inputValue(),'17');
  await m.locator('[name=stock]').fill('12');await click(m,'[data-form=product] button.primary');
  await click(s,'[data-control-refresh]');await click(s,'[data-edit="1"]');assert.equal(await s.locator('[name=stock]').inputValue(),'12');await click(s,'[data-close]');
+ // Returning to the native Products view automatically shows the connected catalog,
+ // with a distinct local inventory and same Market RPC (not copied product rows).
+ await s.goto(root+'/live.html');await idle(s);await s.locator('[data-market-open]').waitFor();
+ await click(s,'[data-page=products]');await s.locator('[data-market-edit="1"]').waitFor();
+ assert.equal(await s.locator('.controller-market').innerText().then(t=>t.includes('৫০০')),true);
+ assert.equal(await s.locator('.market-product-row').first().innerText().then(t=>t.includes('স্টক ১২')),true);
+ await click(s,'[data-market-edit="1"]');await s.locator('#market-editor [name=stock]').fill('19');await click(s,'[data-form=market-product] button.primary');
+ assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,19);
+ await m.reload();await idle(m);await m.locator('[data-edit="1"]').waitFor();
+ await click(m,'[data-edit="1"]');assert.equal(await m.locator('[name=stock]').inputValue(),'19');
+ await m.locator('[name=stock]').fill('12');await click(m,'[data-form=product] button.primary');
+ await s.locator('.market-product-row').first().getByText(/স্টক ১২/).waitFor({timeout:45000});
+ // A draft opened before an original Market edit must not overwrite that edit.
+ await click(s,'[data-market-edit="1"]');await s.locator('#market-editor [name=stock]').fill('99');
+ await click(m,'[data-edit="1"]');await m.locator('[name=stock]').fill('13');await click(m,'[data-form=product] button.primary');
+ await click(s,'[data-form=market-product] button.primary');
+ assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,13);
+ await s.getByText(/পণ্য অন্য জায়গায় পরিবর্তিত হয়েছে/).waitFor();
+ await click(m,'[data-edit="1"]');await m.locator('[name=stock]').fill('12');await click(m,'[data-form=product] button.primary');
+ await click(s,'[data-market-reload]');
+
+ await click(s,'[data-market-source=local]');assert.equal(await s.locator('[data-form=product]').count(),1);assert.equal(await s.locator('.market-product-row').count(),0);
+ await click(s,'[data-market-source=market]');await click(s,'[data-market-add]');
+ for(const [k,v] of Object.entries({title:'Controller test product',category:'test',price:'654',stock:'4'}))await s.locator('#market-editor [name='+k+']').fill(v);
+ await s.locator('#market-editor [name=photo]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7CYF4AAAAAElFTkSuQmCC','base64')});
+ await click(s,'[data-form=market-product] button.primary');
+ let created=(await dbRpc('market','account_snapshot',{},marketOwner)).products.find(x=>x.title==='Controller test product');assert(created);assert.match(created.image,/^data:image\/jpeg;base64,/);
+ await s.locator('[data-form=market-search] [name=q]').fill('Controller test product');await click(s,'[data-form=market-search] button');
+ await click(s,'[data-market-visibility="'+created.id+'"]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products.find(x=>x.id===created.id).active,false);
+ await click(s,'[data-market-visibility="'+created.id+'"]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products.find(x=>x.id===created.id).active,true);
+ await click(s,'[data-market-delete="'+created.id+'"]');assert(!(await dbRpc('market','account_snapshot',{},marketOwner)).products.some(x=>x.id===created.id));
+ assert.equal(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ // New connection can also be started directly from Products.
+ const inline=await makeContext();await mainLogin(inline,owner);await click(inline,'[data-page=products]');await click(inline,'[data-market-source=market]');
+ await inline.locator('[data-form=market-connect] [name=password]').fill(pass);await click(inline,'[data-form=market-connect] button');await inline.locator('[data-market-edit="1"]').waitFor();
+ await click(inline,'[data-market-disconnect]');assert.equal(await inline.locator('.market-product-row').count(),0);
+ await inline.close();
+ await s.goto(root+'/market-control/?shop='+shop);await idle(s);await s.locator('[data-new-product]').waitFor();
+ console.log('PASS: native Products auto display after connect; independent source; CRUD both directions; inline connect/disconnect; 390px');
  // Agent from SalesSathi changes the same stock after human approval.
  await click(s,'[data-admin=agent]');await s.locator('[data-form=agent] input').fill('stock #1 15');await click(s,'[data-form=agent] button');
  assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,12);await click(s,'[data-approve]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,15);

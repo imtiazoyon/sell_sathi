@@ -89,7 +89,7 @@ try {
       } catch(e){return route.fulfill({status:400,json:{message:e.message}})}
     }
     const f=url.pathname==="/"?"live.html":url.pathname.slice(1);
-    assert(["live.html","live.js","agent.js","messenger-inbox.js"].includes(f));
+    assert(["live.html","live.js","agent.js","messenger-inbox.js","market-products.js"].includes(f)||/^market-control\/modules\/[a-z-]+\.js$/.test(f));
     return route.fulfill({status:200,contentType:f.endsWith(".js")?"application/javascript":"text/html",
       body:readFileSync("web/"+f,"utf8").replace(/https:\/\/gkugkjjgjamxqbfmbfzn\.supabase\.co/g,origin),
       headers:{"Content-Security-Policy":"default-src 'self' data: blob:;style-src 'self' 'unsafe-inline';script-src 'self';connect-src 'self';img-src 'self' data: blob:"}});

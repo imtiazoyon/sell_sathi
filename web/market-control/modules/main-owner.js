@@ -2,10 +2,16 @@
 // the signed-in main owner identity and memberships, not main-shop orders or products.
 const BASE='https://gkugkjjgjamxqbfmbfzn.supabase.co',KEY='sb_publishable_V0D7xZGiLSxvuYZ4d5revw_X6Ey4aOu';
 const MAIN='ss-cloud-session-v1', BIND='ss-market-control-bind-v1';
-const SHOP_ID=new URLSearchParams(location.search).get('shop');
+let SHOP_ID=new URLSearchParams(location.search).get('shop'), getMainAccess=null, generation=0;
 let context=null, checkedAt=0, inFlight=null;
 const read=key=>{try{return JSON.parse(sessionStorage.getItem(key)||'null')}catch{return null}};
 function reject(){throw new Error('মূল SalesSathi-তে দোকানের মালিক হিসেবে লগইন করে Market Control খুলুন।')}
+// The full controller uses the URL scope. The main dashboard supplies the active
+// shop and its canonical refresh function, preventing competing token refreshes.
+export function configureMainScope(shopId,access){
+ const next=shopId==null?null:String(shopId);
+ if(SHOP_ID!==next||getMainAccess!==access){SHOP_ID=next;getMainAccess=access;context=null;checkedAt=0;generation++;}
+}
 export function clearBinding(){try{sessionStorage.removeItem(BIND)}catch{}context=null;checkedAt=0}
 export function binding(){return read(BIND)}
 export function bindOwner(c){sessionStorage.setItem(BIND,JSON.stringify({uid:c.uid,shop:c.shop}));}
@@ -17,13 +23,16 @@ async function call(path,method,body,token){
 }
 export async function ensureMain(force=false){
  if(!SHOP_ID||!/^\d{1,18}$/.test(SHOP_ID)||sessionStorage.getItem('ss-recovery')==='1')reject();
+ const scope=SHOP_ID, gen=generation;
+ if(getMainAccess)await getMainAccess();
+ if(gen!==generation)reject();
  const stored=read(MAIN);if(!stored?.access_token)reject();
  // Only reuse a short read cache if the primary token and owner context are unchanged.
  if(!force&&context&&context.token===stored.access_token&&Date.now()-checkedAt<30000)return context;
- if(inFlight)return inFlight;
+ if(inFlight){await inFlight;if(gen!==generation)reject();return ensureMain(force);}
  inFlight=(async()=>{
   let main=stored;
-  if(Number(main.expires_at)<=Date.now()/1000+60){
+  if(!getMainAccess&&Number(main.expires_at)<=Date.now()/1000+60){
    if(!main.refresh_token)reject();
    const next=await call('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:main.refresh_token},null);
    if(read(MAIN)?.access_token!==stored.access_token)reject();
@@ -33,9 +42,9 @@ export async function ensureMain(force=false){
   }
   const [user,shops]=await Promise.all([call('/auth/v1/user','GET',null,main.access_token),call('/rest/v1/rpc/ss_shops','POST',{},main.access_token)]);
   if(read(MAIN)?.access_token!==main.access_token)reject();
-  const shop=Array.isArray(shops)&&shops.find(s=>String(s.id)===SHOP_ID&&s.role==='owner');
-  if(!shop||!user?.id||!user?.email||!user.email_confirmed_at)reject();
-  const next={uid:user.id,shop:SHOP_ID,name:shop.name,email:user.email.toLowerCase(),token:main.access_token};
+  const shop=Array.isArray(shops)&&shops.find(s=>String(s.id)===scope&&s.role==='owner');
+  if(gen!==generation||!shop||!user?.id||!user?.email||!user.email_confirmed_at)reject();
+  const next={uid:user.id,shop:scope,name:shop.name,email:user.email.toLowerCase(),token:main.access_token};
   context=next;checkedAt=Date.now();return next;
  })().finally(()=>{inFlight=null});
  return inFlight;

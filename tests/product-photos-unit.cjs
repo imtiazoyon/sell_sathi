@@ -3,11 +3,12 @@ const nodes=new Map(),calls=[],revoked=[];
 function el(id){if(!nodes.has(id))nodes.set(id,{hidden:false,textContent:'',innerHTML:'',querySelectorAll:()=>[],setAttribute(){},removeAttribute(){}});return nodes.get(id)}
 const imgBytes=Uint8Array.of(255,216,255,217);
 const document={getElementById:el,querySelectorAll:()=>[],body:el('body'),createElement(tag){if(tag==='canvas')return {getContext:()=>({fillRect(){},drawImage(){}}),toBlob(cb,type){cb(new Blob([imgBytes],{type}))}};return {}}};
-const context=vm.createContext({console,document,Intl,URLSearchParams,location:{hash:'',origin:'https://test.local'},sessionStorage:{getItem(){return null},setItem(){},removeItem(){}},Blob,URL:{createObjectURL(){return 'blob:test'},revokeObjectURL(v){revoked.push(v)}},Image:class{naturalWidth=1600;naturalHeight=800;async decode(){}},fetch:async(url,opts)=>{calls.push({url,opts});return {ok:true,blob:async()=>new Blob([imgBytes],{type:'image/jpeg'})}}});
+const context=vm.createContext({console,document,Intl,setInterval(){},URLSearchParams,location:{hash:'',origin:'https://test.local'},sessionStorage:{getItem(){return null},setItem(){},removeItem(){}},Blob,URL:{createObjectURL(){return 'blob:test'},revokeObjectURL(v){revoked.push(v)}},Image:class{naturalWidth=1600;naturalHeight=800;async decode(){}},fetch:async(url,opts)=>{calls.push({url,opts});return {ok:true,blob:async()=>new Blob([imgBytes],{type:'image/jpeg'})}}});
 vm.runInContext(fs.readFileSync('web/messenger-inbox.js','utf8').replace('export const MessengerInbox','const MessengerInbox'),context);
 const liveSource=fs.readFileSync('web/live.js','utf8');
-assert(liveSource.startsWith('import {MessengerInbox} from "./messenger-inbox.js?v=inbox1";'));
-vm.runInContext(liveSource.slice(liveSource.indexOf('\n')+1),context);
+assert(liveSource.includes('import {MessengerInbox} from "./messenger-inbox.js?v=inbox1";'));
+vm.runInContext('const MarketProducts={resetAuth(){},setScope(){},async load(){},summary(){return ""},tabs(){return ""},isSelected(){return false}}',context);
+vm.runInContext(liveSource.replace(/^import .*;$/gm,''),context);
 (async()=>{
  await vm.runInContext(`(async()=>{
  setSession({access_token:'fake',refresh_token:'fake',expires_in:3600});
