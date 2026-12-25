@@ -9,6 +9,7 @@ public final class CloudServices {
   public final ProductRepository products;
   public final OrderRepository orders;
   public final AgentRepository agent;
+  public final MessengerRepository messenger;
   public final ProductPhotoRepository photos;
 
   public CloudServices() {
@@ -22,6 +23,7 @@ public final class CloudServices {
     products = new ProductRepository(rpc);
     orders = new OrderRepository(rpc);
     agent = new AgentRepository(rpc);
+    messenger = new MessengerRepository(rpc);
     photos = new ProductPhotoRepository(transport, auth);
   }
 }

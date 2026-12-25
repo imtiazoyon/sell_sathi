@@ -107,6 +107,12 @@ public final class CloudStructureTest {
       if (path.endsWith("ss_dashboard"))
         return Json.obj(
             "shop_id", 7, "role", "owner", "products", new JSONArray(), "orders", new JSONArray());
+      if (path.endsWith("ss_messenger_status"))
+        return new JSONArray().put(Json.obj("page_id", "1001", "enabled", true));
+      if (path.endsWith("ss_messenger_threads"))
+        return new JSONArray().put(Json.obj("page_id", "1001", "sender_id", "2001", "message_text", "বাংলা টেস্ট"));
+      if (path.endsWith("ss_messenger_history"))
+        return new JSONArray().put(Json.obj("id", 1, "message_text", "বাংলা টেস্ট"));
       if (path.contains("ss_agent")) return Json.obj("enabled", true, "threshold", 2);
       return JSONObject.NULL;
     }
@@ -202,6 +208,7 @@ public final class CloudStructureTest {
     AtomicLong time = new AtomicLong(1000);
     CloudServices s = new CloudServices(t, time::get);
     rejected(() -> s.shops.shops(), "unauthenticated RPC allowed");
+    rejected(() -> s.messenger.status(7), "unauthenticated inbox allowed");
     check(t.calls == 0, "no unauthorized network");
     s.auth.register("fixture@example.invalid", "synthetic-pass");
     check(t.path.startsWith("/auth/v1/signup?redirect_to=") && t.token == null, "signup endpoint");
@@ -244,6 +251,16 @@ public final class CloudStructureTest {
     check(t.args.getBoolean("p_enabled") && t.args.getInt("p_threshold") == 2, "agent rules");
     s.agent.agentRun(7);
     t.rpc("ss_agent_run", "fake-access");
+    check(s.messenger.status(7).getJSONObject(0).getBoolean("enabled"), "inbox status");
+    t.rpc("ss_messenger_status", "fake-access");
+    check(t.args.getLong("p_shop") == 7, "inbox status shop");
+    check(s.messenger.threads(7).getJSONObject(0).getString("sender_id").equals("2001"), "threads");
+    t.rpc("ss_messenger_threads", "fake-access");
+    check(t.args.getLong("p_shop") == 7, "thread scope");
+    check(s.messenger.history(7, "1001", "2001").getJSONObject(0).getString("message_text").equals("বাংলা টেস্ট"), "history UTF8");
+    t.rpc("ss_messenger_history", "fake-access");
+    check(t.args.getLong("p_shop") == 7 && t.args.getString("p_page").equals("1001")
+        && t.args.getString("p_sender").equals("2001"), "history scope");
     byte[] jpeg = {-1, -40, -1, -39};
     s.photos.uploadPhoto(7, 12, jpeg);
     check(
@@ -345,7 +362,7 @@ public final class CloudStructureTest {
     rejected(() -> draft.draft.checkCurrent(new JSONArray().put(changed)), "price changed");
     rejected(() -> draft.draft.checkCurrent(new JSONArray()), "missing product");
     System.out.println(
-        "PASS: Android auth/session/role scope payloads, product/order/agent repositories, photo"
+        "PASS: Android auth/session/role scope payloads, product/order/agent/messenger repositories, photo"
             + " transport, exact money/quantity, order keys, Bangla Agent/draft gates");
   }
 }

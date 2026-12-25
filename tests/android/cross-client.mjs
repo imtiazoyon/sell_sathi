@@ -36,7 +36,7 @@ execFileSync("javac", [
   "tests/android/CrossClientFixture.java",
 ]);
 const db = new PGlite();
-await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,aud text,role text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;
+await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,aud text,role text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;
 create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(bucket_id text,name text,primary key(bucket_id,name));alter table storage.objects enable row level security;grant usage on schema storage to anon,authenticated;grant select,insert,update,delete on storage.objects to anon,authenticated;`);
 for (const f of [
   "001_initial.sql",
@@ -44,6 +44,7 @@ for (const f of [
   "002_authenticated_pilot_api.sql",
   "003_product_photos.sql",
   "004_business_agent.sql",
+  "006_messenger_inbox_pilot.sql",
 ])
   await db.exec(
     (f === "001b_private_schema.sql" ? "begin;" : "") +
@@ -63,6 +64,9 @@ const methods = new Set([
   "ss_agent_snapshot",
   "ss_agent_set_rules",
   "ss_agent_run",
+  "ss_messenger_status",
+  "ss_messenger_threads",
+  "ss_messenger_history",
 ]);
 async function rpc(name, args = {}) {
   assert(methods.has(name));
@@ -171,7 +175,7 @@ try {
       }
     }
     const file = u.pathname === "/" ? "live.html" : u.pathname.slice(1);
-    assert(["live.html", "live.js", "agent.js"].includes(file));
+    assert(["live.html", "live.js", "agent.js", "messenger-inbox.js"].includes(file));
     const body = fs
       .readFileSync(path.join(process.env.WEB_ROOT, "web", file), "utf8")
       .replace(/https:\/\/gkugkjjgjamxqbfmbfzn\.supabase\.co/g, origin)
@@ -214,6 +218,22 @@ try {
   assert.deepEqual(out, []);
   assert.deepEqual(errors, []);
   await java("verify");
+  await db.exec("reset role");
+  await db.query("insert into salessathi.messenger_connections(page_id,shop_id,enabled) values ('1001',$1,true)",[shop]);
+  await db.exec("set role service_role");
+  const events=JSON.stringify([{page_id:"1001",message_id:"synthetic-mid",sender_id:"2001",message_text:"বাংলা মেসেজ",sent_ms:1760000000000}]);
+  await db.query("select public.ss_messenger_ingest($1::jsonb)",[events]);
+  await db.query("select public.ss_messenger_ingest($1::jsonb)",[events]);
+  await db.exec("reset role;set role authenticated");
+  await java("inbox");
+  await click("[data-page=settings]");
+  await click("[data-inbox-open]");
+  assert.equal(await page.locator("[data-inbox-thread]").count(),1);
+  await click("[data-inbox-thread]");
+  await page.getByText("বাংলা মেসেজ",{exact:false}).waitFor();
+  assert.deepEqual(out, []);
+  assert.deepEqual(errors, []);
+  console.log("PASS Android Java and real web UI see the same single synthetic Messenger message");
   console.log(
     "PASS: Android Java data layer and actual main web UI share a synthetic SQL database; stock, payment and cancellation synchronize. No hosted traffic.",
   );

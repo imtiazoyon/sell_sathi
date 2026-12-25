@@ -49,6 +49,15 @@ public final class CrossClientFixture {
           d.getJSONArray("orders").getJSONObject(0).getString("status").equals("cancelled"),
           "Android sees web cancellation");
       System.out.println("PASS Java Android services see web cancellation and restored stock");
+    } else if (args[1].equals("inbox")) {
+      shop = s.shops.shops().getJSONObject(0).getLong("id");
+      check(s.messenger.status(shop).getJSONObject(0).getBoolean("enabled"), "inbox enabled");
+      JSONArray threads=s.messenger.threads(shop);
+      check(threads.length()==1, "one thread");
+      JSONObject thread=threads.getJSONObject(0);
+      JSONArray messages=s.messenger.history(shop,thread.getString("page_id"),thread.getString("sender_id"));
+      check(messages.length()==1 && messages.getJSONObject(0).getString("message_text").equals("বাংলা মেসেজ"), "one exact shared message");
+      System.out.println("PASS actual Android repository reads one deduplicated Bengali message");
     } else throw new IllegalArgumentException("unknown fixture mode");
     s.auth.logout();
   }

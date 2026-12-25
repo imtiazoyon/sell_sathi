@@ -3,7 +3,7 @@ package com.salessathi.frontend.online.ui;
 import android.widget.LinearLayout;
 import com.salessathi.frontend.R;
 
-/** Disconnected channel setup preview. No external messages or account connections. */
+/** Official channels; Messenger pilot is read-only, remaining channels disconnected. */
 final class CloudChannelsScreen extends CloudScreen {
   CloudChannelsScreen(CloudActivity host) {
     super(host);
@@ -11,5 +11,6 @@ final class CloudChannelsScreen extends CloudScreen {
 
   void show(LinearLayout slot) {
     mount(R.layout.screen_cloud_channels, slot);
+    btn(slot, "Messenger Inbox খুলুন", () -> new CloudMessengerScreen(host).load(slot));
   }
 }

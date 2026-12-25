@@ -79,3 +79,6 @@ not a replacement for an existing install signed with another key.
 
 Google/OTP provider setup, staff invitations, live social channels, AI model,
 release signing, and physical-device/cross-device testing remain separate work.
+
+### Messenger receive-only pilot
+Online → Channels → Messenger Inbox: select a conversation to read incoming text, refresh to return to latest threads. Only the authenticated shop's mapped Facebook Page is visible. No outbound reply, Meta credentials, or local message persistence. WhatsApp and Instagram remain unconnected. The backend migration and webhook integration are maintained on salessathi-meta-pilot and salessathi-web; verify actual device and signed APK before distributing an update.
