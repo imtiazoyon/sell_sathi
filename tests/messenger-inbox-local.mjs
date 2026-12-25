@@ -89,8 +89,8 @@ try {
       } catch(e){return route.fulfill({status:400,json:{message:e.message}})}
     }
     const f=url.pathname==="/"?"live.html":url.pathname.slice(1);
-    assert(["live.html","live.js","agent.js","messenger-inbox.js","market-products.js","brain-agent.js"].includes(f)||/^market-control\/modules\/[a-z-]+\.js$/.test(f));
-    return route.fulfill({status:200,contentType:f.endsWith(".js")?"application/javascript":"text/html",
+    assert(["live.html","live.js","agent.js","messenger-inbox.js","market-products.js","brain-agent.js","controller-inbox.css"].includes(f)||/^market-control\/modules\/[a-z-]+\.js$/.test(f));
+    return route.fulfill({status:200,contentType:f.endsWith(".js")?"application/javascript":f.endsWith(".css")?"text/css":"text/html",
       body:readFileSync("web/"+f,"utf8").replace(/https:\/\/gkugkjjgjamxqbfmbfzn\.supabase\.co/g,origin),
       headers:{"Content-Security-Policy":"default-src 'self' data: blob:;style-src 'self' 'unsafe-inline';script-src 'self';connect-src 'self';img-src 'self' data: blob:"}});
   });
@@ -98,7 +98,7 @@ try {
   await page.goto(origin+"/");await page.locator("#auth-form [name=email]").fill("synthetic@example.invalid");await page.locator("#auth-form [name=password]").fill("synthetic-password");
   await page.locator("#auth-submit").click();await idle();
   await page.locator('[data-page=settings]').click();await idle();
-  await page.locator('[data-inbox-open]').click();await idle();
+  await page.locator('[data-page=inbox]').click();await idle();if((await page.locator('[data-inbox-channel=meta]').getAttribute('aria-selected'))!=='true'){await page.locator('[data-inbox-channel=meta]').click();await idle();}
   assert.equal(await page.locator('[data-inbox-thread]').count(),2);
   await page.getByRole("button",{name:/বাংলা টেস্ট/}).click();await idle();
   assert(await page.getByText("বাংলা টেস্ট",{exact:false}).isVisible());
@@ -106,7 +106,7 @@ try {
   await page.locator('[data-inbox-thread]').first().click();await idle();
   await page.locator('[data-page=settings]').click();await idle();
   assert.equal(await page.locator('[data-inbox-thread]').count(),0);
-  await page.locator('[data-inbox-open]').click();await idle();
+  await page.locator('[data-page=inbox]').click();await idle();if((await page.locator('[data-inbox-channel=meta]').getAttribute('aria-selected'))!=='true'){await page.locator('[data-inbox-channel=meta]').click();await idle();}
   assert.equal(await page.locator('[data-inbox-thread]').count(),2);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
   await page.locator('[data-page=settings]').click();await idle();

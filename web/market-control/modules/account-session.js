@@ -6,6 +6,7 @@ export class AuthError extends Error {
 }
 function load() { try { return JSON.parse(sessionStorage.getItem(SESSION)||'null'); } catch { return null; } }
 export let session = load();
+export function syncAccountSession(){const stored=load();if(stored?.access_token!==session?.access_token||stored?.refresh_token!==session?.refresh_token||stored?.expires_at!==session?.expires_at)session=stored;return session;}
 let refreshPromise = null;
 function cleanSession(data, recovery=false) {
   if (!data || typeof data.access_token !== 'string' || typeof data.refresh_token !== 'string') throw new AuthError('Email verification required.','email_not_confirmed',400);
@@ -48,6 +49,7 @@ export async function resend(email) {
   await authRequest('resend?redirect_to='+encodeURIComponent(redirect()),{type:'signup',email});
 }
 export async function currentAccess() {
+  syncAccountSession();
   if(!session)throw new AuthError('Please log in.','invalid_session',401);
   if(session.expires_at > Date.now()/1000+60)return session.access_token;
   if(refreshPromise)return refreshPromise;
@@ -55,10 +57,12 @@ export async function currentAccess() {
   refreshPromise=(async()=>{
     try {
       const j=await authRequest('token?grant_type=refresh_token',{refresh_token:old.refresh_token});
-      if(session!==old)throw new AuthError('Session changed.','invalid_session',401);
+      const latest=load();if(!latest?.access_token)throw new AuthError('Session ended.','invalid_session',401);
+      if(latest.refresh_token!==old.refresh_token){session=latest;return latest.access_token}
       saveSession(cleanSession(j,old.recovery));
       return session.access_token;
     }catch(e){
+      const latest=load();if(latest?.access_token&&latest.refresh_token!==old.refresh_token){session=latest;return latest.access_token}
       if(session===old && e instanceof AuthError && (['refresh_token_not_found','refresh_token_already_used','session_not_found','invalid_grant'].includes(e.code)||e.status===401))saveSession(null);
       throw e;
     }finally{refreshPromise=null;}
@@ -66,6 +70,7 @@ export async function currentAccess() {
   return refreshPromise;
 }
 export async function logoutAccount() {
+  syncAccountSession();
   if(!session)return;
   const old=session;
   saveSession(null);

@@ -11,7 +11,8 @@ import {handleSettingsSubmit} from './settings.js';
 import {chatView,activateChat,stopChat,handleChatClick,handleChatInput,handleChatSubmit} from './chat.js';
 let mainOwner=null, error='', initialized=false;
 const startView=new URLSearchParams(location.search).get('view')==='agent'?'agent':'products';
-const backLink='../live.html';
+const returnPage=new URLSearchParams(location.search).get('return');
+const backLink='../#page='+(['settings','home','agent','orders','inbox'].includes(returnPage)?returnPage:'settings');
 function reset(){stopChat();state.role=null;state.data={products:[],orders:[],audit:[]};state.pendingReq=null;state.chat=[];state.draft=null;state.page='admin';}
 async function disconnect(){await logoutAccount();clearBinding();reset();requestRender();}
 async function connect(email,password){

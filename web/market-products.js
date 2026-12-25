@@ -1,7 +1,7 @@
 // Native Products view for the connected Market. Market DB is the single source
 // of truth; its administrator RPC and independent session remain authoritative.
 import {state} from './market-control/modules/state.js';
-import {session,signIn,logoutAccount,saveSession,friendly,currentAccess} from './market-control/modules/account-session.js';
+import {session,signIn,logoutAccount,saveSession,friendly,currentAccess,syncAccountSession} from './market-control/modules/account-session.js';
 import {configureMainScope,ensureMain,bindOwner,binding,matches,clearBinding} from './market-control/modules/main-owner.js';
 import {establish,refresh,mutate} from './market-control/modules/api.js';
 import {pic,photo} from './market-control/modules/products.js';
@@ -11,12 +11,14 @@ let scope=null,allowed=false,selection='local',owner=null,problem='',query='',li
 function clearData(){state.role=null;state.data={products:[],orders:[],audit:[]};state.pendingReq=null;owner=null;draft=null;problem='';query='';limit=20}
 const connected=()=>allowed&&state.role==='admin'&&!!owner&&matches(owner)&&!!session;
 function setScope(shopId,role,access){
+ syncAccountSession();
  const next=shopId==null?null:String(shopId);
  if(next!==scope||allowed!==(role==='owner')){clearData();scope=next;allowed=role==='owner';selection=allowed&&session&&binding()?.shop===scope?'market':'local'}
  configureMainScope(allowed?scope:null,access);
 }
 async function load(){
  if(!allowed)return;
+ syncAccountSession();
  if(!session||binding()?.shop!==scope){
   state.role=null;state.data={products:[],orders:[],audit:[]};
   if(selection==='market'){try{owner=await ensureMain(true);problem=''}catch(e){owner=null;problem=e.message}}
@@ -46,10 +48,15 @@ function view(){
  const all=state.data.products,needle=query.trim().toLowerCase(),rows=all.filter(p=>!needle||[p.title,p.category,String(p.id)].some(x=>String(x).toLowerCase().includes(needle)));
  return '<section class="panel controller-market"><div class="row"><div><h2>E-commerce পণ্য</h2><p class="muted">Market-এর নিজস্ব ডেটাবেজ · '+fmt.format(all.length)+'টি পণ্য (দৃশ্যমান ও লুকানো) · সক্রিয় অবস্থায় প্রতি ২০ সেকেন্ডে আপডেট</p></div><div class="actions">'+btn('data-market-reload','রিফ্রেশ')+btn('data-market-add','+ পণ্য যোগ','primary')+btn('data-market-disconnect','Disconnect')+'</div></div><form data-form="market-search" class="form"><label>পণ্য খুঁজুন<input name="q" placeholder="নাম / ক্যাটাগরি / SKU" value="'+esc(query)+'"></label><button>খুঁজুন</button></form><small>'+fmt.format(rows.length)+'টি ফলাফল</small></section>'+editor()+'<section class="panel">'+(rows.length?rows.slice(0,limit).map(p=>'<div class="row market-product-row"><div class="product"><span class="emoji market-thumb">'+pic(p)+'</span><div><strong>'+esc(p.title)+'</strong><p>'+esc(p.category)+' · #'+p.id+'</p><small>৳'+fmt.format(p.price)+' · স্টক '+fmt.format(p.stock)+' · '+(p.active?'দৃশ্যমান':'লুকানো')+'</small></div></div><div class="actions">'+btn('data-market-edit="'+p.id+'"','সম্পাদনা')+btn('data-market-visibility="'+p.id+'"',p.active?'লুকান':'দেখান')+btn('data-market-delete="'+p.id+'"','মুছুন','danger')+'</div></div>').join(''):'<p class="muted">কোনো পণ্য পাওয়া যায়নি।</p>')+(rows.length>limit?btn('data-market-more','আরও দেখুন'):'')+'</section>';
 }
+function metrics(){
+ if(!connected())return null;
+ const products=Array.isArray(state.data.products)?state.data.products:[],orders=Array.isArray(state.data.orders)?state.data.orders:[];
+ const active=products.filter(p=>p.active===true);
+ return {products:products.length,active:active.length,stock:active.reduce((a,p)=>a+Number(p.stock||0),0),lowStock:active.filter(p=>Number(p.stock)<=5).length,pending:orders.filter(o=>o.status==='pending').length,totalOrders:orders.length,previewSales:orders.filter(o=>o.status==='confirmed'&&o.paid===true).reduce((a,o)=>a+Number(o.total||0),0)};
+}
 function summary(){
- if(!connected())return '';
- const n=state.data.products.length,active=state.data.products.filter(p=>p.active);
- return '<section class="panel"><div class="row"><div><h2>সংযুক্ত E-commerce Market</h2><p class="muted">'+fmt.format(n)+'টি পণ্য · '+fmt.format(active.reduce((a,p)=>a+p.stock,0))+'টি দৃশ্যমান স্টক ইউনিট · আলাদা উৎস</p></div>'+btn('data-market-open','পণ্য পরিচালনা','primary')+'</div></section>';
+ const m=metrics();if(!m)return '';
+ return '<section class="panel"><div class="row"><div><h2>সংযুক্ত E-commerce Market</h2><p class="muted">Market-এর live ডেটা · কোনো কপি নয়</p></div>'+btn('data-market-open','পণ্য পরিচালনা','primary')+'</div></section>';
 }
 async function click(d){
  if(d.marketSource){await select(d.marketSource);return true}
@@ -94,7 +101,7 @@ async function submit(f,d){
 // Only poll while a connected Market view is in the foreground, never while
 // an edit is open. Product revisions also change on stock/order mutations.
 function canPoll(){return connected()&&!draft}
-function snapshotFingerprint(){return connected()?JSON.stringify(state.data.products.map(p=>[p.id,p.revision,p.active,p.stock,p.price])):''}
+function snapshotFingerprint(){return connected()?JSON.stringify([state.data.products.map(p=>[p.id,p.revision,p.active,p.stock,p.price]),state.data.orders.map(o=>[o.id,o.status,o.paid,o.total])]):''}
 async function poll(){
  if(!canPoll())return false;
  const before=snapshotFingerprint();
@@ -121,4 +128,4 @@ async function approveAgent(proposal){
  try{await mutate(proposal.action,proposal.data,proposal.key)}catch(e){if(/Product changed|Product not found/.test(String(e.message)))throw Error('Market পণ্য বদলে গেছে। Agent-কে আবার প্রস্তাব তৈরি করতে বলুন।');throw e}
  await afterMutation();
 }
-export const MarketProducts={setScope,load,select,resetAuth,connected,agentCredential,approveAgent,tabs,view,summary,click,submit,canPoll,poll,isSelected:()=>allowed&&selection==='market'};
+export const MarketProducts={setScope,load,select,resetAuth,connected,agentCredential,approveAgent,tabs,view,summary,metrics,click,submit,canPoll,poll,isSelected:()=>allowed&&selection==='market'};

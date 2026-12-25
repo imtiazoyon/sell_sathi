@@ -26,7 +26,7 @@ await marketDb.exec(readMarket('backend/account_auth.sql'));await marketDb.exec(
 await marketDb.exec('update commerce_lab.customer_ai_config set enabled=true');
 const aiSecret=(await marketDb.query('select writer_secret from commerce_lab.customer_ai_config')).rows[0].writer_secret;
 const owner='owner@example.invalid',staff='staff@example.invalid',buyer='buyer@example.invalid',other='other@example.invalid',pass='synthetic-password';
-const accounts={main:new Map(),market:new Map()},tokens=new Map();
+const accounts={main:new Map(),market:new Map()},tokens=new Map(),refreshTokens=new Map();
 async function user(which,email,name,admin=false){
  const id=crypto.randomUUID(),db=which==='main'?mainDb:marketDb;accounts[which].set(email,id);
  await db.query("insert into auth.users values($1,'authenticated','authenticated',$2,now(),$3::jsonb)",[id,email,JSON.stringify({name})]);
@@ -38,7 +38,7 @@ await mainDb.exec('set role authenticated');await mainDb.query("select set_confi
 const shop=(await mainDb.query("select public.ss_create_shop('Main shop') as v")).rows[0].v;
 await mainDb.exec('reset role');await mainDb.query("insert into salessathi.shop_members(shop_id,user_id,role) values($1,$2,'staff')",[shop,mainStaff]);
 const names={main:{ss_shops:[],ss_dashboard:['p_shop'],ss_agent_snapshot:['p_shop']},market:{account_snapshot:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_history:['p_thread','p_before'],market_chat_send:['p_thread','p_text','p_key'],lab_public_catalog:[],market_ai_claim:['p_thread','p_message','p_secret'],market_ai_complete:['p_thread','p_message','p_reply','p_secret']}};
-const queue={main:Promise.resolve(),market:Promise.resolve()};let issuedCross=0,mainWrites=0,errors=[];
+const queue={main:Promise.resolve(),market:Promise.resolve()};let issuedCross=0,mainWrites=0,errors=[],mainTransientFailure=false,transientRefreshFailure=false;
 async function dbRpc(which,n,p,id){
  if(!Object.hasOwn(names[which],n)){if(which==='main')mainWrites++;throw Error('Unexpected RPC '+n);}
  const db=which==='main'?mainDb:marketDb;
@@ -87,10 +87,18 @@ async function makeContext(){
    const token=(req.headers().authorization||'').replace('Bearer ',''),identity=tokens.get(token);
    if(identity&&identity.which!==which){issuedCross++;return response(route,403,{message:'Cross-project token denied'});}
    if(endpoint==='auth/v1/token'){
-    const d=req.postDataJSON(),id=accounts[which].get(d.email);
-    if(!id||d.password!==pass)return response(route,400,{error_code:'invalid_credentials'});
-    const value=crypto.randomUUID();tokens.set(value,{which,id,email:d.email});
-    return response(route,200,{access_token:value,refresh_token:crypto.randomUUID(),expires_in:3600});
+    const d=req.postDataJSON();
+    let identity;
+    if(url.searchParams.get('grant_type')==='refresh_token'){
+     if(which==='main'&&transientRefreshFailure){transientRefreshFailure=false;return response(route,503,{message:'Synthetic transient refresh failure'});}
+     identity=refreshTokens.get(d.refresh_token);if(!identity||identity.which!==which)return response(route,400,{error_code:'refresh_token_not_found'});
+     refreshTokens.delete(d.refresh_token);
+    }else{
+     const id=accounts[which].get(d.email);if(!id||d.password!==pass)return response(route,400,{error_code:'invalid_credentials'});
+     identity={which,id,email:d.email};
+    }
+    const value=crypto.randomUUID(),rt=crypto.randomUUID();tokens.set(value,identity);refreshTokens.set(rt,identity);
+    return response(route,200,{access_token:value,refresh_token:rt,expires_in:3600});
    }
    if(endpoint==='auth/v1/user'&&req.method()==='GET'){
     if(!identity)return response(route,401,{message:'No session'});
@@ -99,6 +107,7 @@ async function makeContext(){
    if(endpoint==='auth/v1/logout'){tokens.delete(token);return route.fulfill({status:204,body:''});}
    if(endpoint.startsWith('rest/v1/rpc/')){
     const n=endpoint.split('/').at(-1);
+    if(which==='main'&&n==='ss_dashboard'&&mainTransientFailure){mainTransientFailure=false;return response(route,503,{message:'Synthetic temporary network failure'});}
     try{return response(route,200,await dbRpc(which,n,req.postDataJSON()||{},identity?.id));}
     catch(e){return response(route,403,{message:e.message});}
    }
@@ -108,7 +117,7 @@ async function makeContext(){
   let file=market?url.pathname.slice('/market-site/'.length):url.pathname.slice(1);
   if(!file)file='index.html';
   if(file==='market-control/')file+='index.html';
-  if(!/^(?:live\.html|live\.js|market-products\.js|brain-agent\.js|agent\.js|messenger-inbox\.js|index\.html|style\.css|app\.js|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg|market-control\/(?:index\.html|style\.css|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg))$/.test(file))return route.fulfill({status:404,body:'Not found'});
+  if(!/^(?:live\.html|live\.js|market-products\.js|brain-agent\.js|agent\.js|messenger-inbox\.js|index\.html|style\.css|controller-inbox\.css|app\.js|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg|market-control\/(?:index\.html|style\.css|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg))$/.test(file))return route.fulfill({status:404,body:'Not found'});
   let data=(market?readMarket('web/'+file):readMain('web/'+file)).replaceAll('https://gkugkjjgjamxqbfmbfzn.supabase.co',mainBase).replaceAll('https://frbikbjrecggtztnohrg.supabase.co',marketBase).replaceAll('https://sell-sathi.imtiazahmedoyon.workers.dev/api/agent/customer',root+'/api/agent/customer');
   if(file.endsWith('.html')) data=data.replace(/connect-src [^;]+;/g,"connect-src 'self';");
   const contentType=file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html';
@@ -118,6 +127,7 @@ async function makeContext(){
 }
 const idle=p=>p.waitForFunction(()=>!document.body.hasAttribute('aria-busy'));
 async function click(p,s){await p.locator(s).filter({visible:true}).first().click();await idle(p)}
+async function productPage(p){await click(p,'[data-page=settings]');await click(p,'[data-go=products]')}
 async function mainLogin(p,email){
  await p.goto(root+'/');await p.locator('#auth-form [name=email]').fill(email);await p.locator('#auth-form [name=password]').fill(pass);await click(p,'#auth-submit');
 }
@@ -131,9 +141,9 @@ async function edit(p,id,stock){
 async function message(p,text){await p.locator('#chat-message').fill(text);await click(p,'.chat-send');await p.locator('#chat-stream').getByText(text,{exact:true}).waitFor();}
 try{
  // Staff cannot enter the control, even using a hand-written direct route.
- const blocked=await makeContext();await mainLogin(blocked,staff);assert.equal(await blocked.locator('.market-open').count(),0);await click(blocked,'[data-page=products]');assert.equal(await blocked.locator('[data-market-source]').count(),0);
+ const blocked=await makeContext();await mainLogin(blocked,staff);assert.equal(await blocked.locator('.market-open').count(),0);await click(blocked,'[data-page=settings]');assert.equal(await blocked.locator('[data-go=products]').count(),0);
  await blocked.goto(root+'/market-control/?shop='+shop);await idle(blocked);await blocked.locator('.control-link').filter({hasText:'SalesSathi'}).last().waitFor();assert.equal(await blocked.locator('[data-form=connect-market]').count(),0);await blocked.close();
- const s=await makeContext();await mainLogin(s,owner);await s.locator('.market-open').first().waitFor();await s.locator('.market-open').first().click();await idle(s);
+ const s=await makeContext();await mainLogin(s,owner);await click(s,'[data-page=settings]');await s.locator('.market-open').first().waitFor();await s.locator('.market-open').first().click();await idle(s);
  const login=s.locator('[data-form=connect-market]');await login.waitFor();
  assert.equal(await login.locator('[name=email]').inputValue(),owner);
  await login.locator('[name=password]').fill(pass);await click(s,'[data-form=connect-market] button');
@@ -147,8 +157,14 @@ try{
  await click(s,'[data-control-refresh]');await click(s,'[data-edit="1"]');assert.equal(await s.locator('[name=stock]').inputValue(),'12');await click(s,'[data-close]');
  // Returning to the native Products view automatically shows the connected catalog,
  // with a distinct local inventory and same Market RPC (not copied product rows).
- await s.goto(root+'/');await idle(s);await s.locator('[data-market-open]').waitFor();
- await click(s,'[data-page=products]');await s.locator('[data-market-edit="1"]').waitFor();
+ await s.goBack();await idle(s);await s.locator('[data-go=products]').waitFor();assert.equal(await s.locator('#auth').isVisible(),false);await click(s,'[data-page=home]');await s.locator('[data-market-home=products]').waitFor();
+ await click(s,'[data-page=home]');assert.equal(await s.locator('[data-market-home=products]').innerText(),'৫০০');assert.equal(await s.locator('[data-market-home=pending]').innerText(),'০');assert.equal(await s.getByText('নিজস্ব তালিকার পণ্য',{exact:true}).count(),0);await s.locator('[data-market-home=stock]').waitFor();mainTransientFailure=true;await click(s,'#reload');assert.equal(await s.locator('#auth').isVisible(),false);await click(s,'#reload');assert.equal(await s.locator('[data-market-home=products]').innerText(),'৫০০');
+ await s.evaluate(()=>{const key='ss-cloud-session-v1',v=JSON.parse(sessionStorage.getItem(key));v.expires_at=1;sessionStorage.setItem(key,JSON.stringify(v))});
+ transientRefreshFailure=true;await click(s,'#reload');assert.equal(await s.locator('#auth').isVisible(),false);
+ await click(s,'#reload');assert.equal(await s.locator('[data-market-home=products]').innerText(),'৫০০');
+ assert(await s.evaluate(()=>JSON.parse(sessionStorage.getItem('ss-cloud-session-v1')).expires_at>Date.now()/1000));
+
+ await productPage(s);await s.locator('[data-market-edit="1"]').waitFor();
  assert.equal(await s.locator('.controller-market').innerText().then(t=>t.includes('৫০০')),true);
  assert.equal(await s.locator('.market-product-row').first().innerText().then(t=>t.includes('স্টক ১২')),true);
  await click(s,'[data-market-edit="1"]');await s.locator('#market-editor [name=stock]').fill('19');await click(s,'[data-form=market-product] button.primary');
@@ -166,8 +182,8 @@ try{
  await click(m,'[data-edit="1"]');await m.locator('[name=stock]').fill('12');await click(m,'[data-form=product] button.primary');
  await click(s,'[data-market-reload]');
 
- await click(s,'[data-market-source=local]');assert.equal(await s.locator('[data-form=product]').count(),1);assert.equal(await s.locator('.market-product-row').count(),0);
- await click(s,'[data-market-source=market]');await click(s,'[data-market-add]');
+ await click(s,'[data-page=settings]');await s.getByText('পুরোনো নিজস্ব দোকানের ডেটা',{exact:true}).click();await click(s,'[data-go=local-products]');assert.equal(await s.locator('[data-form=product]').count(),1);assert.equal(await s.locator('.market-product-row').count(),0);
+ await productPage(s);await click(s,'[data-market-add]');
  for(const [k,v] of Object.entries({title:'Controller test product',category:'test',price:'654',stock:'4'}))await s.locator('#market-editor [name='+k+']').fill(v);
  await s.locator('#market-editor [name=photo]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7CYF4AAAAAElFTkSuQmCC','base64')});
  await click(s,'[data-form=market-product] button.primary');
@@ -189,10 +205,10 @@ try{
  assert.equal(await s.locator('[data-brain-mode]').count(),0);
  assert.equal(await s.locator('[data-form=agent]').count(),0);
  // Restore the synthetic fixture for existing legacy-control regression.
- await click(s,'[data-page=products]');await s.locator('[data-form=market-search] [name=q]').fill('');await click(s,'[data-form=market-search] button');await click(s,'[data-market-edit="1"]');await s.locator('#market-editor [name=stock]').fill('12');await click(s,'[data-form=market-product] button.primary');
+ await productPage(s);await s.locator('[data-form=market-search] [name=q]').fill('');await click(s,'[data-form=market-search] button');await click(s,'[data-market-edit="1"]');await s.locator('#market-editor [name=stock]').fill('12');await click(s,'[data-form=market-product] button.primary');
  console.log('PASS: native AI owner proposal review/approve/discard, owner-only page, dual credentials scoped to respective projects, simulated inference only');
  // New connection can also be started directly from Products.
- const inline=await makeContext();await mainLogin(inline,owner);await click(inline,'[data-page=products]');await click(inline,'[data-market-source=market]');
+ const inline=await makeContext();await mainLogin(inline,owner);await productPage(inline);
  await inline.locator('[data-form=market-connect] [name=password]').fill(pass);await click(inline,'[data-form=market-connect] button');await inline.locator('[data-market-edit="1"]').waitFor();
  await click(inline,'[data-market-disconnect]');assert.equal(await inline.locator('.market-product-row').count(),0);
  await inline.close();
@@ -212,12 +228,15 @@ try{
  await b.locator('[name=preview_ack]').check();
  await click(b,'[data-form=delivery-checkout] button[type=submit]');
  snapshot=await dbRpc('market','account_snapshot',{},marketOwner);assert.equal(snapshot.orders.length,1);assert.equal(snapshot.products[0].stock,14);
- const oid=snapshot.orders[0].id;await click(s,'[data-control-refresh]');await click(s,'[data-admin=orders]');
+ await b.locator('[data-nav=account]').count();
+ const h=await makeContext();await mainLogin(h,owner);await click(h,'[data-market-open]');await h.locator('[data-form=market-connect] [name=password]').fill(pass);await click(h,'[data-form=market-connect] button');await click(h,'[data-page=home]');
+ assert.equal(await h.locator('[data-market-home=products]').innerText(),'৫০০');assert.equal(await h.locator('[data-market-home=pending]').innerText(),'১');assert.equal(await h.locator('[data-market-home=orders]').innerText(),'১');await h.close();
+ const oid=snapshot.orders[0].id;await s.goto(root+'/');await idle(s);await click(s,'[data-page=orders]');
  await s.locator('.order-delivery summary').click();
  assert(await s.getByText('Synthetic street 1, Sample area, Dhaka').isVisible());
  assert.equal(snapshot.orders[0].payment_method,'cod_preview');
  assert.equal(snapshot.orders[0].paid,false);
- await click(s,'[data-order="'+oid+'"][data-action="confirm"]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].status,'confirmed');
+ await click(s,'[data-order="'+oid+'"][data-action="confirm"]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].status,'confirmed');await click(s,'[data-page=home]');assert.equal(await s.locator('[data-market-home=pending]').innerText(),'০');
  // Actual chat from the synthetic buyer. The control center replies via shared Inbox.
  await click(b,'.inbox-head');
  assert.equal(await b.locator('[data-form=market-chat] button[type=submit]').count(),1);
@@ -225,7 +244,7 @@ try{
  await b.locator('#chat-stream .chat-attribution').getByText('SalesSathi AI',{exact:true}).first().waitFor();
  assert.deepEqual(aiRequests.at(-1).tools.map(x=>x.function.name),['search_products']);
  await message(b,'Market support test');
- await click(s,'[data-nav=chat]');await s.locator('.chat-thread').first().waitFor();await s.locator('.chat-thread').first().click();
+ await click(s,'[data-page=inbox]');assert.deepEqual(await s.locator('[data-inbox-channel]').allTextContents(),['Website','WhatsApp','Facebook / Meta','Instagram']);await click(s,'[data-inbox-channel=whatsapp]');assert(await s.getByText('WhatsApp Inbox',{exact:true}).isVisible());await s.goBack();await idle(s);await s.locator('.chat-thread').first().waitFor();assert.equal(await s.locator('#auth').isVisible(),false);assert.equal(await s.locator('[data-inbox-channel=website]').getAttribute('aria-selected'),'true');await s.reload();await idle(s);await s.locator('.chat-thread').first().waitFor();assert.equal(await s.locator('#auth').isVisible(),false);await s.locator('.chat-thread').first().waitFor();await s.locator('.chat-thread').first().click();
  await s.locator('#chat-stream').getByText('Market support test',{exact:true}).waitFor();await s.locator('#chat-stream .chat-attribution').getByText('SalesSathi AI',{exact:true}).first().waitFor();await message(s,'Reply from SalesSathi');
  await b.locator('#chat-stream').getByText('Reply from SalesSathi',{exact:true}).waitFor({timeout:15000});await b.locator('#chat-stream .chat-attribution').getByText('Human',{exact:true}).waitFor();
  const beforeAI=aiRequests.length;
@@ -239,6 +258,13 @@ try{
  await click(m,'.inbox-head');await m.locator('.chat-thread').first().waitFor();await m.locator('.chat-thread').first().click();
  await m.locator('#chat-stream').getByText('Reply from SalesSathi',{exact:true}).waitFor();
  assert.equal(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await s.setViewportSize({width:320,height:740});assert.equal(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.deepEqual(await s.locator('#nav [data-page]').evaluateAll(xs=>xs.map(x=>x.dataset.page)),['home','agent','inbox','orders','settings']);
+ await s.setViewportSize({width:390,height:844});
+ await click(s,'[data-page=settings]');assert.equal(await s.locator('#content .panel').last().locator('[data-logout]').count(),1);
+ await click(s,'#content [data-logout]');await s.locator('#auth').waitFor();await s.goBack();await idle(s);assert.equal(await s.locator('#layout').isVisible(),false);
+ await s.locator('#auth-form [name=email]').fill(owner);await s.locator('#auth-form [name=password]').fill(pass);await click(s,'#auth-submit');
+ await s.locator('[data-page=home][aria-current=page]').waitFor();assert.equal(await s.locator('#auth').isVisible(),false);
  assert.equal(issuedCross,0);assert.equal(mainWrites,0);assert.deepEqual(errors,[]);
- console.log('PASS: main verified owner gate; staff denied; shared Market stock edits in both directions, approved Agent mutation, buyer checkout → main order confirmation, two-way shared Inbox with persisted AI/Human labels, no main writes or cross-project token transmission');
+ console.log('PASS: main verified owner gate; staff denied; shared Market stock edits in both directions, approved Agent mutation, buyer checkout → main order confirmation, native four-channel Inbox, shared Market Home and orders, back/reload and transient session recovery, no main writes or cross-project token transmission');
 }finally{await browser.close();await Promise.all(Object.values(queue));await mainDb.close();await marketDb.close();}
