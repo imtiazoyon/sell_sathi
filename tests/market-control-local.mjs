@@ -1,0 +1,139 @@
+// Two isolated real SQL databases, two synthetic auth issuers. Never sends to production.
+// Run beside the pinned E-commerce source: MARKET_SOURCE=/path/to/Sell_sathi_E-commerce- node tests/market-control-local.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {PGlite} from '@electric-sql/pglite';
+const require=createRequire(import.meta.url),{chromium}=require('playwright');
+const bundled=process.env.COMMERCE_CHROMIUM?null:(await import('@sparticuz/chromium')).default;
+const marketRoot=process.env.MARKET_SOURCE;
+if(!marketRoot)throw Error('Set MARKET_SOURCE to the pinned Market source checkout');
+const readMain=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const readMarket=p=>fs.readFileSync(path.join(marketRoot,p),'utf8');
+const root='http://127.0.0.1:38860';
+const mainBase=root+'/mainapi',marketBase=root+'/marketapi';
+const mainDb=new PGlite(),marketDb=new PGlite();
+const baseSetup="create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,aud text,role text,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;";
+await Promise.all([mainDb.exec(baseSetup),marketDb.exec(baseSetup)]);
+for(const f of ['001_initial.sql','001b_private_schema.sql','002_authenticated_pilot_api.sql']){
+ await mainDb.exec((f.startsWith('001b')?'begin;':'')+readMain('backend/migrations/'+f)+(f.startsWith('001b')?'commit;':''));
+}
+await marketDb.exec(readMarket('backend/schema.sql'));await marketDb.exec(readMarket('backend/public_catalog.sql'));
+await marketDb.exec("insert into commerce_lab.templates select n,'Synthetic product '||n,'lab',500+n,10,0,0,'','test',n,1 from generate_series(1,500)n");
+await marketDb.exec(readMarket('backend/account_auth.sql'));await marketDb.exec(readMarket('backend/account_chat.sql'));
+const owner='owner@example.invalid',staff='staff@example.invalid',buyer='buyer@example.invalid',other='other@example.invalid',pass='synthetic-password';
+const accounts={main:new Map(),market:new Map()},tokens=new Map();
+async function user(which,email,name,admin=false){
+ const id=crypto.randomUUID(),db=which==='main'?mainDb:marketDb;accounts[which].set(email,id);
+ await db.query("insert into auth.users values($1,'authenticated','authenticated',$2,now(),$3::jsonb)",[id,email,JSON.stringify({name})]);
+ if(admin)await db.query('insert into commerce_lab.account_admins values($1)',[id]);return id;
+}
+const mainOwner=await user('main',owner,'Main owner'),mainStaff=await user('main',staff,'Staff');
+const marketOwner=await user('market',owner,'Market admin',true),marketBuyer=await user('market',buyer,'Buyer'),otherAdmin=await user('market',other,'Other admin',true);
+await mainDb.exec('set role authenticated');await mainDb.query("select set_config('request.jwt.claim.sub',$1,false)",[mainOwner]);
+const shop=(await mainDb.query("select public.ss_create_shop('Main shop') as v")).rows[0].v;
+await mainDb.exec('reset role');await mainDb.query("insert into salessathi.shop_members(shop_id,user_id,role) values($1,$2,'staff')",[shop,mainStaff]);
+const names={main:{ss_shops:[],ss_dashboard:['p_shop']},market:{account_snapshot:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_history:['p_thread','p_before'],market_chat_send:['p_thread','p_text','p_key'],lab_public_catalog:[]}};
+const queue={main:Promise.resolve(),market:Promise.resolve()};let issuedCross=0,mainWrites=0,errors=[];
+async function dbRpc(which,n,p,id){
+ if(!Object.hasOwn(names[which],n)){if(which==='main')mainWrites++;throw Error('Unexpected RPC '+n);}
+ const db=which==='main'?mainDb:marketDb;
+ const task=queue[which].then(async()=>{
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.exec('set role '+(id?'authenticated':'anon'));
+  try{const values=names[which][n].map(k=>k==='p_data'?JSON.stringify(p[k]):p[k]);return(await db.query('select public.'+n+'('+values.map((_,i)=>'$'+(i+1)).join(',')+') as v',values)).rows[0].v;}finally{await db.exec('reset role');}
+ });
+ queue[which]=task.catch(()=>{});return task;
+}
+const browser=await chromium.launch({executablePath:process.env.COMMERCE_CHROMIUM||await bundled.executablePath(),args:[...(bundled?.args||['--no-sandbox']),'--no-proxy-server'],headless:true});
+const response=(route,code,json)=>route.fulfill({status:code,json});
+async function makeContext(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844}});
+ await ctx.route('**/*',async route=>{
+  const req=route.request(),url=new URL(req.url());
+  if(url.origin!==root){await route.abort();return;}
+  const match=/^\/(mainapi|marketapi)\/(.*)$/.exec(url.pathname);
+  if(match){
+   const which=match[1]==='mainapi'?'main':'market',endpoint=match[2];
+   const token=(req.headers().authorization||'').replace('Bearer ',''),identity=tokens.get(token);
+   if(identity&&identity.which!==which){issuedCross++;return response(route,403,{message:'Cross-project token denied'});}
+   if(endpoint==='auth/v1/token'){
+    const d=req.postDataJSON(),id=accounts[which].get(d.email);
+    if(!id||d.password!==pass)return response(route,400,{error_code:'invalid_credentials'});
+    const value=crypto.randomUUID();tokens.set(value,{which,id,email:d.email});
+    return response(route,200,{access_token:value,refresh_token:crypto.randomUUID(),expires_in:3600});
+   }
+   if(endpoint==='auth/v1/user'&&req.method()==='GET'){
+    if(!identity)return response(route,401,{message:'No session'});
+    return response(route,200,{id:identity.id,email:identity.email,email_confirmed_at:'2026-01-01T00:00:00Z'});
+   }
+   if(endpoint==='auth/v1/logout'){tokens.delete(token);return route.fulfill({status:204,body:''});}
+   if(endpoint.startsWith('rest/v1/rpc/')){
+    const n=endpoint.split('/').at(-1);
+    try{return response(route,200,await dbRpc(which,n,req.postDataJSON()||{},identity?.id));}
+    catch(e){return response(route,403,{message:e.message});}
+   }
+   return response(route,404,{message:'Unknown endpoint'});
+  }
+  const market=url.pathname.startsWith('/market-site/');
+  let file=market?url.pathname.slice('/market-site/'.length):url.pathname.slice(1);
+  if(!file)file=market?'index.html':'live.html';
+  if(file==='market-control/')file+='index.html';
+  if(!/^(?:live\.html|live\.js|agent\.js|messenger-inbox\.js|index\.html|style\.css|app\.js|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg|market-control\/(?:index\.html|style\.css|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg))$/.test(file))return route.fulfill({status:404,body:'Not found'});
+  let data=(market?readMarket('web/'+file):readMain('web/'+file)).replaceAll('https://gkugkjjgjamxqbfmbfzn.supabase.co',mainBase).replaceAll('https://frbikbjrecggtztnohrg.supabase.co',marketBase);
+  if(file.endsWith('.html')) data=data.replace(/connect-src [^;]+;/g,"connect-src 'self';");
+  const contentType=file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html';
+  return route.fulfill({status:200,body:data,contentType});
+ });
+ const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());return p;
+}
+const idle=p=>p.waitForFunction(()=>!document.body.hasAttribute('aria-busy'));
+async function click(p,s){await p.locator(s).filter({visible:true}).first().click();await idle(p)}
+async function mainLogin(p,email){
+ await p.goto(root+'/live.html');await p.locator('#auth-form [name=email]').fill(email);await p.locator('#auth-form [name=password]').fill(pass);await click(p,'#auth-submit');
+}
+async function marketLogin(p,role,email){
+ await p.goto(root+'/market-site/');await p.locator('[data-product]').first().waitFor();await click(p,'[data-nav=login]');
+ const f=p.locator('[data-account-role='+role+']');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button').click();await idle(p);
+}
+async function edit(p,id,stock){
+ await click(p,'[data-edit="'+id+'"]');await p.locator('[name=stock]').fill(String(stock));await click(p,'[data-form=product] button.primary');
+}
+async function message(p,text){await p.locator('#chat-message').fill(text);await click(p,'.chat-send');await p.locator('#chat-stream').getByText(text,{exact:true}).waitFor();}
+try{
+ // Staff cannot enter the control, even using a hand-written direct route.
+ const blocked=await makeContext();await mainLogin(blocked,staff);assert.equal(await blocked.locator('.market-open').count(),0);
+ await blocked.goto(root+'/market-control/?shop='+shop);await idle(blocked);await blocked.locator('.control-link').filter({hasText:'SalesSathi'}).last().waitFor();assert.equal(await blocked.locator('[data-form=connect-market]').count(),0);await blocked.close();
+ const s=await makeContext();await mainLogin(s,owner);await s.locator('.market-open').first().waitFor();await s.locator('.market-open').first().click();await idle(s);
+ const login=s.locator('[data-form=connect-market]');await login.waitFor();
+ assert.equal(await login.locator('[name=email]').inputValue(),owner);
+ await login.locator('[name=password]').fill(pass);await click(s,'[data-form=connect-market] button');
+ await s.locator('[data-new-product]').waitFor();
+ await edit(s,1,17);
+ let snapshot=await dbRpc('market','account_snapshot',{},marketOwner);assert.equal(snapshot.products[0].stock,17);
+ // The original Market Admin is a second client of the very same backend.
+ const m=await makeContext();await marketLogin(m,'admin',owner);await m.locator('[data-new-product]').waitFor();
+ await click(m,'[data-edit="1"]');assert.equal(await m.locator('[name=stock]').inputValue(),'17');
+ await m.locator('[name=stock]').fill('12');await click(m,'[data-form=product] button.primary');
+ await click(s,'[data-control-refresh]');await click(s,'[data-edit="1"]');assert.equal(await s.locator('[name=stock]').inputValue(),'12');await click(s,'[data-close]');
+ // Agent from SalesSathi changes the same stock after human approval.
+ await click(s,'[data-admin=agent]');await s.locator('[data-form=agent] input').fill('stock #1 15');await click(s,'[data-form=agent] button');
+ assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,12);await click(s,'[data-approve]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,15);
+ // Buyer checkout from the Market website reaches the control center.
+ const b=await makeContext();await marketLogin(b,'buyer',buyer);
+ await click(b,'[data-add="1"]');await click(b,'[data-nav=cart]');await click(b,'[data-checkout]');
+ snapshot=await dbRpc('market','account_snapshot',{},marketOwner);assert.equal(snapshot.orders.length,1);assert.equal(snapshot.products[0].stock,14);
+ const oid=snapshot.orders[0].id;await click(s,'[data-control-refresh]');await click(s,'[data-admin=orders]');
+ await click(s,'[data-order="'+oid+'"][data-action="confirm"]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].status,'confirmed');
+ // Actual chat from the synthetic buyer. The control center replies via shared Inbox.
+ await click(b,'.inbox-head');await message(b,'Market support test');
+ await click(s,'[data-nav=chat]');await s.locator('.chat-thread').first().waitFor();await s.locator('.chat-thread').first().click();
+ await s.locator('#chat-stream').getByText('Market support test',{exact:true}).waitFor();await message(s,'Reply from SalesSathi');
+ await b.locator('#chat-stream').getByText('Reply from SalesSathi',{exact:true}).waitFor({timeout:15000});
+ // The original admin UI opens that same customer conversation.
+ await click(m,'.inbox-head');await m.locator('.chat-thread').first().waitFor();await m.locator('.chat-thread').first().click();
+ await m.locator('#chat-stream').getByText('Reply from SalesSathi',{exact:true}).waitFor();
+ assert.equal(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.equal(issuedCross,0);assert.equal(mainWrites,0);assert.deepEqual(errors,[]);
+ console.log('PASS: main verified owner gate; staff denied; shared Market stock edits in both directions, approved Agent mutation, buyer checkout → main order confirmation, two-way shared Inbox, no main writes or cross-project token transmission');
+}finally{await browser.close();await Promise.all(Object.values(queue));await mainDb.close();await marketDb.close();}

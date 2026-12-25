@@ -9,3 +9,11 @@ connection are included. Do not enter real customer information in the demo.
 
 For the next milestone, use an authenticated shared API and the PostgreSQL
 schema in `backend/`. Do not include database credentials in this frontend.
+
+## E-commerce Market Control
+
+Home, Settings, and Agent expose an owner-only Market Control link. It opens the control panel under the SalesSathi origin while keeping the original Market backend (project frbikbjrecggtztnohrg) as the single source of truth. The main project (gkugkjjgjamxqbfmbfzn) is only used to validate the signed-in verified owner and selected shop membership; no product, order, or message copying, shared service credentials, or database migration. The verified Market administrator with the same email signs in separately. Market auth and main auth tokens are isolated per origin session and are never sent to the other project's API. The panel supports Market product add/edit/photo/hide/delete, stock, order confirm/cancel/mock-paid, rule-based Agent with human approval, storefront settings and buyer Inbox. Existing separate E-commerce Seller Center reads and writes the same data. A main logout clears the Market-control session storage on that tab. No production payment, Meta messages or paid AI is activated.
+
+The pinned client modules and original chat assets in `web/market-control/` derive from Market commit `c9ca7a8a2edc0f7c23a3ffa78b76174860917352`; `main-owner.js`, `main.js`, `api.js`, the separate session-storage namespace, and administrative header are integration-specific. On future Market client changes, update the corresponding pinned modules and run cross-control tests before release. Market public API contracts are shared; data never duplicated.
+
+Local integration verification: with the exact Market checkout available, run `MARKET_SOURCE=/path/to/Sell_sathi_E-commerce- node tests/market-control-local.mjs` using the existing PGlite + Playwright + headless Chromium test dependencies. Uses two synthetic Auth issuers and two isolated real SQL databases. No real orders, messages, email or external SaaS data touched.

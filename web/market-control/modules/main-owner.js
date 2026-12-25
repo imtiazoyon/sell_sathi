@@ -1,0 +1,42 @@
+// Market credentials never go to the main SalesSathi project. This gate reads only
+// the signed-in main owner identity and memberships, not main-shop orders or products.
+const BASE='https://gkugkjjgjamxqbfmbfzn.supabase.co',KEY='sb_publishable_V0D7xZGiLSxvuYZ4d5revw_X6Ey4aOu';
+const MAIN='ss-cloud-session-v1', BIND='ss-market-control-bind-v1';
+const SHOP_ID=new URLSearchParams(location.search).get('shop');
+let context=null, checkedAt=0, inFlight=null;
+const read=key=>{try{return JSON.parse(sessionStorage.getItem(key)||'null')}catch{return null}};
+function reject(){throw new Error('মূল SalesSathi-তে দোকানের মালিক হিসেবে লগইন করে Market Control খুলুন।')}
+export function clearBinding(){try{sessionStorage.removeItem(BIND)}catch{}context=null;checkedAt=0}
+export function binding(){return read(BIND)}
+export function bindOwner(c){sessionStorage.setItem(BIND,JSON.stringify({uid:c.uid,shop:c.shop}));}
+export function matches(c){const b=binding();return !!b&&b.uid===c.uid&&b.shop===c.shop}
+async function call(path,method,body,token){
+ const r=await fetch(BASE+path,{method,cache:'no-store',headers:{apikey:KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body===null?{}:{body:JSON.stringify(body)})});
+ if(!r.ok){const e=new Error('SalesSathi permission check failed; আবার চেষ্টা করুন।');e.status=r.status;throw e;}
+ return r.json();
+}
+export async function ensureMain(force=false){
+ if(!SHOP_ID||!/^\d{1,18}$/.test(SHOP_ID)||sessionStorage.getItem('ss-recovery')==='1')reject();
+ const stored=read(MAIN);if(!stored?.access_token)reject();
+ // Only reuse a short read cache if the primary token and owner context are unchanged.
+ if(!force&&context&&context.token===stored.access_token&&Date.now()-checkedAt<30000)return context;
+ if(inFlight)return inFlight;
+ inFlight=(async()=>{
+  let main=stored;
+  if(Number(main.expires_at)<=Date.now()/1000+60){
+   if(!main.refresh_token)reject();
+   const next=await call('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:main.refresh_token},null);
+   if(read(MAIN)?.access_token!==stored.access_token)reject();
+   main={access_token:next.access_token,refresh_token:next.refresh_token,expires_at:next.expires_at??Math.floor(Date.now()/1000)+(next.expires_in??3600)};
+   if(!main.access_token||!main.refresh_token)reject();
+   sessionStorage.setItem(MAIN,JSON.stringify(main));
+  }
+  const [user,shops]=await Promise.all([call('/auth/v1/user','GET',null,main.access_token),call('/rest/v1/rpc/ss_shops','POST',{},main.access_token)]);
+  if(read(MAIN)?.access_token!==main.access_token)reject();
+  const shop=Array.isArray(shops)&&shops.find(s=>String(s.id)===SHOP_ID&&s.role==='owner');
+  if(!shop||!user?.id||!user?.email||!user.email_confirmed_at)reject();
+  const next={uid:user.id,shop:SHOP_ID,name:shop.name,email:user.email.toLowerCase(),token:main.access_token};
+  context=next;checkedAt=Date.now();return next;
+ })().finally(()=>{inFlight=null});
+ return inFlight;
+}
