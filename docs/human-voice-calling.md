@@ -13,3 +13,6 @@ Local tests:
 - `node tests/chat-browser.mjs`: actual Market page, isolated database and mocked Gemini, fallback, summary and old chat regression.
 - Controller: `MARKET_SOURCE=/path/to/market node tests/controller-inbox-browser.mjs`: Controller+Market real entrypoints, two-way WebRTC on local host with fake microphones, both histories and existing inbox regression.
 - Controller: `node tests/human-voice-route-worker.mjs`: mock provider and one-time route authorization, expiry service, customer presentation preferences.
+
+## Native Android call requirement (planned)
+The owner wants the physical phone display to turn off while the handset is near the ear and turn back on when moved away, as in a standard phone call. Implement only on the future native Android call screen using supported Android proximity wake-lock behavior; release the lock on end, speaker/headset mode, lifecycle exit, and errors. Test on a physical device with a sensor. Browser calling must not imitate this with a fake black screen.
