@@ -271,7 +271,7 @@ try{
  assert.equal(Number(timer.seconds),120);
 
  // The original admin UI opens that same customer conversation.
- await click(m,'.inbox-head');await m.locator('.chat-thread').first().waitFor();await m.locator('.chat-thread').first().click();
+ assert.equal(await m.locator('[data-nav=chat]:visible').count(),1);assert.equal(await m.locator('.cart-head').isVisible(),false);await click(m,'[data-nav=chat]');await m.locator('.chat-thread').first().waitFor();await m.locator('.chat-thread').first().click();
  await m.locator('#chat-stream').getByText('Reply from SalesSathi',{exact:true}).waitFor();
  assert.equal(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await s.setViewportSize({width:320,height:740});assert.equal(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
