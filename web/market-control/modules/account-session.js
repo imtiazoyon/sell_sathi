@@ -1,10 +1,10 @@
-import { BASE, KEY, STORE, activeStore, primaryStore, storeGeneration, sameStore } from './config.js';
+import { BASE, KEY, STORE, activeStore, primaryStore, storeGeneration, sameStore, connectorFingerprint } from './config.js';
 const SESSION = STORE + '-account';
 const redirect = () => location.origin + location.pathname;
 export class AuthError extends Error {
   constructor(message, code, status) { super(message); this.code = code; this.status = status; }
 }
-function load() { try { const value=JSON.parse(sessionStorage.getItem(SESSION)||'null');return value&&(value.store_id||primaryStore())===activeStore().id?value:null; } catch { return null; } }
+function load() { try { const value=JSON.parse(sessionStorage.getItem(SESSION)||'null');return value&&(value.store_id||primaryStore())===activeStore().id&&(value.store_fingerprint===connectorFingerprint()||(!value.store_fingerprint&&activeStore().id===primaryStore()))?value:null; } catch { return null; } }
 export let session = load();
 export function syncAccountSession(){const stored=load();if(stored?.access_token!==session?.access_token||stored?.refresh_token!==session?.refresh_token||stored?.expires_at!==session?.expires_at)session=stored;return session;}
 let refreshPromise = null;
@@ -13,10 +13,10 @@ function cleanSession(data, recovery=false) {
   if (!data || typeof data.access_token !== 'string' || typeof data.refresh_token !== 'string') throw new AuthError('Email verification required.','email_not_confirmed',400);
   const exp = Number(data.expires_at) || Math.floor(Date.now()/1000) + Number(data.expires_in || 3600);
   if (!Number.isFinite(exp)) throw new AuthError('Invalid session.','invalid_session',400);
-  return {access_token:data.access_token,refresh_token:data.refresh_token,expires_at:exp,recovery:!!recovery,store_id:activeStore().id};
+  return {access_token:data.access_token,refresh_token:data.refresh_token,expires_at:exp,recovery:!!recovery,store_id:activeStore().id,store_fingerprint:connectorFingerprint()};
 }
 export function saveSession(value) {
-  if(value&&(value.store_id||primaryStore())!==activeStore().id)throw new AuthError('Store connection changed.','invalid_session',401);
+  if(value&&((value.store_id||primaryStore())!==activeStore().id||(value.store_fingerprint!==connectorFingerprint()&&(value.store_fingerprint||activeStore().id!==primaryStore()))))throw new AuthError('Store connection changed.','invalid_session',401);
   session=value;
   try { if(value)sessionStorage.setItem(SESSION,JSON.stringify(value));else sessionStorage.removeItem(SESSION); } catch {}
 }

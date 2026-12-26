@@ -16,7 +16,7 @@ const db={main:new PGlite(),a:new PGlite(),b:new PGlite()};
 const setup="create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,aud text,role text,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;";
 await Promise.all(Object.values(db).map(x=>x.exec(setup)));
 for(const f of ['001_initial.sql','001b_private_schema.sql','002_authenticated_pilot_api.sql','004_business_agent.sql'])await db.main.exec((f.startsWith('001b')?'begin;':'')+readMain('backend/migrations/'+f)+(f.startsWith('001b')?'commit;':''));
-const migrations=['account_auth','account_checkout','phase1_fulfillment','phase2_variants','phase2_engagement','phase2_addresses','phase2_coupons','account_chat','customer_ai_chat','customer_ai_timer','chat_order_drafts','controller_agent_order_guard','controller_ai_instructions','controller_inbox','controller_notifications'];
+const migrations=['account_auth','account_checkout','phase1_fulfillment','phase2_variants','phase2_engagement','phase2_addresses','phase2_coupons','account_chat','customer_ai_chat','customer_ai_timer','chat_order_drafts','controller_agent_order_guard','controller_ai_instructions','controller_inbox','controller_notifications','controller_finance','controller_bulk_catalog','controller_staff','controller_backup','controller_connector_identity'];
 for(const [which,label] of [['a','First independent'],['b','Second independent']]){
  await db[which].exec(readMarket('backend/schema.sql'));await db[which].exec(readMarket('backend/public_catalog.sql'));
  await db[which].query("insert into commerce_lab.templates select n,$1||' '||n,'lab',500+n,10,0,0,'','sample',n,1 from generate_series(1,500)n",[label]);
@@ -36,7 +36,7 @@ await validAuth('main',mainOwner);await db.main.exec('set role authenticated');
 const shop=(await db.main.query("select public.ss_create_shop('Main sample shop') as v")).rows[0].v;
 await db.main.exec('reset role');await db.main.query("insert into salessathi.shop_members(shop_id,user_id,role) values($1,$2,'staff')",[shop,mainStaff]);
 await db.b.exec("update commerce_lab.products set stock=2 where id=1;update commerce_lab.products set deleted_at=now() where id>498");
-const names={ss_shops:[],ss_dashboard:['p_shop'],account_snapshot:[],account_coupons:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_send:['p_thread','p_text','p_key'],market_notification_feed:[]};
+const names={controller_connector_identity:[],ss_shops:[],ss_dashboard:['p_shop'],account_snapshot:[],account_coupons:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_send:['p_thread','p_text','p_key'],market_notification_feed:[]};
 const queue={main:Promise.resolve(),a:Promise.resolve(),b:Promise.resolve()};
 async function rpc(which,n,args,id){
  if(!Object.hasOwn(names,n))throw Error('Unexpected RPC '+n);
@@ -51,13 +51,21 @@ await rpc('b','market_chat_send',{p_thread:null,p_text:'Second-only sample conve
 assert.equal((await rpc('a','account_snapshot',{},ownerA)).products.length,500);
 assert.equal((await rpc('b','account_snapshot',{},ownerB)).products.length,498);
 assert.equal((await rpc('b','account_snapshot',{},buyerB)).role,'buyer');
+const bIdentity=await rpc('b','controller_connector_identity',{},ownerB),aIdentity=await rpc('a','controller_connector_identity',{},ownerA);
+assert.notEqual(bIdentity.workspace_id,aIdentity.workspace_id);assert.equal(bIdentity.version,1);
+await assert.rejects(rpc('b','controller_connector_identity',{},buyerB),/Verified Market administrator required/);
+await assert.rejects(rpc('b','controller_connector_identity',{},null),/permission denied/);
+await db.b.exec('grant execute on function public.account_snapshot() to anon');
+await assert.rejects(rpc('b','controller_connector_identity',{},ownerB),/incomplete or unsafe/);
+await db.b.exec('revoke execute on function public.account_snapshot() from anon');
+assert.equal((await rpc('b','controller_connector_identity',{},ownerB)).workspace_id,bIdentity.workspace_id);
 const browser=await chromium.launch({executablePath:process.env.COMMERCE_CHROMIUM||await bundled.executablePath(),args:[...(bundled?.args||['--no-sandbox']),'--no-proxy-server'],headless:true});
-let cross=0,aiCalls=0,errors=[];
+let cross=0,aiCalls=0,errors=[],wrongIdentity=false,external=0;
 const json=(r,status,value)=>r.fulfill({status,json:value});
 async function makePage(twoStores){
  const ctx=await browser.newContext({viewport:{width:390,height:844}});
  await ctx.route('**/*',async r=>{
-  const req=r.request(),url=new URL(req.url());if(url.origin!==origin)return r.abort();
+  const req=r.request(),url=new URL(req.url());if(url.origin!==origin){external++;return r.abort();}
   const match=/^\/(mainapi|marketapi|marketbapi)\/(.*)$/.exec(url.pathname);
   if(match){
    const which={mainapi:'main',marketapi:'a',marketbapi:'b'}[match[1]],endpoint=match[2],token=(req.headers().authorization||'').replace('Bearer ',''),identity=tokens.get(token);
@@ -69,7 +77,7 @@ async function makePage(twoStores){
    }
    if(endpoint==='auth/v1/logout'){tokens.delete(token);return r.fulfill({status:204,body:''})}
    if(endpoint==='auth/v1/user')return identity?json(r,200,{id:identity.id,email:identity.email,email_confirmed_at:'2026-01-01T00:00:00Z'}):json(r,401,{message:'Invalid login'});
-   if(endpoint.startsWith('rest/v1/rpc/'))try{return json(r,200,await rpc(which,endpoint.split('/').at(-1),req.postDataJSON()||{},identity?.id))}catch(e){return json(r,403,{message:e.message})}
+   if(endpoint.startsWith('rest/v1/rpc/'))try{const data=await rpc(which,endpoint.split('/').at(-1),req.postDataJSON()||{},identity?.id);if(wrongIdentity&&which==='b'&&endpoint.endsWith('/controller_connector_identity'))data.workspace_id=aIdentity.workspace_id;return json(r,200,data)}catch(e){return json(r,403,{message:e.message})}
    return json(r,404,{message:'Unknown endpoint'});
   }
   if(url.pathname.startsWith('/api/agent/')){aiCalls++;return json(r,403,{error:'not configured in fixture'});}
@@ -77,7 +85,7 @@ async function makePage(twoStores){
   if(!/^[a-zA-Z0-9_\/-]+\.(html|js|css|svg)$/.test(file)||file.includes('..'))return r.fulfill({status:404,body:'Not found'});
   let content;try{content=readMain('web/'+file)}catch{return r.fulfill({status:404,body:'Not found'})}
   content=content.replaceAll('https://gkugkjjgjamxqbfmbfzn.supabase.co',api.main).replaceAll('https://frbikbjrecggtztnohrg.supabase.co',api.a);
-  if(twoStores&&file.endsWith('/store-connectors.js'))content=content.replace(/\}\)\s*\n\]\);/,"}), Object.freeze({id:'sample-b',label:'Independent sample B',website:'https://sample-b.example.invalid/',base:'"+api.b+"',key:'fixture-publishable-b',ownerAI:false})\n]);");
+  if(twoStores&&file.endsWith('/store-connectors.js'))content=content.replace(/\}\)\s*\n\]\);/,"}), Object.freeze({id:'sample-b',label:'Independent sample B',website:'https://sample-b.example.invalid/',base:'"+api.b+"',key:'fixture-publishable-b',ownerAI:false,workspaceId:'"+bIdentity.workspace_id+"'})\n]);");
   if(file.endsWith('.html'))content=content.replace(/connect-src [^;]+;/g,"connect-src 'self';");
   return r.fulfill({status:200,body:content,contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html'});
  });
@@ -92,6 +100,15 @@ try{
  assert.equal(await one.locator('[data-store-entry]').count(),1);
  assert.equal(await one.locator('[data-store-select]').count(),0);
  assert((await one.locator('.store-help').innerText()).includes('এখন একটি Website'));
+ await one.locator('.store-setup summary').click();
+ const frm=one.locator('[data-form=store-setup]');await frm.locator('[name=label]').fill('Second Shop');
+ await frm.locator('[name=website]').fill('https://new-shop.example.com/');await frm.locator('[name=authorize]').check();
+ await click(one,'[data-form=store-setup] button');
+ assert((await one.locator('.store-setup').innerText()).includes('backend review'));
+ assert.equal(await one.locator('[data-store-entry]').count(),1);
+ const [download]=await Promise.all([one.waitForEvent('download'),one.locator('[data-store-download]').click()]);
+ const setup=JSON.parse(fs.readFileSync(await download.path(),'utf8'));assert.equal(setup.website,'https://new-shop.example.com/');assert.equal(setup.status,'review_required');assert(!('key' in setup));
+ await click(one,'[data-store-clear]');assert.equal(await one.locator('[data-store-download]').count(),0);
  await one.close();
  const p=await makePage(true);await login(p);await click(p,'[data-page=settings]');
  assert.equal(await p.locator('[data-store-entry]').count(),2);
@@ -108,7 +125,9 @@ try{
  await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').count(),0);
  await click(p,'[data-market-open]');await connect(p,pass.a);
  assert.equal(await p.locator('[data-form=market-connect]').count(),1); // wrong project credentials
- await connect(p,pass.b);
+ wrongIdentity=true;await connect(p,pass.b);assert.equal(await p.locator('[data-form=market-connect]').count(),1);
+ assert.equal(await p.evaluate(()=>sessionStorage.getItem('ss-market-control-v1-account')),null);
+ wrongIdentity=false;await connect(p,pass.b);
  assert((await p.locator('#content').innerText()).includes('Second independent 1'));
  assert(!(await p.locator('#content').innerText()).includes('First independent'));
  await click(p,'[data-market-edit="1"]');await p.locator('[name=stock]').fill('7');await click(p,'[data-form=market-product] button.primary');
@@ -118,12 +137,23 @@ try{
  await click(p,'[data-page=agent]');assert.equal(await p.locator('[data-form=brain-query]').count(),0);
  assert.equal(aiCalls,0);
  await p.reload();await p.locator('[data-active-store=sample-b]').waitFor();assert.equal(await p.locator('[data-form=brain-query]').count(),0);
- await click(p,'[data-page=settings]');await click(p,'[data-store-select=market]');
+ // Backend revocation independently rejects even a still-valid Market login.
+ await db.b.query('delete from commerce_lab.account_admins where user_id=$1',[ownerB]);
+ await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').count(),0);
+ assert.equal(await p.evaluate(()=>sessionStorage.getItem('ss-market-control-v1-account')),null);
+ await db.b.query('insert into commerce_lab.account_admins values($1)',[ownerB]);await click(p,'[data-market-open]');await connect(p,pass.b);
+ assert((await p.locator('#content').innerText()).includes('Second independent 1'));
+
+ await click(p,'[data-page=settings]');await click(p,'[data-store-revoke]');
+ assert.equal(await p.evaluate(()=>sessionStorage.getItem('ss-market-control-v1-account')),null);
+ assert.equal(await p.evaluate(()=>sessionStorage.getItem('ss-market-control-bind-v1')),null);
+ assert.equal(await p.locator('[data-active-store]').getAttribute('data-active-store'),'market');
+ await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').count(),0);
  await click(p,'[data-market-open]');await connect(p,pass.a);
  assert((await p.locator('#content').innerText()).includes('First independent 1'));
  await click(p,'[data-page=settings]');await click(p,'.settings-logout');await login(p,staffEmail);await click(p,'[data-page=settings]');
  assert.equal(await p.locator('[data-store-entry]').count(),0);
- assert.equal(cross,0);assert.deepEqual(errors,[]);
- console.log('PASS: primary-only production registry; sample A/B switch, isolated counts and stock write, fresh authentication, secondary AI disabled, reload continuity, staff denied, responsive 320/390/1280, zero cross-project tokens.');
+ assert.equal(cross,0);assert.equal(external,0);assert.deepEqual(errors,[]);
+ console.log('PASS: setup request download, compatibility fail closed, explicit revocation, primary-only production registry; sample A/B switch, isolated counts and stock write, fresh authentication, secondary AI disabled, reload continuity, staff denied, responsive 320/390/1280, zero cross-project tokens.');
  await p.close();
 }finally{await browser.close();await Promise.all(Object.values(db).map(x=>x.close()))}

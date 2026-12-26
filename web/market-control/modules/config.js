@@ -11,6 +11,7 @@ export const activeStore=()=>selected;
 export const storeGeneration=()=>generation;
 export const sameStore=(id,epoch)=>id===selected.id&&epoch===generation;
 export const primaryStore=()=>primary.id;
+export const connectorFingerprint=(s=activeStore())=>JSON.stringify([s.id,s.base,s.workspaceId??null]);
 // Internal only: callers must clear credentials and application state BEFORE
 // changing the API source. The registry, not a user URL, chooses destinations.
 export function setActiveStore(id){

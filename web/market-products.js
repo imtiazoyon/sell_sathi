@@ -42,6 +42,12 @@ async function select(source){
  if(selection==='market')await load();
 }
 function resetAuth(){clearData();saveSession(null);clearBinding();scope=null;allowed=false;selection='local';configureMainScope(null,null);setActiveStore(primaryStore())}
+async function revokeStore(){
+ if(!allowed)throw Error('Website connection revocation requires the owner.');
+ await ensureMain(true);await logoutAccount();clearBinding();clearData();
+ // Return to primary selection, with no credentials or data loaded.
+ setActiveStore(primaryStore());selection='local';
+}
 async function switchStore(id){
  if(!allowed||!availableStores().some(s=>s.id===id))throw Error('এই Website নির্বাচন অনুমোদিত নয়।');
  if(id===activeStore().id)return;
@@ -159,4 +165,4 @@ async function approveAgent(proposal){
  }
  await afterMutation();
 }
-export const MarketProducts={switchStore,setScope,load,select,resetAuth,connected,agentCredential,approveAgent,tabs,view,summary,metrics,click,submit,canPoll,poll,isSelected:()=>allowed&&selection==='market'};
+export const MarketProducts={switchStore,revokeStore,setScope,load,select,resetAuth,connected,agentCredential,approveAgent,tabs,view,summary,metrics,click,submit,canPoll,poll,isSelected:()=>allowed&&selection==='market'};

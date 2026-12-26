@@ -1,6 +1,6 @@
 import {state} from './market-control/modules/state.js';
 import {rpc,refresh} from './market-control/modules/api.js';
-import {MarketProducts} from './market-products.js?v=controller-phase2';
+import {MarketProducts} from './market-products.js?v=controller-phase4';
 import {makeWorkbook,readCatalog,HEADERS} from './catalog-sheet.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fields=HEADERS.slice(2,-1), labels={title:'নাম',category:'ক্যাটাগরি',description:'বিবরণ',price:'দাম',stock:'স্টক',active:'দৃশ্যমান'};

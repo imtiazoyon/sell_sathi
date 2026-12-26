@@ -1,0 +1,7 @@
+# HTTP response headers protect the login/controller from framing.
+# Existing HTML CSP stays in effect; frame-ancestors must come from a response header.
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer

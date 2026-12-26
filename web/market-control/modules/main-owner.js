@@ -1,4 +1,4 @@
-import {activeStore,primaryStore} from './config.js';
+import {activeStore,primaryStore,connectorFingerprint} from './config.js';
 // Market credentials never go to the main SalesSathi project. This gate reads only
 // the signed-in main owner identity and memberships, not main-shop orders or products.
 const BASE='https://gkugkjjgjamxqbfmbfzn.supabase.co',KEY='sb_publishable_V0D7xZGiLSxvuYZ4d5revw_X6Ey4aOu';
@@ -15,8 +15,8 @@ export function configureMainScope(shopId,access){
 }
 export function clearBinding(){try{sessionStorage.removeItem(BIND)}catch{}context=null;checkedAt=0}
 export function binding(){return read(BIND)}
-export function bindOwner(c){sessionStorage.setItem(BIND,JSON.stringify({uid:c.uid,shop:c.shop,store_id:activeStore().id}));}
-export function matches(c){const b=binding();return !!b&&b.uid===c.uid&&b.shop===c.shop&&(b.store_id||primaryStore())===activeStore().id}
+export function bindOwner(c){sessionStorage.setItem(BIND,JSON.stringify({uid:c.uid,shop:c.shop,store_id:activeStore().id,store_fingerprint:connectorFingerprint()}));}
+export function matches(c){const b=binding();return !!b&&b.uid===c.uid&&b.shop===c.shop&&(b.store_id||primaryStore())===activeStore().id&&(b.store_fingerprint===connectorFingerprint()||(!b.store_fingerprint&&activeStore().id===primaryStore()))}
 async function call(path,method,body,token){
  const r=await fetch(BASE+path,{method,cache:'no-store',headers:{apikey:KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body===null?{}:{body:JSON.stringify(body)})});
  if(!r.ok){const e=new Error('SalesSathi permission check failed; আবার চেষ্টা করুন।');e.status=r.status;throw e;}

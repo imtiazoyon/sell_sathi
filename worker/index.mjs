@@ -1,4 +1,5 @@
 import {converse,MODEL} from './brain.mjs';
+import {usageAttempt} from './ai-usage.mjs';
 const PROJECTS=Object.freeze({
  main:{base:'https://gkugkjjgjamxqbfmbfzn.supabase.co',key:'sb_publishable_V0D7xZGiLSxvuYZ4d5revw_X6Ey4aOu'},
  market:{base:'https://frbikbjrecggtztnohrg.supabase.co',key:'sb_publishable_8HcmGwuG3Eflnc5spTRh9Q_9lxGkp-A'}
@@ -39,11 +40,12 @@ const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 function customerResponse(body,status=200){
  return Response.json(body,{status,headers:{'Access-Control-Allow-Origin':MARKET_ORIGIN,'Vary':'Origin','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
-async function customerRoute(req,env,fetcher){
+async function customerRoute(req,env,fetcher,ctx){
  if(req.headers.get('Origin')!==MARKET_ORIGIN)return json({error:'Origin denied'},403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':MARKET_ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Max-Age':'600','Vary':'Origin'}});
  if(req.method!=='POST')return customerResponse({error:'Method not allowed'},405);
  if(env.AI_DEMO_ENABLED!=='true'||env.CUSTOMER_AI_ENABLED!=='true'||!env.AI||!env.AGENT_LIMITER||!(/^[0-9a-f]{64}$/.test(env.CUSTOMER_AI_WRITE_SECRET||'')))return customerResponse({error:'AI support is not available. Human support remains available.'},503);
+ let usage;
  try{
   const token=bearer(req.headers.get('Authorization'));
   if(req.headers.has('X-Market-Authorization'))throw fail(400,'Invalid credentials');
@@ -53,13 +55,16 @@ async function customerRoute(req,env,fetcher){
   if(!(await env.AGENT_LIMITER.limit({key:'customer-thread:'+b.threadId})).success)throw fail(429,'AI demo limit reached');
   const claim=await db('market','/rest/v1/rpc/market_ai_claim',token,id,fetcher);
   if(!claim?.claimed)return customerResponse({saved:false,reason:claim?.deferred?'human-priority':'already-handled'});
+  usage=usageAttempt('customer_immediate',env,(p,signal)=>scheduledRpc('controller_ai_usage_record',p,fetcher,signal),ctx);
   const products=await db('market','/rest/v1/rpc/lab_public_catalog',token,{},fetcher);
   if(!Array.isArray(products))throw Error('Catalog unavailable');
-  const result=await converse({provider:params=>env.AI.run(MODEL,params),mode:'customer',message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
+  const result=await converse({provider:params=>usage.provider(MODEL,params),mode:'customer',message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
   if(result.proposal||!result.reply)throw Error('Invalid customer reply');
   const done=await db('market',result.orderDraft?'/rest/v1/rpc/market_ai_complete_order':'/rest/v1/rpc/market_ai_complete',token,{...id,p_reply:result.reply,...(result.orderDraft?{p_items:result.orderDraft}:{})},fetcher);
+  await usage.finish(done?.saved?'succeeded':'not_saved',{draft:!!done?.saved&&!!result.orderDraft});
   return customerResponse({saved:!!done?.saved,id:done?.id??null});
  }catch(e){
+  await usage?.finish('failed');
   const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:503;
   return customerResponse({error:status===429?'AI demo limit reached. Human support remains available.':'AI support could not reply. Your message is still in the Inbox.'},status);
  }
@@ -67,33 +72,36 @@ async function customerRoute(req,env,fetcher){
 
 // A scheduled tick processes at most one matured queue item, even with the buyer offline.
 // Only the secret-guarded RPCs and public catalog are callable here, never private snapshots.
-async function scheduledRpc(name,body,fetcher){
+async function scheduledRpc(name,body,fetcher,signal){
  const m=PROJECTS.market;
- const res=await fetcher(m.base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:m.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const res=await fetcher(m.base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:m.key,'Content-Type':'application/json'},body:JSON.stringify(body),signal});
  if(!res.ok)throw Error('Scheduled AI unavailable');
  return res.json();
 }
-export async function processDue(env,fetcher=fetch){
+export async function processDue(env,fetcher=fetch,ctx){
  if(env.AI_DEMO_ENABLED!=='true'||env.CUSTOMER_AI_ENABLED!=='true'||!env.AI||!(/^[0-9a-f]{64}$/.test(env.CUSTOMER_AI_WRITE_SECRET||'')))return {saved:false};
  const p_secret=env.CUSTOMER_AI_WRITE_SECRET;
+ let usage;
  try{
   const claim=await scheduledRpc('market_ai_due_claim',{p_secret},fetcher);
   if(!claim?.claimed)return {saved:false};
+  usage=usageAttempt('customer_scheduled',env,(p,signal)=>scheduledRpc('controller_ai_usage_record',p,fetcher,signal),ctx);
   if(!uuid(claim.thread_id)||!Number.isSafeInteger(claim.message_id))throw Error('Invalid claim');
   const products=await scheduledRpc('lab_public_catalog',{},fetcher);
   if(!Array.isArray(products))throw Error('Catalog unavailable');
-  const reply=await converse({provider:params=>env.AI.run(MODEL,params),mode:'customer',message:claim.message,history:claim.history||[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
+  const reply=await converse({provider:params=>usage.provider(MODEL,params),mode:'customer',message:claim.message,history:claim.history||[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
   if(reply.proposal||!reply.reply)throw Error('Invalid reply');
   const done=await scheduledRpc(reply.orderDraft?'market_ai_due_complete_order':'market_ai_due_complete',{p_thread:claim.thread_id,p_message:claim.message_id,p_reply:reply.reply,p_secret,...(reply.orderDraft?{p_items:reply.orderDraft}:{})},fetcher);
+  await usage.finish(done?.saved?'succeeded':'not_saved',{draft:!!done?.saved&&!!reply.orderDraft});
   return {saved:!!done?.saved};
- }catch{ return {saved:false}; }
+ }catch{ await usage?.finish('failed');return {saved:false}; }
 }
 
 export function createWorker(fetcher=fetch){
- return {async scheduled(_event,env){await processDue(env,fetcher)},async fetch(req,env){
+ return {async scheduled(_event,env,ctx){await processDue(env,fetcher,ctx)},async fetch(req,env,ctx){
   const path=new URL(req.url).pathname;
   if(!path.startsWith('/api/agent/'))return env.ASSETS.fetch(req);
-  if(path==='/api/agent/customer')return customerRoute(req,env,fetcher);
+  if(path==='/api/agent/customer')return customerRoute(req,env,fetcher,ctx);
   if(path!=='/api/agent/chat')return json({error:'Not found'},404);
   if(req.method!=='POST')return json({error:'Method not allowed'},405);
   // Explicit cross-origin browser requests denied. No cookies or CORS;
@@ -101,6 +109,7 @@ export function createWorker(fetcher=fetch){
   const origin=req.headers.get('Origin'),fetchSite=req.headers.get('Sec-Fetch-Site');
   if((origin&&origin!==new URL(req.url).origin)||fetchSite==='cross-site'||fetchSite==='same-site')return json({error:'Origin denied'},403);
   if(env.AI_DEMO_ENABLED!=='true'||!env.AI||!env.AGENT_LIMITER)return json({error:'AI pilot not enabled. Existing tools remain available.'},503);
+  let usage;
   try{
    const raw=await readLimited(req);
    let body;try{body=JSON.parse(raw)}catch{throw fail(400,'Invalid JSON')}
@@ -108,9 +117,12 @@ export function createWorker(fetcher=fetch){
    const {uid,market,main}=await scope(req,body,fetcher);
    // Rate limiting is an additional best-effort protection; provider Free plan hard cap is required.
    if(!(await env.AGENT_LIMITER.limit({key:'owner:'+uid})).success)throw fail(429,'Free demo limit reached. Try again shortly.');
-   const result=await converse({provider:params=>env.AI.run(MODEL,params),mode:body.mode,message:body.message,history:body.history,market,main,instructions:market.ai_instructions?.owner});
+   usage=usageAttempt('owner',env,(p,signal)=>scheduledRpc('controller_ai_usage_record',p,fetcher,signal),ctx);
+   const result=await converse({provider:params=>usage.provider(MODEL,params),mode:body.mode,message:body.message,history:body.history,market,main,instructions:market.ai_instructions?.owner});
+   await usage.finish('succeeded',{proposal:!!result.proposal});
    return json(result);
   }catch(e){
+   await usage?.finish('failed');
    const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:503;
    // Do not echo provider errors, auth tokens, prompts or sample customer data.
    return json({error:status===503?'AI temporarily unavailable or free quota reached. No action taken.':e.message||'Request failed'},status);

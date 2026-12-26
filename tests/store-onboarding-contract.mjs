@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {STORE_CONNECTORS} from '../web/market-control/modules/store-connectors.js';
+import {setupRequest} from '../web/market-control/modules/store-onboarding.js';
+import {validateRegistry} from '../scripts/validate-store-connectors.mjs';
+const a=STORE_CONNECTORS[0],b={id:'second',label:'Second independent',website:'https://second.example.com/',base:'https://abcdefghijklmnopqrst.supabase.co',key:'sb_publishable_ABCDEFGHIJK',ownerAI:false,workspaceId:'12345678-0000-4000-8000-123456789abc'};
+const csp=(extra='')=>['connect-src \'self\' https://gkugkjjgjamxqbfmbfzn.supabase.co '+a.base+' '+b.base+' '+extra+';'];
+assert.equal(validateRegistry([a,b],csp()),2);
+assert.throws(()=>validateRegistry([a,b],csp('*')),/CSP/);
+for(const altered of [{base:a.base},{base:'https://gkugkjjgjamxqbfmbfzn.supabase.co'},{base:'https://evil.example.com'},{key:'sb_secret_abcdefghijk'},{ownerAI:true},{workspaceId:undefined},{website:'https://sell-sathi.imtiazahmedoyon.workers.dev/'},{website:a.website},{id:a.id}])assert.throws(()=>validateRegistry([a,{...b,...altered}],csp()));
+for(const url of ['http://second.example.com/','https://user:password@example.com/','https://example.com/?token=secret','https://example.com/login','https://example.com/#key','https://localhost/','https://127.0.0.1/','https://abc.internal/','https://sell-sathi.imtiazahmedoyon.workers.dev/','https://other.supabase.co/','https://example.com:1234/','https://exa\tmple.com/'])assert.throws(()=>setupRequest('New store',url));
+assert.throws(()=>setupRequest('Duplicate',a.website,[a]),/ইতিমধ্যে/);
+const d=setupRequest('Second Shop','https://second.example.com');assert.equal(d.website,b.website);assert.equal(d.status,'review_required');assert.equal(Object.hasOwn(d,'key'),false);assert.equal(Object.hasOwn(d,'token'),false);
+console.log('PASS: reviewed descriptor, unique origins, pinned workspace, secondary AI off, secret-key/host/CSP rejection, safe local setup metadata.');
