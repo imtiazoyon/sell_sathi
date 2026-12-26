@@ -1,0 +1,16 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="#F5F7EE">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:background="#172F26" android:padding="6dp">
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingStart="8dp" android:text="SalesSathi · Live" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="16sp"/>
+        <Button android:id="@+id/controller_browser" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Browser" android:minWidth="0dp" android:textSize="12sp" android:contentDescription="Open Controller separately in browser"/>
+        <Button android:id="@+id/controller_close" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Close" android:minWidth="0dp" android:textSize="12sp" android:contentDescription="Close local Controller session"/>
+    </LinearLayout>
+    <ProgressBar android:id="@+id/controller_loading" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="3dp" android:max="100"/>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <WebView android:id="@+id/controller_web" android:layout_width="match_parent" android:layout_height="match_parent"/>
+        <LinearLayout android:id="@+id/controller_error" android:visibility="gone" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="24dp" android:gravity="center" android:background="#F5F7EE">
+            <TextView android:id="@+id/controller_error_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#172F26" android:textSize="16sp" android:gravity="center" android:text="সংযোগে সমস্যা হয়েছে। পুরোনো ডেটা দেখানো হচ্ছে না।"/>
+            <Button android:id="@+id/controller_retry" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="আবার চেষ্টা করুন"/>
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

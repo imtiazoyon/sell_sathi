@@ -42,8 +42,9 @@ grep -F "package: name='com.salessathi.frontend'" "$out/badging.txt"
 grep -F "launchable-activity: name='com.salessathi.frontend.MainActivity'" "$out/badging.txt"
 "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$out/validation-unsigned.apk" > "$out/manifest.txt"
 grep -F '.online.ui.CloudActivity' "$out/manifest.txt"
+grep -F '.controller.LiveControllerActivity' "$out/manifest.txt"
 "$tools/dexdump" "$out/dex/classes.dex" > "$out/dex.txt"
-for class in online/ui/CloudActivity online/ui/CloudChannelsScreen online/ui/CloudRoute online/data/CloudServices online/domain/AgentInterpreter; do
+for class in controller/ControllerNavigation controller/ControllerEntryScreen controller/LiveControllerActivity online/ui/CloudActivity online/ui/CloudChannelsScreen online/ui/CloudRoute online/data/CloudServices online/domain/AgentInterpreter; do
   grep -F "Lcom/salessathi/frontend/$class;" "$out/dex.txt" >/dev/null
 done
 echo "PASS: Android SDK "$compile_sdk" resources, Java, DEX and package/manifest alignment (unsigned validation only)."

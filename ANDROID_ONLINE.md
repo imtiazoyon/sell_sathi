@@ -82,3 +82,86 @@ release signing, and physical-device/cross-device testing remain separate work.
 
 ### Messenger receive-only pilot
 Online → Channels → Messenger Inbox: select a conversation to read incoming text, refresh to return to latest threads. Only the authenticated shop's mapped Facebook Page is visible. No outbound reply, Meta credentials, or local message persistence. WhatsApp and Instagram remain unconnected. The backend migration and webhook integration are maintained on salessathi-meta-pilot and salessathi-web; verify actual device and signed APK before distributing an update.
+
+## Controller phase 4 mobile integration (version 0.6)
+
+The launcher now offers **লাইভ Controller খুলুন** as the primary action. This
+opens the exact hosted SalesSathi Controller as a top-level Android WebView.
+Products, stock, orders, inbox, Agent, notification, business settings and
+Website Connections are therefore the same live UI and data as the web
+Controller, rather than a second native implementation or a copied catalog.
+The user signs in through the current Controller website and independently
+connects the verified Market administrator via its existing flow. The native
+legacy account/session is never forwarded. Current production release:
+https://sell-sathi.imtiazahmedoyon.workers.dev/.
+
+The prior native Java/XML online shop client and old offline demo remain in
+**পুরোনো আলাদা মোড**. Their main-shop/local data is NOT the connected Market.
+No old records are deleted or silently merged. New Java source is separated
+under `controller/`: URL policy, launcher, and live Activity. XML layouts remain
+separate. Existing legacy business/domain/repository code is unchanged.
+
+### Authentication and security
+
+- Only the fixed HTTPS Controller host (default HTTPS port) is accepted inside
+  the WebView. External HTTPS navigation requires a user click and confirmation
+  and opens in a regular browser; the app forwards no login token, headers,
+  cookies or other account state. Non-HTTPS, file, content, javascript,
+  arbitrary intent schemes and redirects to external hosts are blocked.
+- TLS errors are cancelled, no WebView JS interface is installed, mixed
+  content/file URL/universal file access and third-party cookies are disabled.
+  JavaScript and DOM storage are enabled for the trusted Controller; WebView
+  debugging and autofill disabled. Native code does not read auth tokens.
+- Website email verification/reset links received in the mail app are opened
+  by the system browser, not by a broad Android deep-link handler. After
+  verification/recovery, return to the Android app and use the standard login
+  with verified account. Browser and app sessions are separate.
+- Use the website's Settings Logout to revoke the remote session; the native
+  Close action only clears the embedded local session and browsing/cache data.
+  A process restart requires login again. Rotation preserves the active page.
+- The native Browser button opens the same Controller in a regular browser,
+  with its own independent session. If the updated WebView does not support a
+  file operation, use Browser and sign in there. In particular encrypted
+  `.ssbackup` exports and other unsupported MIME types are intentionally
+  left to the regular browser; no general-purpose blob or native JS bridge
+  is exposed. Same-origin .xlsx export has a strictly bounded ZIP/MIME-checked
+  capture of the specific download blob and explicit Android Create Document
+  flow. User-selected content-provider files only; no broad storage permission.
+  Android file input/export callbacks still need device smoke testing.
+- Microphone and camera WebView permission requests are denied; AI voice and
+  social-channel integration are separate features. Interrupted connections
+  show an error, not the old catalog.
+
+### Validation and device handoff
+
+`tests/android/controller-navigation.sh` tests exact-origin URL policy
+including malicious origin suffixes, userinfo, non-HTTPS schemes, alternate
+ports, external browser checks and blob restrictions. The previous
+`tests/android/run.sh` still exercises the unchanged legacy Java repositories,
+roles, auth and data logic.
+
+A full Android SDK 35 validation compiles actual resources, Java and DEX and
+checks package/manifest and alignment using official Google Android SDK tools
+(`tests/android/validate-apk.sh`). In the cloud validation environment, a
+pinned Eclipse ECJ compiler was used because only the system JRE, not javac,
+was available; no dependency was added to the application. This is not a
+standard Gradle release build. Gradle wrapper is aligned with AGP 8.7.3 on
+Gradle 8.9, but Android Studio/normal Gradle build should still run before
+production signing.
+
+A QA-only build can be signed with a separate local test certificate and
+`com.salessathi.frontend.validation` application ID to coexist with prior
+application. It is not a production update, and must never replace an existing
+signed app. The source retains `com.salessathi.frontend` and production
+version code 5. Production release signing remains with the owner's existing
+private signing key.
+
+On a real Android device verify: launcher -> live Controller login with the
+owner's verified account -> Market Connect (separate credential) -> actual
+products and stock match web -> view/update an approved sample product ->
+order list, Inbox and Owner AI -> phase 2/4 settings -> orientation change and
+Back -> explicit website logout. Verify unauthenticated access denied,
+different user not authorized, Internet failure shows an error, XLSX import
+and export file pickers and separate browser backup. Do not place genuine
+customer orders or edit real inventories merely for testing. No physical
+Android device/emulator execution is claimed by the cloud validation.

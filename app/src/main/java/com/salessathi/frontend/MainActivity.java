@@ -5,6 +5,8 @@ import android.os.Bundle;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.salessathi.frontend.data.DemoStore;
+import com.salessathi.frontend.controller.ControllerEntryScreen;
+import com.salessathi.frontend.controller.LiveControllerActivity;
 import com.salessathi.frontend.ui.*;
 
 /** Single-activity shell: routes screens and preserves navigation state. */
@@ -14,6 +16,7 @@ public final class MainActivity extends Activity {
   private String contact;
   private LinearLayout slot;
   private boolean entered;
+  private boolean demoVisible;
   private static final int[] TABS = {
     R.id.nav_home, R.id.nav_inbox, R.id.nav_catalog, R.id.nav_orders, R.id.nav_settings
   };
@@ -23,7 +26,10 @@ public final class MainActivity extends Activity {
     super.onCreate(state);
     store = new DemoStore(this);
     entered = store.entered();
+    // Never launch old demo automatically; users choose the authoritative online mode.
+    demoVisible = false;
     if (state != null) {
+      demoVisible = state.getBoolean("demoVisible", false);
       page = state.getInt("page");
       channel = state.getInt("channel");
       contact = state.getString("contact");
@@ -33,6 +39,7 @@ public final class MainActivity extends Activity {
 
   @Override
   protected void onSaveInstanceState(Bundle s) {
+    s.putBoolean("demoVisible", demoVisible);
     s.putInt("page", page);
     s.putInt("channel", channel);
     s.putString("contact", contact);
@@ -56,12 +63,17 @@ public final class MainActivity extends Activity {
   }
 
   public void openOnline() {
+    startActivity(new android.content.Intent(this, LiveControllerActivity.class));
+  }
+
+  public void openLegacyOnline() {
     startActivity(
         new android.content.Intent(this, com.salessathi.frontend.online.ui.CloudActivity.class));
   }
 
   public void enterDemo(int next) {
     entered = true;
+    demoVisible = true;
     store.enter();
     go(next);
   }
@@ -102,18 +114,22 @@ public final class MainActivity extends Activity {
 
   @Override
   public void onBackPressed() {
+    if (!demoVisible) { super.onBackPressed(); return; }
     if (contact != null) {
       closeChat();
     } else if (page == 5) {
       go(4);
     } else if (page != 0 && entered) {
       go(0);
+    } else if (demoVisible) {
+      demoVisible = false;
+      render();
     } else super.onBackPressed();
   }
 
   public void render() {
-    if (!entered) {
-      new LoginScreen(this).show();
+    if (!demoVisible) {
+      new ControllerEntryScreen(this).show();
       return;
     }
     setContentView(R.layout.activity_main);

@@ -1,0 +1,13 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="#F5F7EE">
+<LinearLayout style="@style/FrontColumn" android:paddingStart="23dp" android:paddingEnd="23dp" android:paddingTop="32dp" android:paddingBottom="24dp">
+  <LinearLayout style="@style/HeroCard"><TextView style="@style/HeroAmount" android:text="সেলসাথী"/><TextView style="@style/HeroLabel" android:text="SalesSathi Controller · একই অনলাইন তথ্য"/></LinearLayout>
+  <LinearLayout style="@style/LightCard"><TextView style="@style/ScreenTitle" android:text="লাইভ ব্যবসা Controller"/>
+    <TextView style="@style/ScreenSubtitle" android:text="Website-এর একই পণ্য, স্টক, অর্ডার, Inbox, Agent ও Settings। আগে SalesSathi-তে লগইন করুন, তারপর Market-এর যাচাইকৃত Admin সংযুক্ত করুন।"/>
+    <TextView android:id="@+id/controller_entry_live" style="@style/PrimaryButton" android:text="লাইভ Controller খুলুন"/>
+  </LinearLayout>
+  <LinearLayout style="@style/LightCard"><TextView style="@style/ScreenTitle" android:text="পুরোনো আলাদা মোড"/>
+    <TextView style="@style/ScreenSubtitle" android:text="পুরোনো নিজস্ব দোকান ও অফলাইন ডেমো Market-এর অংশ নয়। ডেটা স্বয়ংক্রিয়ভাবে একে অন্যের সাথে মেশে না।"/>
+    <TextView android:id="@+id/controller_entry_legacy" style="@style/QuietButton" android:text="পুরোনো অনলাইন নিজস্ব দোকান"/>
+    <TextView android:id="@+id/controller_entry_demo" style="@style/QuietButton" android:text="পুরোনো অফলাইন ডেমো"/>
+  </LinearLayout>
+</LinearLayout></ScrollView>
