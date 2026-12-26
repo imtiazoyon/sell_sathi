@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { partitionOrders, orderGroup,selectOrderTab,focusOrder,activeOrderTab,setOrderScope } from '../web/modules/controller/order-tabs.js';
+const stage = (id,fulfillment_status,status='confirmed')=>({id,status,fulfillment_version:1,fulfillment_status});
+const rows=[stage(1,'pending','pending'),stage(2,'confirmed'),stage(3,'packed'),stage(4,'shipped'),stage(5,'delivered'),stage(6,'cancelled','cancelled'),stage(7,'returned'),stage(8,'return_requested'),{id:9,status:'unknown'}];
+const groups=partitionOrders(rows);
+assert.deepEqual(groups.pending.map(x=>x.id),[1,9]);
+assert.deepEqual(groups.confirmed.map(x=>x.id),[2,3,4,5,8]);
+assert.deepEqual(groups.cancelled.map(x=>x.id),[6,7]);
+assert.equal(Object.values(groups).flat().length,rows.length);
+setOrderScope('store-a');assert.equal(activeOrderTab(rows),'pending');
+assert(selectOrderTab('cancelled'));assert.equal(activeOrderTab(rows),'cancelled');
+focusOrder(3);assert.equal(activeOrderTab(rows),'confirmed');
+assert.equal(activeOrderTab(rows.map(o=>o.id===3?stage(3,'cancelled','cancelled'):o)),'cancelled');
+setOrderScope('store-b');assert.equal(activeOrderTab(rows),'pending');
+assert(!selectOrderTab('fake'));assert.equal(orderGroup({status:'confirmed'}),'confirmed');
+console.log('PASS all order lifecycle states, 3 tabs, focus and scope reset; data untouched');

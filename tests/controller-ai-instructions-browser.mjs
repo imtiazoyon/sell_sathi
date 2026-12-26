@@ -156,7 +156,7 @@ try{
  assert.equal((await marketDb.query("select has_function_privilege('authenticated','commerce_lab.ai_instructions_read(uuid)','execute') as v")).rows[0].v,false);
  const s=await makeContext();await mainLogin(s,owner);
  await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button:not(.password-eye)');
- await click(s,'[data-page=home]');await click(s,'[data-go=ai-instructions]');
+ await click(s,'[data-page=settings]');await click(s,'[data-go=ai-instructions]');
  let form=s.locator('[data-form=ai-instructions]');await form.waitFor();
  for(const [mode,p] of Object.entries({owner:ownerStyle,customer:customerStyle}))for(const [k,v] of Object.entries(p))await form.locator('[name='+mode+'_'+k+']').selectOption(v);
  for(const width of [320,390,1280]){await s.setViewportSize({width,height:844});assert(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),String(width));}
@@ -196,7 +196,7 @@ try{
  const scheduledPrompt=aiRequests.at(-1).messages[0].content;
  assert(scheduledPrompt.includes('Use English for the general conversational reply'));
  assert(!scheduledPrompt.includes('Use a professional'));
- await click(s,'[data-page=home]');await click(s,'[data-go=ai-instructions]');await click(s,'[data-form=ai-instructions] [value=defaults]');
+ await click(s,'[data-page=settings]');await click(s,'[data-go=ai-instructions]');await click(s,'[data-form=ai-instructions] [value=defaults]');
  assert.deepEqual((await dbRpc('market','account_snapshot',{},marketOwner)).ai_instructions,{owner:defaults,customer:defaults,revision:2});
  const staffPage=await makeContext();await mainLogin(staffPage,staff);await click(staffPage,'[data-page=settings]');
  assert.equal(await staffPage.locator('[data-form=ai-instructions]').count(),0);

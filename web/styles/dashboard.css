@@ -733,3 +733,11 @@ small,
   .banner-brand { font-size: 1.05rem; }
   .workspace-banner .chip { min-height: 44px; height: 44px; }
 }
+
+/* Three equally sized order-status tabs, aligned like the Inbox channel header. */
+.market-order-tabs { padding: .55rem; }
+.order-status-header { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .35rem; }
+.order-status-header button { min-width: 0; min-height: 44px; border-radius: 10px; padding: .55rem .2rem; font-size: .9rem; white-space: normal; }
+.order-status-header button[aria-pressed=true] { background: #14634c; color: white; }
+.order-status-header button span { display: block; font-size: .85rem; }
+@media(max-width:360px){.order-status-header button{font-size:.78rem}}

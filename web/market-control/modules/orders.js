@@ -51,8 +51,8 @@ function actions(o,admin){
  }
  return out;
 }
-export function orderList(admin=false){
- const orders=state.data.orders||[];
+export function orderList(admin=false, selectedOrders=null){
+ const orders=Array.isArray(selectedOrders)?selectedOrders:(state.data.orders||[]);
  if(!orders.length)return '<p class="muted">No orders yet.</p>';
  return updates(orders,admin)+orders.map(o=>{
   const s=current(o);

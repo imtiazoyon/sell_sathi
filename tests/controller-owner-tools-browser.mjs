@@ -149,9 +149,21 @@ const order=id=>snapshot().then(s=>s.orders.find(o=>o.id===id));
 try{
  const s=await makeContext();await mainLogin(s,owner);await click(s,'[data-market-open]');
  await s.locator('[data-form=market-connect]').waitFor();await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button:not(.password-eye)');
- await click(s,'[data-page=home]');assert.equal(await s.locator('.management-card').count(),5);
+ await click(s,'[data-page=home]');assert.equal(await s.locator('.management-card').count(),3);
  for(const width of [320,390,1280]){await s.setViewportSize({width,height:844});assert(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const banner=await s.locator('.workspace-banner').boundingBox(),actions=await s.locator('.top-actions').boundingBox(),profile=await s.locator('.banner-profile').boundingBox();assert(actions.y<profile.y&&actions.y>=banner.y);}
- await click(s,'[data-page=settings]');assert.equal(await s.locator('.management-card,.store-preferences,[data-form=ai-instructions]').count(),0);
+ assert.equal(await s.locator('.market-open').count(),0);assert.equal(await s.locator('[data-go=ai-instructions]').count(),0);
+ await click(s,'[data-go=websites]');const site=s.locator('[data-form=site-settings]');await site.waitFor();
+ assert.equal(await s.locator('[data-codes]').count(),0);
+ await site.locator('[name=hero_title]').fill('Synthetic banner only');
+ await site.locator('[name=hero_subtitle]').fill('Synthetic subtitle only');
+ await site.locator('[name=announcement]').fill('Synthetic announcement only');
+ await site.locator('[name=maintenance]').check();
+ await click(s,'[data-form=site-settings] button');
+ assert.equal((await snapshot()).settings.hero_title,'Synthetic banner only');assert.equal((await snapshot()).settings.maintenance,true);
+ await site.locator('[name=maintenance]').uncheck();await click(s,'[data-form=site-settings] button');
+ assert.equal((await snapshot()).settings.maintenance,false);
+ assert(await s.getByText('Recent audit',{exact:true}).isVisible());
+ await click(s,'[data-page=settings]');assert.equal(await s.locator('.management-card,.store-preferences,[data-form=ai-instructions]').count(),0);assert.equal(await s.locator('[data-go=ai-instructions]').count(),1);
  await click(s,'[data-page=agent]');assert(!(await s.locator('.brain-panel').innerText()).includes('Owner কথোপকথন'));assert(!(await s.locator('.brain-panel').innerText()).includes('তোমার মেসেজ'));
  async function ask(name,args,question='নমুনা পরিবর্তনের প্রস্তাব দাও'){
   nextTool={name,args};
@@ -179,6 +191,10 @@ try{
  const product=(await snapshot()).products[0],payload={items:[{id:1,quantity:1,price:product.price,variant_family:product.variant_family,variant_size:product.variant_size,variant_color:product.variant_color}],payment_method:'cod_preview',delivery_address:{name:'Synthetic buyer',phone:'01700000000',district:'Dhaka',area:'Sample area',street:'Synthetic private address 1',postal:'',notes:''},preview_ack:true,fulfillment_version:1,delivery_fee_quote:60};
  const o=(await action('checkout',payload,marketBuyer)).order_id;
  const pending=await order(o);assert.equal(pending.fulfillment_status,'pending');
+ await click(s,'[data-page=orders]');assert.equal(await s.locator('[data-order-tab]').count(),3);
+ await click(s,'[data-order-tab=pending]');assert.equal(await s.locator('[data-order="'+o+'"][data-action=confirm]').count(),1);
+ for (const width of [320,390,1280]) {await s.setViewportSize({width,height:844});assert(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+ await click(s,'[data-page=agent]');
  await ask('propose_market_order',{order_id:o,operation:'cancel'});assert.equal((await order(o)).fulfillment_status,'pending');
  // Independent admin changes Pending -> Confirmed; cancel is normally still valid,
  // but the exact stale Agent approval MUST fail rather than cancel newer state.
@@ -186,6 +202,9 @@ try{
  await ask('propose_market_order',{order_id:o,operation:'pack'});await approve();assert.equal((await order(o)).fulfillment_status,'packed');
  await ask('propose_market_order',{order_id:o,operation:'ship'});await approve();let shipped=await order(o);assert.equal(shipped.fulfillment_status,'shipped');assert.equal(shipped.tracking_number,'DEMO-'+o);
  await ask('propose_market_order',{order_id:o,operation:'deliver'});await approve();assert.equal((await order(o)).fulfillment_status,'delivered');
+ await click(s,'[data-page=orders]');await click(s,'[data-order-tab=confirmed]');assert.equal(await s.locator('[data-order="'+o+'"][data-action=pay]').count(),1);
+ await click(s,'[data-order-tab=pending]');assert.equal(await s.locator('[data-order="'+o+'"]').count(),0);
+ await click(s,'[data-page=agent]');
  await ask('propose_market_order',{order_id:o,operation:'pay'});await approve();assert.equal((await order(o)).paid,true);
  await action('request_return',{order_id:o},marketBuyer);
  const stockPre=(await snapshot()).products[0].stock;
@@ -205,6 +224,11 @@ try{
  const before=(await snapshot()).products[0].stock;
  let cancelKey=crypto.randomUUID();let cancelled=await guarded('cancel',{order_id:second},old(current),cancelKey);assert.equal((await snapshot()).products[0].stock,before+1);
  assert.deepEqual(await guarded('cancel',{order_id:second},old(current),cancelKey),cancelled);assert.equal((await snapshot()).products[0].stock,before+1);
+ await click(s,'[data-page=orders]');await click(s,'[data-order-tab=cancelled]');
+ assert.equal(await s.locator('[data-order="'+o+'"][data-action=invoice]').count(),1);
+ assert.equal(await s.locator('[data-order="'+second+'"][data-action=invoice]').count(),1);
+ await click(s,'[data-order-tab=pending]');assert.equal(await s.locator('[data-order="'+second+'"]').count(),0);
+
  assert.equal(issuedCross,0);assert.equal(mainWrites,0);assert.deepEqual(errors,[]);
  assert.equal(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  console.log('PASS real Owner AI browser + mock inference + isolated Market/Main SQL: product rename/variant, stale price/stock rejected, coupon create/disable/stale update, sample COD pack/ship/deliver/pay/return/refund, stale order guarded under workspace lock, exact retry and stock return once, anon/buyer denied, no live effects.');

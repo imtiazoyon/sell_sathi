@@ -13,7 +13,7 @@ export const cfg = () => ({
   ...(state.data.settings || {}),
 });
 
-export function maintenanceView() {
+export function maintenanceView({ embedded = false } = {}) {
   const c = cfg();
   return (
     '<div class="panel"><h2>Website maintenance</h2><p class="muted">Update the storefront banner and announcement, or temporarily pause test checkout. Changes appear immediately in the buyer view.</p><form class="form" data-form="site-settings"><label>Banner title<input name="hero_title" maxlength="80" required value="' +
@@ -24,7 +24,8 @@ export function maintenanceView() {
     esc(c.announcement) +
     '"></label><label class="row"><input name="maintenance" type="checkbox" ' +
     (c.maintenance ? 'checked' : '') +
-    ' style="width:auto"> Pause checkout (maintenance mode)</label><button class="primary">Save website settings</button></form><div class="row" style="margin:14px 0"><button data-refresh>Refresh storefront data</button><button data-admin="products">Manage product visibility</button><button data-codes>View test access codes</button></div><h3>Recent audit</h3>' +
+    ' style="width:auto"> Pause checkout (maintenance mode)</label><button class="primary">Save website settings</button></form>' +
+    (embedded ? '' : '<div class="row" style="margin:14px 0"><button data-refresh>Refresh storefront data</button><button data-admin="products">Manage product visibility</button><button data-codes>View test access codes</button></div>') + '<h3>Recent audit</h3>' +
     (state.data.audit.length
       ? state.data.audit
           .map(

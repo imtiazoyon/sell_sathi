@@ -142,11 +142,12 @@ export function render() {
         b.dataset.page === controllerState.page ||
           ([
             'ai-usage',
+            'ai-instructions',
             'local-products',
             'local-orders'
           ].includes(controllerState.page) &&
             b.dataset.page === 'settings') ||
-          (['analytics','products','coupons','finance','restock','bulk-catalog','websites','ai-instructions'].includes(controllerState.page) && b.dataset.page === 'home')
+          (['analytics','products','coupons','finance','restock','bulk-catalog','websites'].includes(controllerState.page) && b.dataset.page === 'home')
           ? 'page'
           : 'false'
       )

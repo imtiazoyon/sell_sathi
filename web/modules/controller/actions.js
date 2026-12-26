@@ -8,6 +8,7 @@ import { run, loadShops, refresh, render } from './dashboard.js';
 import { navigate } from './router.js';
 import { logout } from './auth-ui.js';
 import { controllerState } from './state.js';
+import { selectOrderTab, focusOrder, setOrderScope } from './order-tabs.js';
 import { resetAiUsage, aiUsageClick } from '../../ai-usage.js';
 import {
   bulkCatalogInput,
@@ -22,7 +23,8 @@ import {
   financeClick,
   financeSubmit
 } from '../../controller-finance.js';
-import { availableStores } from '../../market-control/modules/config.js';
+import { availableStores, activeStore } from '../../market-control/modules/config.js';
+import { mutate as marketMutate } from '../../market-control/modules/api.js';
 import {
   makeStoreSetup,
   downloadStoreSetup,
@@ -182,7 +184,10 @@ export function bindActions() {
     if (controllerState.page === 'notifications') {
       const action = NotificationCenter.click(d);
       if (action) {
-        if (action.page) run(() => navigate(action.page, { nextChannel: 'website' }));
+        if (action.page) {
+          if (action.page==='orders' && action.order) {setOrderScope(String(controllerState.shop.id)+':'+activeStore().id+':'+String(MarketState.data.email||''));focusOrder(action.order);}
+          run(() => navigate(action.page, { nextChannel: 'website' }));
+        }
         return;
       }
     }
@@ -229,7 +234,9 @@ export function bindActions() {
       }
       if (handleChatClick(d)) return;
     }
+    if (controllerState.page === 'orders' && MarketProducts.connected() && d.orderTab) {selectOrderTab(d.orderTab);render();return;}
     if (controllerState.page === 'orders' && MarketProducts.connected() && d.order) {
+      focusOrder(d.order);
       handleMarketOrderClick(ev, d);
       return;
     }
@@ -365,6 +372,26 @@ export function bindActions() {
       run(async () => {
         makeStoreSetup(d, availableStores());
         render();
+      });
+      return;
+    }
+    if (controllerState.page === 'websites' && f.dataset.form === 'site-settings') {
+      if (controllerState.dash.role !== 'owner' || !MarketProducts.connected()) return;
+      const params = {
+        hero_title: String(d.get('hero_title') || '').trim(),
+        hero_subtitle: String(d.get('hero_subtitle') || '').trim(),
+        announcement: String(d.get('announcement') || '').trim(),
+        maintenance: d.has('maintenance')
+      };
+      if (!params.hero_title || !params.hero_subtitle || !params.announcement ||
+          params.hero_title.length > 80 || params.hero_subtitle.length > 160 ||
+          params.announcement.length > 100) { note('Website-এর তথ্য সঠিকভাবে পূরণ করুন।'); return; }
+      if (!confirm('Website banner, announcement এবং checkout setting সেভ করবেন?')) return;
+      run(async () => {
+        await marketMutate('site_update', params);
+        await MarketProducts.load();
+        render();
+        note(MarketProducts.connected() ? 'Website settings সেভ হয়েছে।' : 'পরিবর্তন সেভ হয়েছে। নতুন তথ্য দেখতে আবার Connect করুন।');
       });
       return;
     }

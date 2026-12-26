@@ -144,10 +144,10 @@ try{
  // Staff cannot enter the control, even using a hand-written direct route.
  const blocked=await makeContext();await mainLogin(blocked,staff);assert.equal(await blocked.locator('.market-open').count(),0);await click(blocked,'[data-page=settings]');assert.equal(await blocked.locator('[data-go=products]').count(),0);
  await blocked.goto(root+'/market-control/?shop='+shop);await idle(blocked);await blocked.locator('.control-link').filter({hasText:'SalesSathi'}).last().waitFor();assert.equal(await blocked.locator('[data-form=connect-market]').count(),0);await blocked.close();
- const s=await makeContext();await mainLogin(s,owner);await click(s,'[data-page=settings]');await s.locator('.market-open').first().waitFor();await s.locator('.market-open').first().click();await idle(s);
+ const s=await makeContext();await mainLogin(s,owner);await s.goto(root+'/market-control/?shop='+shop+'&view=products&return=home');await idle(s);
  const login=s.locator('[data-form=connect-market]');await login.waitFor();
  assert.equal(await login.locator('[name=email]').inputValue(),owner);
- await login.locator('[name=password]').fill(pass);await click(s,'[data-form=connect-market] button');
+ await login.locator('[name=password]').fill(pass);await click(s,'[data-form=connect-market] button:not(.password-eye)');
  await s.locator('[data-new-product]').waitFor();
  await edit(s,1,17);
  let snapshot=await dbRpc('market','account_snapshot',{},marketOwner);assert.equal(snapshot.products[0].stock,17);

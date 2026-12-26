@@ -442,6 +442,7 @@ function click(d) {
     return {
       page: r.kind === 'order' ? 'orders' : r.kind === 'message' ? 'inbox' : 'products',
       thread: r.thread ?? null,
+      order: r.kind === 'order' ? r.id : null,
       product: r.kind === 'stock' ? r.id : null
     };
   }

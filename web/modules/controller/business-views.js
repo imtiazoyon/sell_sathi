@@ -8,6 +8,7 @@ import { staffSettings } from '../../staff-management.js';
 import { restockView } from '../../restock-analysis.js';
 import { financeView } from '../../controller-finance.js';
 import { storeSettingsView } from '../../market-control/modules/store-connections.js';
+import { maintenanceView } from '../../market-control/modules/settings.js';
 import { activeStore } from '../../market-control/modules/config.js';
 import { aiInstructionsView } from '../../ai-instructions.js';
 import { couponAdminView as marketCouponView } from '../../market-control/modules/coupons.js';
@@ -15,24 +16,7 @@ import { analyticsView as marketAnalyticsView } from '../../market-control/modul
 import { MarketProducts } from '../../market-products.js?v=controller-phase4';
 import { state as MarketState } from '../../market-control/modules/state.js';
 import { orderList as marketOrderList } from '../../market-control/modules/orders.js';
-
-export function marketLink(view = 'products', compact = false) {
-  if (controllerState.dash?.role !== 'owner' || !controllerState.shop?.id) return '';
-  const href =
-    './market-control/?shop=' +
-    encodeURIComponent(String(controllerState.shop.id)) +
-    '&view=' +
-    encodeURIComponent(view) +
-    '&return=home';
-  if (compact) return '<p class="muted">সম্পূর্ণ Market পরিচালনা</p><a class="market-open" href="' + esc(href) + '">Market Control খুলুন →</a>';
-  return (
-    '<section class="panel market-link"><div class="row"><div><h2>E-commerce Market</h2><p class="muted">একই Marketplace-এর পণ্য, স্টক, অর্ডার ও Inbox; ডেটা আলাদা কপি নয়।</p></div><a class="market-open" href="' +
-    esc(href) +
-    '">' +
-    (view === 'agent' ? 'Market Agent খুলুন' : 'Market Control খুলুন') +
-    ' →</a></div></section>'
-  );
-}
+import { ORDER_TABS, partitionOrders, setOrderScope, activeOrderTab } from './order-tabs.js';
 
 // Owner management entry points belong on Home; editor forms keep their own routes.
 function homeManagement() {
@@ -40,20 +24,17 @@ function homeManagement() {
   return '<section class="panel home-management"><h2>ব্যবসা পরিচালনা</h2><div class="home-management-grid">' +
     '<article class="management-card"><h3>Website connections</h3><button data-go="websites">ওয়েবসাইট সংযোগ</button></article>' +
     '<article class="management-card"><h3>পণ্য ও Market পরিচালনা</h3><button data-go="products">Market পণ্য ও স্টক</button><button data-go="coupons">Coupon management</button></article>' +
-    '<article class="management-card"><h3>E-commerce Market</h3>' +
-    marketLink('products', true) +
-    '</article><article class="management-card"><h3>Business Management</h3><button data-go="finance">লাভ-ক্ষতি ও খরচ</button><button data-go="restock">Stock ও Restock বিশ্লেষণ</button><button data-go="bulk-catalog">Bulk edit / Excel</button></article>' +
-    '<article class="management-card"><h3>AI Instructions</h3><button data-go="ai-instructions">AI-এর উত্তর দেওয়ার নিয়ম</button></article></div></section>';
+    '<article class="management-card"><h3>Business Management</h3><button data-go="finance">লাভ-ক্ষতি ও খরচ</button><button data-go="restock">Stock ও Restock বিশ্লেষণ</button><button data-go="bulk-catalog">Bulk edit / Excel</button></article></div></section>';
 }
 
 export function websites() {
   return controllerState.dash.role === 'owner'
-    ? '<div class="stack"><button data-go="home">← Home</button>' + storeSettingsView(MarketProducts.connected()) + '</div>'
+    ? '<div class="stack"><button data-go="home">← Home</button>' + storeSettingsView(MarketProducts.connected()) + (MarketProducts.connected() ? maintenanceView({embedded:true}) : '') + '</div>'
     : '<section class="panel">Website সংযোগ শুধু মালিকের জন্য।</section>';
 }
 export function aiInstructions() {
   if (controllerState.dash.role !== 'owner') return '<section class="panel">AI Instructions শুধু মালিকের জন্য।</section>';
-  return '<div class="stack"><button data-go="home">← Home</button>' +
+  return '<div class="stack"><button data-go="settings">← সেটিংস</button>' +
     (activeStore().ownerAI ? aiInstructionsView(MarketProducts.connected()) : '<section class="panel"><h2>AI Instructions</h2><p>এই Website-এর AI সংযোগ বাকি।</p></section>') + '</div>';
 }
 
@@ -155,11 +136,13 @@ export function orders() {
         : '') +
       '</section>'
     );
-  return (
-    '<section class="panel"><h2>Market অর্ডার</h2><p class="muted">E-commerce-এর একই অর্ডার; Preview payment ও delivery।</p>' +
-    marketOrderList(true) +
-    '</section>'
-  );
+  const rows=Array.isArray(MarketState.data.orders)?MarketState.data.orders:[];
+  setOrderScope(String(controllerState.shop.id)+':'+activeStore().id+':'+String(MarketState.data.email||''));
+  const groups=partitionOrders(rows), selected=activeOrderTab(rows);
+  const tabs=ORDER_TABS.map(([key,label])=>'<button type="button" data-order-tab="'+key+'" aria-pressed="'+String(selected===key)+'">'+label+' <span>'+nf.format(groups[key].length)+'</span></button>').join('');
+  return '<section class="panel market-order-tabs" aria-label="অর্ডারের অবস্থা"><div class="order-status-header">'+tabs+'</div></section>'+
+    '<section class="panel"><h2>Market অর্ডার</h2><p class="muted">E-commerce-এর একই অর্ডার; Preview payment ও delivery।'+(selected==='confirmed'?' Confirmed, packed, shipped, delivered ও return requested-এর প্রকৃত status দেখানো হয়।':selected==='cancelled'?' Cancelled ও returned অর্ডার আলাদা status-সহ।':'')+'</p>'+
+    marketOrderList(true,groups[selected])+'</section>';
 }
 
 export function settings() {
@@ -175,6 +158,7 @@ export function settings() {
         ? staffSettings(MarketProducts.connected())
         : '<section class="panel"><h2>কর্মী ও Activity Log</h2><p>এই Website-এর Staff Portal সংযোগ বাকি।</p></section>'
       : '<section class="panel"><h2>Market Staff Portal</h2><p><a class="link" href="./staff-portal.html" target="_blank" rel="noopener noreferrer">নিজস্ব Market staff account দিয়ে খুলুন ↗</a></p></section>') +
+    (controllerState.dash.role === 'owner' ? '<section class="panel"><h2>AI Instructions</h2><button data-go="ai-instructions">AI-এর উত্তর দেওয়ার নিয়ম</button></section>' : '') +
     (controllerState.dash.role === 'owner' && activeStore().id === 'market'
       ? '<section class="panel"><h2>AI ব্যবহারের হিসাব</h2><button data-go="ai-usage">AI Usage</button></section>'
       : '') +
