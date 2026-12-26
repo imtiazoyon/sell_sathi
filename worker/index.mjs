@@ -55,7 +55,7 @@ async function customerRoute(req,env,fetcher){
   if(!Array.isArray(products))throw Error('Catalog unavailable');
   const result=await converse({provider:params=>env.AI.run(MODEL,params),mode:'customer',message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]}});
   if(result.proposal||!result.reply)throw Error('Invalid customer reply');
-  const done=await db('market','/rest/v1/rpc/market_ai_complete',token,{...id,p_reply:result.reply},fetcher);
+  const done=await db('market',result.orderDraft?'/rest/v1/rpc/market_ai_complete_order':'/rest/v1/rpc/market_ai_complete',token,{...id,p_reply:result.reply,...(result.orderDraft?{p_items:result.orderDraft}:{})},fetcher);
   return customerResponse({saved:!!done?.saved,id:done?.id??null});
  }catch(e){
   const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:503;
@@ -82,7 +82,7 @@ export async function processDue(env,fetcher=fetch){
   if(!Array.isArray(products))throw Error('Catalog unavailable');
   const reply=await converse({provider:params=>env.AI.run(MODEL,params),mode:'customer',message:claim.message,history:claim.history||[],market:{products},main:{products:[]}});
   if(reply.proposal||!reply.reply)throw Error('Invalid reply');
-  const done=await scheduledRpc('market_ai_due_complete',{p_thread:claim.thread_id,p_message:claim.message_id,p_reply:reply.reply,p_secret},fetcher);
+  const done=await scheduledRpc(reply.orderDraft?'market_ai_due_complete_order':'market_ai_due_complete',{p_thread:claim.thread_id,p_message:claim.message_id,p_reply:reply.reply,p_secret,...(reply.orderDraft?{p_items:reply.orderDraft}:{})},fetcher);
   return {saved:!!done?.saved};
  }catch{ return {saved:false}; }
 }

@@ -1,7 +1,7 @@
 import {couponAdminView as marketCouponView,handleCouponClick as handleMarketCouponClick,handleCouponSubmit as handleMarketCouponSubmit} from './market-control/modules/coupons.js';
 import {analyticsView as marketAnalyticsView,handleAnalyticsClick as handleMarketAnalyticsClick,resetAnalytics} from './market-control/modules/analytics.js';
 import {BrainAgent} from "./brain-agent.js?v=brain2";
-import {MarketProducts} from "./market-products.js?v=phase2-preview1";
+import {MarketProducts} from "./market-products.js?v=chat-order-preview1";
 import {chatView,activateChat,stopChat,handleChatClick,handleChatInput,handleChatSubmit} from "./market-control/modules/chat.js";
 import {state as MarketState} from "./market-control/modules/state.js";
 import {registerRenderer as registerMarketRenderer} from "./market-control/modules/ui.js";
