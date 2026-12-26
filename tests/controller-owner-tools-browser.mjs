@@ -149,10 +149,10 @@ const order=id=>snapshot().then(s=>s.orders.find(o=>o.id===id));
 try{
  const s=await makeContext();await mainLogin(s,owner);await click(s,'[data-market-open]');
  await s.locator('[data-form=market-connect]').waitFor();await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button:not(.password-eye)');
- await click(s,'[data-page=home]');assert.equal(await s.locator('.management-card').count(),3);
+ await click(s,'[data-page=home]');assert.equal(await s.locator('.management-card').count(),2);assert(await s.locator('.home-sales-chart').isVisible());assert.equal(await s.locator('[data-sales-sku]').count(),0);
  for(const width of [320,390,1280]){await s.setViewportSize({width,height:844});assert(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const banner=await s.locator('.workspace-banner').boundingBox(),actions=await s.locator('.top-actions').boundingBox(),profile=await s.locator('.banner-profile').boundingBox();assert(actions.y<profile.y&&actions.y>=banner.y);}
- assert.equal(await s.locator('.market-open').count(),0);assert.equal(await s.locator('[data-go=ai-instructions]').count(),0);
- await click(s,'[data-go=websites]');const site=s.locator('[data-form=site-settings]');await site.waitFor();
+ assert.equal(await s.locator('.market-open').count(),0);assert.equal(await s.locator('[data-go=ai-instructions]').count(),0);assert.equal(await s.locator('[data-go=websites]').count(),0);
+ await click(s,'[data-page=settings]');await click(s,'[data-go=websites]');const site=s.locator('[data-form=site-settings]');await site.waitFor();
  assert.equal(await s.locator('[data-codes]').count(),0);
  await site.locator('[name=hero_title]').fill('Synthetic banner only');
  await site.locator('[name=hero_subtitle]').fill('Synthetic subtitle only');
@@ -163,7 +163,7 @@ try{
  await site.locator('[name=maintenance]').uncheck();await click(s,'[data-form=site-settings] button');
  assert.equal((await snapshot()).settings.maintenance,false);
  assert(await s.getByText('Recent audit',{exact:true}).isVisible());
- await click(s,'[data-page=settings]');assert.equal(await s.locator('.management-card,.store-preferences,[data-form=ai-instructions]').count(),0);assert.equal(await s.locator('[data-go=ai-instructions]').count(),1);
+ await click(s,'[data-page=settings]');assert.equal(await s.locator('.management-card,.store-preferences,[data-form=ai-instructions]').count(),0);assert.equal(await s.locator('[data-go=ai-instructions]').count(),1);assert.equal(await s.locator('[data-go=websites]').count(),1);
  await click(s,'[data-page=agent]');assert(!(await s.locator('.brain-panel').innerText()).includes('Owner কথোপকথন'));assert(!(await s.locator('.brain-panel').innerText()).includes('তোমার মেসেজ'));
  async function ask(name,args,question='নমুনা পরিবর্তনের প্রস্তাব দাও'){
   nextTool={name,args};
@@ -206,6 +206,12 @@ try{
  await click(s,'[data-order-tab=pending]');assert.equal(await s.locator('[data-order="'+o+'"]').count(),0);
  await click(s,'[data-page=agent]');
  await ask('propose_market_order',{order_id:o,operation:'pay'});await approve();assert.equal((await order(o)).paid,true);
+ await click(s,'[data-page=home]');await s.locator('[data-sales-sku="1"]').waitFor();
+ assert.equal(await s.locator('[data-sales-sku="1"]').count(),1);
+ await click(s,'[data-home-sales-days="7"]');assert.equal(await s.locator('[data-home-sales-days="7"]').getAttribute('aria-pressed'),'true');
+ for(const width of [320,390,1280]){await s.setViewportSize({width,height:844});assert(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+ await click(s,'[data-page=agent]');
+
  await action('request_return',{order_id:o},marketBuyer);
  const stockPre=(await snapshot()).products[0].stock;
  await ask('propose_market_order',{order_id:o,operation:'receive_return',restock:false});await approve();assert.equal((await order(o)).fulfillment_status,'returned');assert.equal((await order(o)).refund_status,'pending_preview');assert.equal((await snapshot()).products[0].stock,stockPre);

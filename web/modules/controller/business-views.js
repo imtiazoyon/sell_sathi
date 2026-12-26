@@ -1,5 +1,6 @@
 // Connected Market dashboard, finance, stock, order and Settings view composition.
 import { esc, nf, money } from './ui.js';
+import { homeSalesChart } from './home-sales-chart.js';
 import { channels } from './inbox-views.js';
 import { controllerState } from './state.js';
 import { aiUsageView } from '../../ai-usage.js';
@@ -22,14 +23,13 @@ import { ORDER_TABS, partitionOrders, setOrderScope, activeOrderTab } from './or
 function homeManagement() {
   if (controllerState.dash.role !== 'owner') return '';
   return '<section class="panel home-management"><h2>ব্যবসা পরিচালনা</h2><div class="home-management-grid">' +
-    '<article class="management-card"><h3>Website connections</h3><button data-go="websites">ওয়েবসাইট সংযোগ</button></article>' +
     '<article class="management-card"><h3>পণ্য ও Market পরিচালনা</h3><button data-go="products">Market পণ্য ও স্টক</button><button data-go="coupons">Coupon management</button></article>' +
     '<article class="management-card"><h3>Business Management</h3><button data-go="finance">লাভ-ক্ষতি ও খরচ</button><button data-go="restock">Stock ও Restock বিশ্লেষণ</button><button data-go="bulk-catalog">Bulk edit / Excel</button></article></div></section>';
 }
 
 export function websites() {
   return controllerState.dash.role === 'owner'
-    ? '<div class="stack"><button data-go="home">← Home</button>' + storeSettingsView(MarketProducts.connected()) + (MarketProducts.connected() ? maintenanceView({embedded:true}) : '') + '</div>'
+    ? '<div class="stack"><button data-go="settings">← সেটিংস</button>' + storeSettingsView(MarketProducts.connected()) + (MarketProducts.connected() ? maintenanceView({embedded:true}) : '') + '</div>'
     : '<section class="panel">Website সংযোগ শুধু মালিকের জন্য।</section>';
 }
 export function aiInstructions() {
@@ -71,7 +71,7 @@ export function home() {
           '</p></div>'
       )
       .join('') +
-    '</div><section class="panel"><button class="primary" data-go="analytics">বিস্তারিত বিক্রির রিপোর্ট</button></section>' + homeManagement()
+    '</div>' + homeSalesChart(MarketState.data) + '<section class="panel"><button class="primary" data-go="analytics">বিস্তারিত বিক্রির রিপোর্ট</button></section>' + homeManagement()
   );
 }
 
@@ -152,6 +152,7 @@ export function settings() {
     ' · ' +
     (controllerState.dash.role === 'owner' ? 'মালিক' : 'কর্মী') +
     '</p></section>' +
+    (controllerState.dash.role === 'owner' ? '<section class="panel"><h2>Website Connections</h2><button data-go="websites">ওয়েবসাইট সংযোগ</button></section>' : '') +
     '<section class="panel"><details class="channel-details"><summary>পুরোনো নিজস্ব দোকানের ডেটা</summary><p class="muted">Market থেকে আলাদা। কোনো ডেটা মোছা হয়নি।</p><div class="actions"><button data-go="local-products">নিজস্ব পণ্য</button><button data-go="local-orders">নিজস্ব অর্ডার</button></div></details></section>' +
     (controllerState.dash.role === 'owner'
       ? activeStore().id === 'market'

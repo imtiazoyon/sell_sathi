@@ -741,3 +741,23 @@ small,
 .order-status-header button[aria-pressed=true] { background: #14634c; color: white; }
 .order-status-header button span { display: block; font-size: .85rem; }
 @media(max-width:360px){.order-status-header button{font-size:.78rem}}
+
+/* Compact responsive paired horizontal bars; same unit scale in both groups. */
+.home-sales-chart{display:grid;gap:.75rem;min-width:0}
+.sales-chart-head{display:flex;flex-wrap:wrap;gap:.7rem;justify-content:space-between;align-items:center}
+.sales-chart-periods{display:flex;gap:.3rem;flex-wrap:wrap}
+.sales-chart-periods button{min-height:44px;padding:.45rem .7rem}
+.sales-chart-periods button[aria-pressed=true]{background:#14634c;color:white}
+.sales-chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:.75rem}
+.sales-chart-group{display:grid;gap:.7rem;border:1px solid var(--line);padding:.8rem;border-radius:12px;min-width:0}
+.sales-chart-group h3{font-size:1rem}
+.sales-chart-bars{display:grid;gap:.65rem}
+.sales-chart-label{display:flex;justify-content:space-between;gap:.6rem;align-items:baseline;font-size:.86rem}
+.sales-chart-label span{min-width:0;overflow-wrap:anywhere}
+.sales-chart-label b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.sales-chart-track{height:12px;margin-top:.3rem;background:#edf2ef;border-radius:999px;overflow:hidden}
+.sales-chart-track span{display:block;height:100%;border-radius:999px;background:#25825f}
+.sales-chart-low .sales-chart-track span{background:#a86a2e}
+.sales-chart-empty{background:#f1f7f3;border:1px dashed #b6cabb;border-radius:12px;padding:1rem}
+.sales-chart-note{padding:.55rem;background:#f5f8f6;border-radius:8px;color:var(--muted);font-size:.84rem}
+@media(max-width:520px){.sales-chart-grid{grid-template-columns:minmax(0,1fr)}}

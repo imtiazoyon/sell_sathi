@@ -35,9 +35,10 @@ export function buildAnalytics(snapshot={},days=30,now=new Date()){
    row.units+=safe(i.quantity);row.gross+=safe(i.price)*safe(i.quantity);bySku.set(id,row);
   }
  }
- const top=[...bySku.values()].sort((a,b)=>b.units-a.units||b.gross-a.gross||a.id-b.id).slice(0,8);
+ const soldSkus=[...bySku.values()].sort((a,b)=>b.units-a.units||b.gross-a.gross||a.id-b.id);
+ const top=soldSkus.slice(0,8);
  const low=(Array.isArray(snapshot.products)?snapshot.products:[]).filter(p=>p.active===true&&safe(p.stock)<=5).map(p=>({id:p.id,title:String(p.title??'Product'),stock:safe(p.stock),sold:bySku.get(Number(p.id))?.units||0})).sort((a,b)=>a.stock-b.stock||b.sold-a.sold||Number(a.id)-Number(b.id)).slice(0,12);
- return {days,from:keys[0],to:keys.at(-1),series:[...series.values()],orderCount,cancelled,returned,delivered,pending,datedPaid,undatedPaid,undatedNet,gross,discounts,net,delivery,collected,refunds,refundPending,avg:datedPaid?Math.round(net/datedPaid):0,top,low};
+ return {days,from:keys[0],to:keys.at(-1),series:[...series.values()],orderCount,cancelled,returned,delivered,pending,datedPaid,undatedPaid,undatedNet,gross,discounts,net,delivery,collected,refunds,refundPending,avg:datedPaid?Math.round(net/datedPaid):0,top,low,soldSkus};
 }
 let selectedDays=30;
 export function analyticsView(snapshot,days=selectedDays){

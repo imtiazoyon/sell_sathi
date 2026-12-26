@@ -8,6 +8,7 @@ import { run, loadShops, refresh, render } from './dashboard.js';
 import { navigate } from './router.js';
 import { logout } from './auth-ui.js';
 import { controllerState } from './state.js';
+import { setHomeSalesDays } from './home-sales-chart.js';
 import { selectOrderTab, focusOrder, setOrderScope } from './order-tabs.js';
 import { resetAiUsage, aiUsageClick } from '../../ai-usage.js';
 import {
@@ -210,6 +211,7 @@ export function bindActions() {
       handleRestockClick(d, render)
     )
       return;
+    if(controllerState.page==='home' && MarketProducts.connected() && d.homeSalesDays){if(setHomeSalesDays(d.homeSalesDays))render();return;}
     if (d.go) {
       run(() => navigate(d.go));
       return;
