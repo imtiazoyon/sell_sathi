@@ -65,3 +65,5 @@
 .order{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:.85rem 0;border-bottom:1px solid #dce7df;overflow-wrap:anywhere}.order>div:first-child{min-width:0;flex:1 1 210px}.order-delivery{margin-top:.5rem}.order:last-child{border:0}
 
 .chat-product-link{display:inline-block;color:#175b9e;text-decoration:underline;font-weight:700;overflow-wrap:anywhere}
+
+.brain-chat .bubble{white-space:pre-wrap;line-height:1.45}
