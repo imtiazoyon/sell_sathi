@@ -1,4 +1,4 @@
-# SalesSathi private Gemini Live pilot
+# SalesSathi verified-account Gemini Live pilot
 
 This is a five-minute, audio-only test of Gemini Live 1 (`gemini-live-1`).
 It is **disabled by default**. It is not a public customer call, telephone
@@ -15,14 +15,12 @@ Google, and no tools are supplied to the model.
    Confirm the active project quota; do not upgrade or attach billing. The
    published Free Tier allowance may differ from the project's actual limits.
 2. In the Cloudflare **sell-sathi** Worker, Settings → Variables and Secrets,
-   configure three **Secret** values, not preview bindings:
+   configure these two **Secret** values, not preview bindings:
    - `GEMINI_API_KEY` — the new restricted Gemini key.
-   - `VOICE_DEMO_TEST_EMAIL` — the precise verified E-commerce test
-     administrator's email.
-   - `VOICE_DEMO_ENABLED` — `true`.
+   - `VOICE_DEMO_ENABLED` — `verified` to permit verified buyer and administrator accounts. The older private mode uses `true` plus `VOICE_DEMO_TEST_EMAIL`.
    Save/deploy. Never enter a long-lived Google API key in chat, repository,
    browser storage or a screenshot. Do not remove other existing secrets.
-3. Sign in to the E-commerce Seller Center with that verified account. Go to
+3. Sign in to E-commerce with a verified buyer or administrator account. Go to
    Inbox → AI Call Demo. Read the consent notice; only start with fictional test
    speech. Ask for the notebook price or pen stock in Bangla. Try mute/unmute and
    End call. Re-test on the actual Android phone and desktop.
@@ -32,10 +30,10 @@ Google, and no tools are supplied to the model.
 ## Backend boundary
 
 `POST /api/agent/voice-demo` only accepts the exact Market origin and an
-authenticated Market bearer from the verified allowlisted account. The Worker
+authenticated Market bearer from a verified email account in verified mode; private mode still requires the email allowlist. The Worker
 checks identity via the existing Supabase Auth user endpoint, not a shop or
 order snapshot. The consent version is the only accepted JSON field.
-The existing Worker limiter and Gemini Free-project quota bound request
+The existing Worker limiter uses linked per-account weighted admissions (one nominal admission per minute in verified mode), and Gemini Free-project quota bounds request
 admission; the Worker limiter is best effort, not a global daily counter.
 
 The Worker requests one scoped ephemeral token from Google's

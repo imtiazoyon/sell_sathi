@@ -1,4 +1,4 @@
-// Isolated, opt-in voice pilot. Never loads a customer, order, or chat snapshot.
+// Consent-based, sample-only voice pilot. Never loads a customer, order, or chat snapshot.
 export const VOICE_MODEL='models/gemini-live-1';
 export const VOICE_MS=5*60*1000;
 const TOKEN_URL='https://generativelanguage.googleapis.com/v1beta/auth_tokens';
@@ -8,13 +8,15 @@ export function voiceSetup(){
 }
 const denied=(status,error)=>({status,body:{error}});
 export async function mintVoiceDemo({env,authorization,body,verifyUser,fetcher=fetch,now=Date.now()}){
- if(env.VOICE_DEMO_ENABLED!=='true'||typeof env.GEMINI_API_KEY!=='string'||!env.GEMINI_API_KEY.trim()||typeof env.VOICE_DEMO_TEST_EMAIL!=='string'||!env.VOICE_DEMO_TEST_EMAIL.trim()||!env.AGENT_LIMITER)return denied(503,'Voice demo is not configured.');
+ const verifiedMode=env.VOICE_DEMO_ENABLED==='verified';
+ const privateMode=env.VOICE_DEMO_ENABLED==='true'&&typeof env.VOICE_DEMO_TEST_EMAIL==='string'&&!!env.VOICE_DEMO_TEST_EMAIL.trim();
+ if((!verifiedMode&&!privateMode)||typeof env.GEMINI_API_KEY!=='string'||!env.GEMINI_API_KEY.trim()||!env.AGENT_LIMITER)return denied(503,'Voice demo is not configured.');
  if(!body||body.consent!=='sample-audio-google-v1'||Object.keys(body).length!==1)return denied(400,'Consent is required.');
  if(typeof authorization!=='string'||!/^Bearer [A-Za-z0-9._-]{10,8192}$/.test(authorization))return denied(401,'Sign in with the verified demo account.');
  let user;try{user=await verifyUser(authorization);}catch{return denied(403,'Verified demo account required.');}
- if(!user?.id||!user.email_confirmed_at||typeof user.email!=='string'||user.email.toLowerCase()!==env.VOICE_DEMO_TEST_EMAIL.trim().toLowerCase())return denied(403,'This private demo is not enabled for your account.');
+ if(!user?.id||!user.email_confirmed_at||typeof user.email!=='string'||!user.email.includes('@')||(!verifiedMode&&user.email.toLowerCase()!==env.VOICE_DEMO_TEST_EMAIL.trim().toLowerCase()))return denied(403,'Verified demo account required.');
  try{
-  if(!(await env.AGENT_LIMITER.limit({key:'voice-demo:'+user.id})).success)return denied(429,'Demo rate limit reached. Try again later.');
+  if(!(await env.AGENT_LIMITER.limit({key:'voice-demo:'+user.id,...(verifiedMode?{delta:4}:{})})).success)return denied(429,'Demo rate limit reached. Try again later.');
   const expiresAt=now+VOICE_MS,newSessionExpiresAt=now+30_000,setup=voiceSetup();
   // With setup present and no fieldMask, Gemini binds the entire session setup;
   // short-lived token expires at the requested time, one new session, no tools.

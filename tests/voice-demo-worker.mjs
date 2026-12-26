@@ -3,8 +3,8 @@ import {createWorker} from '../worker/index.mjs';
 import {VOICE_MODEL,VOICE_MS} from '../worker/voice-demo.mjs';
 const origin='https://salessathi-commerce-lab.imtiazahmedoyon.workers.dev', url='https://sell-sathi.imtiazahmedoyon.workers.dev/api/agent/voice-demo';
 const token='Bearer synthetic.market.fixture.token', key='private-fixture-only', email='demo@example.invalid';
-let confirmed=true,who=email,allow=true,providerStatus=200,fetches=[];
-const env={VOICE_DEMO_ENABLED:'true',GEMINI_API_KEY:key,VOICE_DEMO_TEST_EMAIL:email,AGENT_LIMITER:{limit:async({key})=>{assert.equal(key,'voice-demo:fixture-id');return {success:allow};}}};
+let confirmed=true,who=email,allow=true,providerStatus=200,fetches=[],weight=[];
+const env={VOICE_DEMO_ENABLED:'true',GEMINI_API_KEY:key,VOICE_DEMO_TEST_EMAIL:email,AGENT_LIMITER:{limit:async({key,delta})=>{assert.equal(key,'voice-demo:fixture-id');weight.push(delta??1);return {success:allow};}}};
 const worker=createWorker(async(url,opts)=>{
  fetches.push(url);
  if(url.endsWith('/auth/v1/user')){assert(url.includes('frbikbjrecggtztnohrg'));assert.equal(opts.headers.Authorization,token);return Response.json({id:'fixture-id',email:who,email_confirmed_at:confirmed?'yes':null});}
@@ -30,6 +30,11 @@ allow=false;assert.equal((await req()).status,429);allow=true;
 assert.equal(fetches.filter(x=>x.includes('googleapis')).length,0);
 const ok=await req();assert.equal(ok.status,200);assert.equal(ok.headers.get('cache-control'),'no-store');assert.equal(ok.headers.get('access-control-allow-origin'),origin);const result=await ok.json();
 assert.equal(result.token,'auth_tokens/synthetic-token-12345678');assert(!JSON.stringify(result).includes(key));assert(!JSON.stringify(result).includes(email));
+const publicEnv={...env,VOICE_DEMO_ENABLED:'verified',VOICE_DEMO_TEST_EMAIL:undefined};
+who='another-verified@example.invalid';confirmed=false;assert.equal((await req({env:publicEnv})).status,403);
+confirmed=true;assert.equal((await req({env:publicEnv})).status,200);assert.equal(weight.at(-1),4);
+allow=false;assert.equal((await req({env:publicEnv})).status,429);allow=true;
+who=email;
 providerStatus=429;assert.equal((await req()).status,429);
 providerStatus=500;const failure=await req();assert.equal(failure.status,503);assert(!JSON.stringify(await failure.json()).includes('do-not-leak'));
 assert(fetches.every(x=>x.endsWith('/auth/v1/user')||x.endsWith('/auth_tokens')));
