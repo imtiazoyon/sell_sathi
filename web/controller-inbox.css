@@ -63,3 +63,5 @@
 .inbox-tabs{display:flex;gap:.4rem;overflow-x:auto;margin-bottom:.85rem;padding:.2rem 0;white-space:nowrap}.inbox-tabs button{flex:0 0 auto;font-size:.86rem}.channel-details{border-top:1px solid #dce7df;padding:.7rem 0}.channel-details summary{cursor:pointer;font-weight:700}.channel-details p{margin-top:.45rem}#toast{position:fixed;z-index:30;bottom:85px;left:1rem;right:1rem;background:#fff;box-shadow:0 4px 20px #123a3120;border:1px solid #c6dbce;border-radius:12px;padding:.65rem;max-width:560px;margin:auto}
 
 .order{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:.85rem 0;border-bottom:1px solid #dce7df;overflow-wrap:anywhere}.order>div:first-child{min-width:0;flex:1 1 210px}.order-delivery{margin-top:.5rem}.order:last-child{border:0}
+
+.chat-product-link{display:inline-block;color:#175b9e;text-decoration:underline;font-weight:700;overflow-wrap:anywhere}

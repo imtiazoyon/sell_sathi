@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {converse} from '../worker/brain.mjs';
+import {createWorker,processDue} from '../worker/index.mjs';
+const base='https://salessathi-commerce-lab.imtiazahmedoyon.workers.dev';
+const url=id=>base+'/?product='+id;
+const products=[{id:42,title:'Red phone',category:'phones',active:true,price:400,stock:2},{id:142,title:'Blue phone',category:'phones',active:true,price:500,stock:3},{id:99,title:'Hidden phone',category:'phones',active:false,price:300,stock:8}];
+const tool=(query)=>({choices:[{message:{tool_calls:[{id:'call-one',function:{name:'search_products',arguments:JSON.stringify({query})}}]}}]});
+const final=text=>({choices:[{message:{content:text}}]});
+function provider(query,reply){let n=0;return async()=>n++===0?tool(query):final(reply)}
+const invoke=(message,query,reply,history=[])=>converse({provider:provider(query,reply),mode:'customer',message,history,market:{products},main:{products:[]}});
+let r=await invoke('Red phone order confirm করো','42','[product:42] order confirmed! https://evil.invalid/');assert(r.reply.includes(url(42)));assert(!r.reply.includes('evil.invalid'));assert(!r.reply.includes('order confirmed!'));assert(r.reply.includes('আমি সরাসরি অর্ডার নিশ্চিত করতে পারি না'));assert.equal(r.proposal,null);
+r=await invoke('order confirm করো','42','হ্যাঁ',[{role:'user',text:'Red phone'}]);assert(r.reply.includes(url(42)));
+r=await invoke('phone link','phone','[product:42] [product:142]');assert(!r.reply.includes('?product='),'ambiguous product must be clarified');
+r=await invoke('Hidden phone link','99','[product:99]');assert(!r.reply.includes('?product='));
+r=await invoke('Red phone link','42','[product:142] [product:999]');assert(r.reply.includes(url(42)));assert(!r.reply.includes(url(142)));assert(!r.reply.includes(url(999)));
+r=await invoke('confirm order #42','42','[product:42]');assert(!r.reply.includes('?product='));assert(r.reply.includes('My orders'));
+r=await converse({provider:async()=>final('Hello http://evil.invalid [product:42]'),mode:'customer',message:'Hello',market:{products},main:{products:[]}});assert(!r.reply.includes('evil.invalid'));assert(!r.reply.includes('?product='));
+r=await converse({provider:async()=>final('owner unchanged [product:42]'),mode:'owner',message:'Hello',market:{products},main:{products:[]}});assert(r.reply.includes('owner unchanged'));
+const env={AI_DEMO_ENABLED:'true',CUSTOMER_AI_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:'a'.repeat(64),AGENT_LIMITER:{limit:async()=>({success:true})},AI:{run:provider('42','[product:42]')}};
+const thread='00000000-0000-0000-0000-000000000042';let saved=[];
+const fetcher=async(path,opts)=>{const name=path.split('/').at(-1);const body=JSON.parse(opts.body);if(name==='market_ai_claim'||name==='market_ai_due_claim')return Response.json({claimed:true,message:'Red phone order confirm করো',history:[],thread_id:thread,message_id:1});if(name==='lab_public_catalog')return Response.json(products);if(name==='market_ai_complete'||name==='market_ai_due_complete'){saved.push({name,body});return Response.json({saved:true,id:2})}throw Error('unexpected RPC '+name)};
+let req=new Request('https://sell-sathi.imtiazahmedoyon.workers.dev/api/agent/customer',{method:'POST',headers:{Origin:base,Authorization:'Bearer synthetic-token-123','Content-Type':'application/json'},body:JSON.stringify({threadId:thread,messageId:1})});
+let res=await createWorker(fetcher).fetch(req,env);assert.equal(res.status,200);assert((await res.json()).saved);assert(saved[0].body.p_reply.includes(url(42)));assert.equal(saved[0].name,'market_ai_complete');
+env.AI.run=provider('42','[product:42]');assert((await processDue(env,fetcher)).saved);assert.equal(saved[1].name,'market_ai_due_complete');assert(saved[1].body.p_reply.includes(url(42)));
+assert.equal(saved.length,2);console.log('PASS buyer link exact, Bangla, prior context, ambiguous/hidden/invalid ID, forged URL, existing order, owner unchanged, immediate and scheduled store.');
