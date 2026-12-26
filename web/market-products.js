@@ -101,7 +101,7 @@ async function submit(f,d){
 // Only poll while a connected Market view is in the foreground, never while
 // an edit is open. Product revisions also change on stock/order mutations.
 function canPoll(){return connected()&&!draft}
-function snapshotFingerprint(){return connected()?JSON.stringify([state.data.products.map(p=>[p.id,p.revision,p.active,p.stock,p.price]),state.data.orders.map(o=>[o.id,o.status,o.paid,o.total])]):''}
+function snapshotFingerprint(){return connected()?JSON.stringify([state.data.products.map(p=>[p.id,p.revision,p.active,p.stock,p.price]),state.data.orders.map(o=>[o.id,o.status,o.paid,o.total,o.fulfillment_status,o.delivery_fee,o.refund_status,o.tracking_number,o.fulfillment_events])]):''}
 async function poll(){
  if(!canPoll())return false;
  const before=snapshotFingerprint();
@@ -123,7 +123,7 @@ async function approveAgent(proposal){
  await refresh();
  if(['confirm','cancel','pay'].includes(proposal.action)){
   const o=state.data.orders.find(o=>o.id===proposal.data.order_id);
-  if(!o||o.status!==proposal.old?.status||o.paid!==proposal.old?.paid)throw Error('Market অর্ডার বদলে গেছে। নতুন প্রস্তাব নিন।');
+  if(!o||o.status!==proposal.old?.status||o.paid!==proposal.old?.paid||(o.fulfillment_version===1&&o.fulfillment_status!==proposal.old?.fulfillment_status))throw Error('Market অর্ডার বদলে গেছে। নতুন প্রস্তাব নিন।');
  }
  try{await mutate(proposal.action,proposal.data,proposal.key)}catch(e){if(/Product changed|Product not found/.test(String(e.message)))throw Error('Market পণ্য বদলে গেছে। Agent-কে আবার প্রস্তাব তৈরি করতে বলুন।');throw e}
  await afterMutation();

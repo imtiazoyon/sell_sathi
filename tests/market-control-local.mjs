@@ -22,7 +22,7 @@ for(const f of ['001_initial.sql','001b_private_schema.sql','002_authenticated_p
 }
 await marketDb.exec(readMarket('backend/schema.sql'));await marketDb.exec(readMarket('backend/public_catalog.sql'));
 await marketDb.exec("insert into commerce_lab.templates select n,'Synthetic product '||n,'lab',500+n,10,0,0,'','test',n,1 from generate_series(1,500)n");
-await marketDb.exec(readMarket('backend/account_auth.sql'));await marketDb.exec(readMarket('backend/account_checkout.sql'));await marketDb.exec(readMarket('backend/account_chat.sql'));await marketDb.exec(readMarket('backend/customer_ai_chat.sql'));await marketDb.exec(readMarket('backend/customer_ai_timer.sql'));
+await marketDb.exec(readMarket('backend/account_auth.sql'));await marketDb.exec(readMarket('backend/account_checkout.sql'));await marketDb.exec(readMarket('backend/phase1_fulfillment.sql'));await marketDb.exec(readMarket('backend/account_chat.sql'));await marketDb.exec(readMarket('backend/customer_ai_chat.sql'));await marketDb.exec(readMarket('backend/customer_ai_timer.sql'));
 await marketDb.exec('update commerce_lab.customer_ai_config set enabled=true');
 const aiSecret=(await marketDb.query('select writer_secret from commerce_lab.customer_ai_config')).rows[0].writer_secret;
 const owner='owner@example.invalid',staff='staff@example.invalid',buyer='buyer@example.invalid',other='other@example.invalid',pass='synthetic-password';
@@ -37,7 +37,7 @@ const marketOwner=await user('market',owner,'Market admin',true),marketBuyer=awa
 await mainDb.exec('set role authenticated');await mainDb.query("select set_config('request.jwt.claim.sub',$1,false)",[mainOwner]);
 const shop=(await mainDb.query("select public.ss_create_shop('Main shop') as v")).rows[0].v;
 await mainDb.exec('reset role');await mainDb.query("insert into salessathi.shop_members(shop_id,user_id,role) values($1,$2,'staff')",[shop,mainStaff]);
-const names={main:{ss_shops:[],ss_dashboard:['p_shop'],ss_agent_snapshot:['p_shop']},market:{account_snapshot:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_history:['p_thread','p_before'],market_chat_send:['p_thread','p_text','p_key'],lab_public_catalog:[],market_ai_claim:['p_thread','p_message','p_secret'],market_ai_complete:['p_thread','p_message','p_reply','p_secret']}};
+const names={main:{ss_shops:[],ss_dashboard:['p_shop'],ss_agent_snapshot:['p_shop']},market:{account_snapshot:[],account_orders:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_history:['p_thread','p_before'],market_chat_send:['p_thread','p_text','p_key'],lab_public_catalog:[],market_ai_claim:['p_thread','p_message','p_secret'],market_ai_complete:['p_thread','p_message','p_reply','p_secret']}};
 const queue={main:Promise.resolve(),market:Promise.resolve()};let issuedCross=0,mainWrites=0,errors=[],mainTransientFailure=false,transientRefreshFailure=false;
 async function dbRpc(which,n,p,id){
  if(!Object.hasOwn(names[which],n)){if(which==='main')mainWrites++;throw Error('Unexpected RPC '+n);}
@@ -125,8 +125,8 @@ async function makeContext(){
  });
  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());return p;
 }
-const idle=p=>p.waitForFunction(()=>!document.body.hasAttribute('aria-busy'));
-async function click(p,s){await p.locator(s).filter({visible:true}).first().click();await idle(p)}
+const idle=p=>p.locator('body[aria-busy=true]').waitFor({state:'hidden'});
+async function click(p,s){await p.locator(s+':visible').first().click();await idle(p)}
 async function productPage(p){await click(p,'[data-page=settings]');await click(p,'[data-go=products]')}
 async function mainLogin(p,email){
  await p.goto(root+'/');await p.locator('#auth-form [name=email]').fill(email);await p.locator('#auth-form [name=password]').fill(pass);await click(p,'#auth-submit');
@@ -232,11 +232,27 @@ try{
  const h=await makeContext();await mainLogin(h,owner);await click(h,'[data-market-open]');await h.locator('[data-form=market-connect] [name=password]').fill(pass);await click(h,'[data-form=market-connect] button');await click(h,'[data-page=home]');
  assert.equal(await h.locator('[data-market-home=products]').innerText(),'৫০০');assert.equal(await h.locator('[data-market-home=pending]').innerText(),'১');assert.equal(await h.locator('[data-market-home=orders]').innerText(),'১');await h.close();
  const oid=snapshot.orders[0].id;await s.goto(root+'/');await idle(s);await click(s,'[data-page=orders]');
- await s.locator('.order-delivery summary').click();
+ await s.locator('.order-delivery summary').first().click();
  assert(await s.getByText('Synthetic street 1, Sample area, Dhaka').isVisible());
  assert.equal(snapshot.orders[0].payment_method,'cod_preview');
  assert.equal(snapshot.orders[0].paid,false);
  await click(s,'[data-order="'+oid+'"][data-action="confirm"]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].status,'confirmed');await click(s,'[data-page=home]');assert.equal(await s.locator('[data-market-home=pending]').innerText(),'০');
+ await click(s,'[data-page=orders]');
+ assert.equal(snapshot.orders[0].fulfillment_version,1);assert.equal(snapshot.orders[0].delivery_fee,60);
+ for(const [action,status] of [['pack','packed'],['ship','shipped'],['deliver','delivered']]){
+  await click(s,'[data-order="'+oid+'"][data-action="'+action+'"]');
+  assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].fulfillment_status,status);
+ }
+ await click(s,'[data-order="'+oid+'"][data-action="pay"]');
+ assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].paid,true);
+ await click(b,'[data-nav=account]');await click(b,'[data-refresh]');
+ assert(await b.getByText('DEMO-'+oid+' · SalesSathi demo courier',{exact:false}).isVisible());
+ assert(await b.getByText('Delivered',{exact:true}).first().isVisible());
+ await click(b,'[data-order="'+oid+'"][data-action="request_return"]');
+ await click(s,'[data-page=home]');await click(s,'[data-page=orders]');
+ await click(s,'[data-order="'+oid+'"][data-action="receive_return"]');await click(s,'[data-order="'+oid+'"][data-action="refund_preview"]');
+ assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].refund_status,'refunded_preview');
+
  // Actual chat from the synthetic buyer. The control center replies via shared Inbox.
  await click(b,'.inbox-head');
  assert.equal(await b.locator('[data-form=market-chat] button[type=submit]').count(),1);

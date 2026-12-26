@@ -90,7 +90,8 @@ function proposalFor(name,a,market){
   if(!num(a.order_id,1,Number.MAX_SAFE_INTEGER)||!['confirm','cancel','pay'].includes(a.operation))throw Error('Invalid order action');
   const o=market.orders.find(x=>Number(x.id)===a.order_id);
   if(!o||o.status==='cancelled'||a.operation==='confirm'&&o.status!=='pending'||a.operation==='pay'&&(o.status!=='confirmed'||o.paid))throw Error('Order state does not allow this action');
-  return {action:a.operation,data:{order_id:o.id},old:{status:o.status,paid:o.paid},description:`Preview order #${o.id}: ${a.operation} · বর্তমান অবস্থা ${o.status} · কোনো আসল পেমেন্ট নয়`};
+  if(o.fulfillment_version===1&&((a.operation==='confirm'&&o.fulfillment_status!=='pending')||(a.operation==='cancel'&&!['pending','confirmed','packed'].includes(o.fulfillment_status))||(a.operation==='pay'&&(o.fulfillment_status!=='delivered'||o.paid))))throw Error('Order fulfillment state does not allow this action');
+  return {action:a.operation,data:{order_id:o.id},old:{status:o.status,paid:o.paid,...(o.fulfillment_version===1?{fulfillment_status:o.fulfillment_status}:{})},description:`Preview order #${o.id}: ${a.operation} · বর্তমান অবস্থা ${o.fulfillment_status||o.status} · কোনো আসল পেমেন্ট নয়`};
  }
  throw Error('Tool not allowed');
 }
@@ -115,7 +116,7 @@ function toolResult(name,args,{mode,market,main,proposal}){
  if(name==='list_orders'&&!buyer){
   if(!['all','pending','confirmed','cancelled'].includes(args.status))throw Error('Invalid status');
   let rows=(snap.orders||[]).filter(o=>args.status==='all'||o.status===args.status);
-  return {count:rows.length,orders:rows.slice(0,12).map(o=>({id:o.id,status:o.status,paid:!!o.paid,total_bdt:args.source==='market'?o.total:(o.items||[]).reduce((n,i)=>n+Number(i.qty)*Number(i.unit_price_paisa),0)/100}))};
+  return {count:rows.length,orders:rows.slice(0,12).map(o=>({id:o.id,status:o.status,fulfillment_status:o.fulfillment_status||null,delivery_fee_bdt:args.source==='market'?Number(o.delivery_fee||0):0,refund_status:o.refund_status||null,paid:!!o.paid,total_bdt:args.source==='market'?o.total:(o.items||[]).reduce((n,i)=>n+Number(i.qty)*Number(i.unit_price_paisa),0)/100}))};
  }
  throw Error('Tool not allowed');
 }
