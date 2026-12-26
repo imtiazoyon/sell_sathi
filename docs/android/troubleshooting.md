@@ -1,3 +1,5 @@
+> Historical pilot documentation. For the active Native v1 application, see docs/android/native-v1.md.
+
 # Find and fix issues quickly
 
 | Symptom | Start in | Reproduce safely |

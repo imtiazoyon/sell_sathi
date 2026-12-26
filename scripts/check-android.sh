@@ -32,6 +32,7 @@ jvm() {
   : "${JSON_JAR:?Set JSON_JAR to org.json:json:20240303 jar; see docs/android/development.md}"
   navigation
   bash tests/android/run.sh
+  bash tests/android/native.sh
 }
 
 sdk() {

@@ -1,3 +1,5 @@
+> Historical pilot documentation. For the active Native v1 application, see docs/android/native-v1.md.
+
 # Android architecture and feature map
 
 ## Data and module boundaries

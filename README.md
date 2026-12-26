@@ -1,64 +1,50 @@
-# SalesSathi — Android client
+# SalesSathi Controller — Native Android
 
-**Branch:** `salessathi-android-online`  
-**Production application ID:** `com.salessathi.frontend`  
-**Stack:** Java 8 source, Android XML, SDK Platform 35, Android 8+ (minSdk 26), Gradle wrapper 8.9, AGP 8.7.3.
+Native Android owner application using Java and separate XML screens. The launcher is
+`NativeControllerActivity`. No WebView or HTML runs in this APK. The existing live
+SalesSathi Controller and independent SalesSathi Market backends remain unchanged.
 
-Open this repository root (the folder with `settings.gradle`) in Android Studio.
+## Open in Android Studio
+Open this repository root (contains `settings.gradle`). Use Android SDK 35, JDK 17+
+and the pinned Gradle wrapper. Run `./gradlew assembleDebug` or Run on a connected
+Android 8+ device. Do not commit local.properties, passwords, keystores or APKs.
 
-## Which part should I change?
+## Source map
+- `app/src/main/java/com/salessathi/frontend/nativeapp/ui/`: separate screen controllers.
+- `app/src/main/res/layout/`: separate editable XML screen layouts.
+- `nativeapp/data/ControllerApi.java`: two independently authenticated Supabase
+  projects, role checks, request payloads and approval guard.
+- `nativeapp/data/HttpsTransport.java`: fixed HTTPS endpoints and public keys.
+- `nativeapp/data/SessionVault.java`: Android Keystore encrypted session storage.
+- `nativeapp/media/MarketPhoto.java`: local gallery photo compression.
+- `app/src/legacy/`: historical native pilot, offline demo and WebView launcher
+  source retained, **not registered or compiled** in the new app.
+- `backend/`, `web/`: historical companion snapshots; not deployed from Android.
+- `tests/android/`: native and preserved historical tests.
 
-This branch maintains the Android application. The launcher offers three intentionally separate modes:
+## Current native release scope
+Owner sign-in, verified owner shop selection, separately authenticated Market admin
+with matching verified email, Home metrics, product search/add/edit/visibility/variant
+and gallery photo selection, sample order list and guarded state changes, website
+Inbox/history/Human reply and AI attribution, Owner Agent chat and explicit
+approval, website settings, AI Instructions, finance/usage summaries, notifications,
+coupon list and logout.
 
-| Mode | Source of data & code |
-| --- | --- |
-| **Live Controller (preferred)** | Secure native WebView opens the [current hosted Controller](https://sell-sathi.imtiazahmedoyon.workers.dev/). The Controller connects to the Market via its own verified login. No separate Android catalog or duplicate business data. |
-| Legacy native online | Native Java/XML screens and repositories call the **main** SalesSathi Supabase shop API. They do not represent the connected Market. |
-| Offline demo | Device-local sample data in `DemoStore`. No online access, real order, or payment. |
+The Market database is authoritative. No sample orders, customers, or passwords
+are hardcoded. Payments and delivery remain simulations. Real Meta/Instagram/WhatsApp
+connections are pending. No new schema, worker, secret or billing is required.
 
-The Live Controller is a shared hosted UI, **not** a separate native implementation of every Phase 1–4 feature. To change that UI, use the active [Controller web branch](https://github.com/imtiazoyon/sell_sathi/tree/salessathi-web). To change the storefront or authoritative Market schema, use the separate [E-commerce repository](https://github.com/imtiazoyon/Sell_sathi_E-commerce-/tree/main). Never publish the archived `web/` files from this Android branch as the active Controller.
+## Not full web feature parity
+Advanced bulk spreadsheet import/export, encrypted backup export, cost/expense editing,
+staff administration, second-store onboarding, native invoice export, full customer
+history and channel management are not implemented in this first native release.
+The website remains available independently; the APK is not a web wrapper.
+Password reset opens the existing HTTPS site in the system browser.
 
-## Repository layout
-
-```text
-app/
-  build.gradle
-  src/main/
-    AndroidManifest.xml
-    java/com/salessathi/frontend/
-      MainActivity.java       launcher and offline shell
-      controller/             shared hosted Controller entry and WebView security
-      ui/                     offline demo screens, named routes and shared widgets
-      data/                   offline demo state
-      online/
-        ui/                   legacy native online screens + navigation
-        domain/               validation, money, request keys, local Agent logic
-        data/                 independent auth/session, RPC and repositories
-        media/                image processing
-    res/
-      layout/                 individual screen XML
-      drawable/               visual assets
-      values/                 styles and theme
-backend/                      historical Main API SQL and test snapshots
-web/                          historical browser-client snapshot (not production)
-docs/android/                 architecture, setup, QA, troubleshooting
-tests/android/                device-independent JVM/SDK checks and historical fixture
-scripts/check-android.sh      one validation entrypoint
-gradle/                       pinned wrapper; use it for standard builds
-```
-
-Start with [architecture and feature map](docs/android/architecture.md), then [development and testing](docs/android/development.md). See [troubleshooting](docs/android/troubleshooting.md) for the fastest route to a bug. [ANDROID_ONLINE.md](ANDROID_ONLINE.md) remains a compatibility entrypoint.
-
-## Quick check
-
-```sh
-./gradlew assembleDebug
-# Pure JVM navigation, no network:
-bash scripts/check-android.sh navigation
-# Full local native JVM checks:
-JSON_JAR=/path/to/json-20240303.jar bash scripts/check-android.sh jvm
-# Actual Android resources, Java and DEX validation, unsigned only:
-ANDROID_HOME=/path/to/sdk bash scripts/check-android.sh sdk
-```
-
-Android Studio/Gradle is the normal build. Standalone SDK checks are not release signing or phone/emulator smoke tests. Use the production signing key only in the owner's authorized release workflow; local QA builds must remain separate. Keep tokens, signing material, real customer data and downloaded APKs out of Git.
+## Tests
+`JSON_JAR=/path/to/json.jar bash tests/android/native.sh` for a synthetic API
+contract test with no real account or network. `ANDROID_HOME=/path/to/sdk bash
+tests/android/validate-apk.sh` validates actual SDK resources, Java/DEX and package.
+For a normal build use Gradle. Physical device and authenticated production acceptance
+are still required; the cloud environment could not download the Gradle distribution.
+See [native screen map and device test](docs/android/native-v1.md).

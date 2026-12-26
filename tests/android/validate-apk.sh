@@ -26,7 +26,7 @@ sed 's/<manifest /<manifest package="com.salessathi.frontend" /' \
 "$tools/aapt2" link -I "$platform" --manifest "$out/AndroidManifest.xml" \
   --java "$out/gen" --min-sdk-version "$min_sdk" --target-sdk-version "$target_sdk" \
   --version-code "$version_code" --version-name "$version_name" \
-  -o "$out/resources.apk" "$out/resources.zip"
+  ${QA_PACKAGE:+--rename-manifest-package "$QA_PACKAGE"} -o "$out/resources.apk" "$out/resources.zip"
 mapfile -d '' -t java_sources < <(find "$root/app/src/main/java" "$out/gen" -name '*.java' -print0)
 javac -encoding UTF-8 -source 8 -target 8 \
   -bootclasspath "$tools/core-lambda-stubs.jar:$platform" \
@@ -38,15 +38,16 @@ cp "$out/resources.apk" "$out/unaligned.apk"
 "$tools/zipalign" -p 4 "$out/unaligned.apk" "$out/validation-unsigned.apk"
 "$tools/zipalign" -c 4 "$out/validation-unsigned.apk"
 "$tools/aapt" dump badging "$out/validation-unsigned.apk" > "$out/badging.txt"
-grep -F "package: name='com.salessathi.frontend'" "$out/badging.txt"
-grep -F "launchable-activity: name='com.salessathi.frontend.MainActivity'" "$out/badging.txt"
+grep -F "package: name='${QA_PACKAGE:-com.salessathi.frontend}'" "$out/badging.txt"
+grep -F "launchable-activity: name='com.salessathi.frontend.nativeapp.ui.NativeControllerActivity'" "$out/badging.txt"
 "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$out/validation-unsigned.apk" > "$out/manifest.txt"
-grep -F '.online.ui.CloudActivity' "$out/manifest.txt"
-grep -F '.controller.LiveControllerActivity' "$out/manifest.txt"
+grep -F 'NativeControllerActivity' "$out/manifest.txt"
+! grep -q 'LiveControllerActivity' "$out/manifest.txt"
 "$tools/dexdump" "$out/dex/classes.dex" > "$out/dex.txt"
-for class in ui/DemoRoute controller/ControllerNavigation controller/ControllerEntryScreen controller/LiveControllerActivity online/ui/CloudActivity online/ui/CloudChannelsScreen online/ui/CloudRoute online/data/CloudServices online/domain/AgentInterpreter; do
+for class in nativeapp/ui/NativeControllerActivity nativeapp/ui/LoginScreen nativeapp/ui/HomeScreen nativeapp/ui/InboxScreen nativeapp/ui/AgentScreen nativeapp/ui/OrdersScreen nativeapp/ui/ProductsScreen nativeapp/ui/SettingsScreen nativeapp/data/ControllerApi nativeapp/data/HttpsTransport nativeapp/data/SessionVault; do
   grep -F "Lcom/salessathi/frontend/$class;" "$out/dex.txt" >/dev/null
 done
-echo "PASS: Android SDK "$compile_sdk" resources, Java, DEX and package/manifest alignment (unsigned validation only)."
+! grep -q "Landroid/webkit/WebView;" "$out/dex.txt"
+echo "PASS: Native-only Android SDK "$compile_sdk" resources, Java, DEX and package/manifest alignment (unsigned validation only)."
 # Optional copy, for local validation only; never overwrite an existing key or signed APK.
 if [[ -n "${VALIDATION_APK_OUT:-}" ]]; then cp "$out/validation-unsigned.apk" "$VALIDATION_APK_OUT"; fi

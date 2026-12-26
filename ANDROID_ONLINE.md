@@ -1,3 +1,5 @@
+> Historical pilot documentation. For the active Native v1 application, see docs/android/native-v1.md.
+
 # Android online developer guide
 
 The Android source is organized by three modes: the current **hosted Controller** (secure WebView), the **legacy native Main API** client, and the separate **offline demo**. Their data/auth sessions are independent. The old browser snapshot in this branch is not the deployed Controller.
