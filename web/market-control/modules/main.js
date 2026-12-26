@@ -1,3 +1,4 @@
+import {activeStore} from './config.js';
 import {handleCouponClick,handleCouponSubmit,clearCouponState} from './coupons.js';
 import {resetAnalytics} from './analytics.js';
 import {app,esc,toast,run,registerRenderer,requestRender,closeModal} from './ui.js';
@@ -36,10 +37,10 @@ function render(){
   app.innerHTML='<div class="panel portal"><h1>Market Control</h1><p class="callout">'+esc(error||'SalesSathi মালিক হিসেবে আগে লগইন করুন।')+'</p><a class="control-link" href="'+backLink+'">SalesSathi-তে ফিরুন</a></div>';return;
  }
  if(state.role!=='admin'){
-  app.innerHTML='<div class="portal panel"><h1>SalesSathi · Market Control</h1><p class="muted">Owner: '+esc(mainOwner.name)+'</p><div class="callout">Market-এর পণ্য, স্টক, অর্ডার, Inbox ও Agent একই ডেটা থেকে চলবে। মূল দোকানের ডেটার সঙ্গে মিশবে না। Market-এর admin পাসওয়ার্ড দিয়ে সংযোগ করুন।</div><form class="form panel" data-form="connect-market"><label>Market admin email<input name="email" type="email" required autocomplete="username" value="'+esc(mainOwner.email)+'" readonly></label><label>Market admin password<input name="password" type="password" required autocomplete="current-password"></label><button class="primary">Connect Market</button></form><a class="control-link" href="'+backLink+'">SalesSathi-তে ফিরুন</a></div>';return;
+  app.innerHTML='<div class="portal panel"><h1>SalesSathi · Market Control</h1><p class="muted">Owner: '+esc(mainOwner.name)+'</p><p>Website: '+esc(activeStore().label)+'</p><div class="callout">Market-এর পণ্য, স্টক, অর্ডার, Inbox ও Agent একই ডেটা থেকে চলবে। মূল দোকানের ডেটার সঙ্গে মিশবে না। Market-এর admin পাসওয়ার্ড দিয়ে সংযোগ করুন।</div><form class="form panel" data-form="connect-market"><label>Market admin email<input name="email" type="email" required autocomplete="username" value="'+esc(mainOwner.email)+'" readonly></label><label>Market admin password<input name="password" type="password" required autocomplete="current-password"></label><button class="primary">Connect Market</button></form><a class="control-link" href="'+backLink+'">SalesSathi-তে ফিরুন</a></div>';return;
  }
  if(chatting){app.innerHTML=chatView();activateChat();return;}
- app.innerHTML='<div class="control-context"><b>Market connected</b><small>Live shared E-commerce catalog · Main shop: '+esc(mainOwner.name)+' · No data copy</small></div>'+adminView();
+ app.innerHTML='<div class="control-context"><b>Market connected · '+esc(activeStore().label)+'</b><small>Live shared E-commerce catalog · Main shop: '+esc(mainOwner.name)+' · No data copy</small></div>'+adminView();
 }
 registerRenderer(render);
 document.addEventListener('click',e=>{

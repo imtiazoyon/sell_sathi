@@ -1,3 +1,4 @@
+import {activeStore} from './market-control/modules/config.js';
 // Owner-only in-app Market notification center. The server provides only a
 // bounded, read-only feed; acknowledgements are local to this browser/scope.
 import {binding} from './market-control/modules/main-owner.js';
@@ -20,7 +21,7 @@ let feed=[],receipts=new Map(),storageKey=null,storageOk=true,lastAttempt=0,asOf
 let type='all',status='all',limit=20;
 function currentContext(){
  if(!ownerAllowed||!syncAccountSession()||!connected())return null;
- const b=binding();return b&&typeof b.uid==='string'&&typeof b.shop==='string'?b.uid+':'+b.shop:null;
+ const b=binding();return b&&typeof b.uid==='string'&&typeof b.shop==='string'?b.uid+':'+b.shop+(activeStore().id==='market'?'':':'+activeStore().id):null;
 }
 function clear(){feed=[];receipts=new Map();storageKey=null;storageOk=true;lastAttempt=0;asOf=null;loading=false;error=false;type='all';status='all';limit=20;epoch++;}
 function sync(){const next=currentContext();if(next!==context){context=next;clear();}return !!next;}

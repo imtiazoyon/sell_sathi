@@ -118,7 +118,7 @@ async function makeContext(){
   let file=market?url.pathname.slice('/market-site/'.length):url.pathname.slice(1);
   if(!file)file='index.html';
   if(file==='market-control/')file+='index.html';
-  if(!/^(?:live\.html|live\.js|market-products\.js|brain-agent\.js|agent\.js|messenger-inbox\.js|ai-instructions\.js|notification-center\.js|notifications\.js|controller-notifications\.css|notification-center\.css|index\.html|style\.css|engagement\.css|saved-addresses\.css|controller-inbox\.css|app\.js|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg|market-control\/(?:index\.html|style\.css|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg))$/.test(file))return route.fulfill({status:404,body:'Not found'});
+  if(!/^(?:[a-z][a-z0-9-]*\.(?:html|js|css)|modules\/[a-z][a-z0-9-]*\.js|assets\/[a-z][a-z0-9-]*\.svg|market-control\/(?:[a-z][a-z0-9-]*\.(?:html|js|css)|modules\/[a-z][a-z0-9-]*\.js|assets\/[a-z][a-z0-9-]*\.svg))$/.test(file))return route.fulfill({status:404,body:'Not found'});
   let data=(market?readMarket('web/'+file):readMain('web/'+file)).replaceAll('https://gkugkjjgjamxqbfmbfzn.supabase.co',mainBase).replaceAll('https://frbikbjrecggtztnohrg.supabase.co',marketBase).replaceAll('https://sell-sathi.imtiazahmedoyon.workers.dev/api/agent/customer',root+'/api/agent/customer');
   if(file.endsWith('.html')) data=data.replace(/connect-src [^;]+;/g,"connect-src 'self';");
   const contentType=file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html';

@@ -1,41 +1,45 @@
-import {BASE,KEY} from './config.js';
+import {BASE,KEY,activeStore,storeGeneration,sameStore} from './config.js';
 import {state} from './state.js';
 import {session,currentAccess} from './account-session.js';
 import {ensureMain,matches} from './main-owner.js';
 import {toast,requestRender} from './ui.js';
-const allowed=new Set(['account_snapshot','account_action','market_chat_list','market_chat_history','market_chat_send','account_product_variant','account_coupons','account_coupon_save','account_agent_order','market_ai_instructions_save','market_chat_mark_read','market_chat_customer_history','market_notification_feed']);
+const allowed=new Set(['account_snapshot','account_action','market_chat_list','market_chat_history','market_chat_send','account_product_variant','account_coupons','account_coupon_save','account_agent_order','market_ai_instructions_save','market_chat_mark_read','market_chat_customer_history','market_notification_feed','controller_finance_report','controller_cost_save','controller_expense_add','controller_expense_void','account_bulk_catalog','controller_staff_owner_list','controller_staff_save','controller_staff_revoke']);
 // Source of truth is always Market. The two Supabase projects never receive
 // each other's tokens. SalesSathi owner and verified Market admin must match.
 export async function rpc(n,args={}){
  if(!allowed.has(n)||!session||state.role!=='admin')throw new Error('Market admin login required.');
- const owner=await ensureMain(['account_action','market_chat_send','account_product_variant','account_coupon_save','account_agent_order','market_ai_instructions_save','market_chat_mark_read'].includes(n));
- if(!matches(owner)||state.data.email?.toLowerCase()!==owner.email)throw new Error('Market connection changed. Reconnect the admin account.');
- return marketRequest(n,args);
+ const source=activeStore().id,epoch=storeGeneration();
+ const owner=await ensureMain(['account_action','market_chat_send','account_product_variant','account_coupon_save','account_agent_order','market_ai_instructions_save','market_chat_mark_read','controller_cost_save','controller_expense_add','controller_expense_void','account_bulk_catalog','controller_staff_owner_list','controller_staff_save','controller_staff_revoke'].includes(n));
+ if(!sameStore(source,epoch)||!matches(owner)||state.data.email?.toLowerCase()!==owner.email)throw new Error('Market connection changed. Reconnect the admin account.');
+ return marketRequest(n,args,source,epoch);
 }
-async function marketRequest(n,args){
+async function marketRequest(n,args,source=activeStore().id,epoch=storeGeneration()){
  const token=await currentAccess();
+ if(!sameStore(source,epoch))throw Error('Website connection changed.');
  const r=await fetch(BASE+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'});
- const j=await r.json().catch(()=>null);if(!r.ok)throw new Error(j?.message||'Market connection unavailable.');return j;
+ const j=await r.json().catch(()=>null);if(!sameStore(source,epoch))throw Error('Website connection changed.');if(!r.ok)throw new Error(j?.message||'Market connection unavailable.');return j;
 }
 export async function establish(owner){
+ const source=activeStore().id,epoch=storeGeneration();
  const current=await ensureMain(true);
  if(current.uid!==owner.uid||current.shop!==owner.shop)throw Error('Owner changed.');
- const next=await marketRequest('account_snapshot',{});
- if(next?.role!=='admin'||next.email?.toLowerCase()!==current.email||!Array.isArray(next.products))throw Error('Use the verified Market administrator with the same owner email.');
+ const next=await marketRequest('account_snapshot',{},source,epoch);
+ if(!sameStore(source,epoch)||next?.role!=='admin'||next.email?.toLowerCase()!==current.email||!Array.isArray(next.products)||!Array.isArray(next.orders))throw Error('Use the verified Market administrator with the same owner email.');
  state.role='admin';state.data=next;return next;
 }
 export async function refresh(){
+ const source=activeStore().id,epoch=storeGeneration();
  const next=await rpc('account_snapshot');
- if(next?.role!=='admin'||!Array.isArray(next.products))throw Error('Market administrator access required.');
+ if(next?.role!=='admin'||!Array.isArray(next.products)||!Array.isArray(next.orders))throw Error('Market administrator access required.');
  const main=await ensureMain();
- if(next.email?.toLowerCase()!==main.email)throw Error('Market owner mismatch.');
+ if(!sameStore(source,epoch)||next.email?.toLowerCase()!==main.email)throw Error('Market owner mismatch.');
  state.role='admin';state.data=next;return next;
 }
 export async function mutate(action,params,key=null){
- const finger=JSON.stringify([state.role,action,params]);
+ const source=activeStore().id,epoch=storeGeneration(),finger=JSON.stringify([source,state.role,action,params]);
  if(!key){if(state.pendingReq?.finger!==finger)state.pendingReq={finger,key:crypto.randomUUID()};key=state.pendingReq.key;}
  const result=await rpc('account_action',{p_action:action,p_data:params,p_key:key});
- state.pendingReq=null;return result;
+ if(sameStore(source,epoch))state.pendingReq=null;return result;
 }
 export async function doAction(action,params,key=null){
  const result=await mutate(action,params,key);
