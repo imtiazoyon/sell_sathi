@@ -22,7 +22,7 @@ for(const f of ['001_initial.sql','001b_private_schema.sql','002_authenticated_p
 }
 await marketDb.exec(readMarket('backend/schema.sql'));await marketDb.exec(readMarket('backend/public_catalog.sql'));
 await marketDb.exec("insert into commerce_lab.templates select n,'Synthetic product '||n,'lab',500+n,10,0,0,'','test',n,1 from generate_series(1,500)n");
-await marketDb.exec(readMarket('backend/account_auth.sql'));await marketDb.exec(readMarket('backend/account_checkout.sql'));await marketDb.exec(readMarket('backend/phase1_fulfillment.sql'));await marketDb.exec(readMarket('backend/account_chat.sql'));await marketDb.exec(readMarket('backend/customer_ai_chat.sql'));await marketDb.exec(readMarket('backend/customer_ai_timer.sql'));
+await marketDb.exec(readMarket('backend/account_auth.sql'));await marketDb.exec(readMarket('backend/account_checkout.sql'));await marketDb.exec(readMarket('backend/phase1_fulfillment.sql'));await marketDb.exec(readMarket('backend/phase2_variants.sql'));await marketDb.exec(readMarket('backend/phase2_engagement.sql'));await marketDb.exec(readMarket('backend/phase2_addresses.sql'));await marketDb.exec(readMarket('backend/phase2_coupons.sql'));await marketDb.exec(readMarket('backend/account_chat.sql'));await marketDb.exec(readMarket('backend/customer_ai_chat.sql'));await marketDb.exec(readMarket('backend/customer_ai_timer.sql'));
 await marketDb.exec('update commerce_lab.customer_ai_config set enabled=true');
 const aiSecret=(await marketDb.query('select writer_secret from commerce_lab.customer_ai_config')).rows[0].writer_secret;
 const owner='owner@example.invalid',staff='staff@example.invalid',buyer='buyer@example.invalid',other='other@example.invalid',pass='synthetic-password';
@@ -37,14 +37,14 @@ const marketOwner=await user('market',owner,'Market admin',true),marketBuyer=awa
 await mainDb.exec('set role authenticated');await mainDb.query("select set_config('request.jwt.claim.sub',$1,false)",[mainOwner]);
 const shop=(await mainDb.query("select public.ss_create_shop('Main shop') as v")).rows[0].v;
 await mainDb.exec('reset role');await mainDb.query("insert into salessathi.shop_members(shop_id,user_id,role) values($1,$2,'staff')",[shop,mainStaff]);
-const names={main:{ss_shops:[],ss_dashboard:['p_shop'],ss_agent_snapshot:['p_shop']},market:{account_snapshot:[],account_orders:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_history:['p_thread','p_before'],market_chat_send:['p_thread','p_text','p_key'],lab_public_catalog:[],market_ai_claim:['p_thread','p_message','p_secret'],market_ai_complete:['p_thread','p_message','p_reply','p_secret']}};
+const names={main:{ss_shops:[],ss_dashboard:['p_shop'],ss_agent_snapshot:['p_shop']},market:{account_product_variant:['p_id','p_revision','p_family','p_size','p_color','p_key'],account_coupons:[],account_coupon_save:['p_data','p_key'],account_coupon_quote:['p_code','p_items'],market_demo_reviews:['p_product_id'],market_engagement_state:['p_product_id'],market_wishlist_set:['p_product_id','p_saved'],market_wishlist_list:[],market_demo_review_submit:['p_order_id','p_product_id','p_rating','p_feedback'],account_saved_addresses:[],account_saved_address_change:['p_action','p_id','p_revision','p_label','p_address'],account_snapshot:[],account_orders:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_history:['p_thread','p_before'],market_chat_send:['p_thread','p_text','p_key'],lab_public_catalog:[],market_ai_claim:['p_thread','p_message','p_secret'],market_ai_complete:['p_thread','p_message','p_reply','p_secret']}};
 const queue={main:Promise.resolve(),market:Promise.resolve()};let issuedCross=0,mainWrites=0,errors=[],mainTransientFailure=false,transientRefreshFailure=false;
 async function dbRpc(which,n,p,id){
  if(!Object.hasOwn(names[which],n)){if(which==='main')mainWrites++;throw Error('Unexpected RPC '+n);}
  const db=which==='main'?mainDb:marketDb;
  const task=queue[which].then(async()=>{
   await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.exec('set role '+(id?'authenticated':'anon'));
-  try{const values=names[which][n].map(k=>k==='p_data'?JSON.stringify(p[k]):p[k]);return(await db.query('select public.'+n+'('+values.map((_,i)=>'$'+(i+1)).join(',')+') as v',values)).rows[0].v;}finally{await db.exec('reset role');}
+  try{const values=names[which][n].map(k=>['p_data','p_items','p_address'].includes(k)?JSON.stringify(p[k]):p[k]);return(await db.query('select public.'+n+'('+values.map((_,i)=>'$'+(i+1)).join(',')+') as v',values)).rows[0].v;}finally{await db.exec('reset role');}
  });
  queue[which]=task.catch(()=>{});return task;
 }
@@ -117,7 +117,7 @@ async function makeContext(){
   let file=market?url.pathname.slice('/market-site/'.length):url.pathname.slice(1);
   if(!file)file='index.html';
   if(file==='market-control/')file+='index.html';
-  if(!/^(?:live\.html|live\.js|market-products\.js|brain-agent\.js|agent\.js|messenger-inbox\.js|index\.html|style\.css|controller-inbox\.css|app\.js|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg|market-control\/(?:index\.html|style\.css|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg))$/.test(file))return route.fulfill({status:404,body:'Not found'});
+  if(!/^(?:live\.html|live\.js|market-products\.js|brain-agent\.js|agent\.js|messenger-inbox\.js|index\.html|style\.css|engagement\.css|saved-addresses\.css|controller-inbox\.css|app\.js|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg|market-control\/(?:index\.html|style\.css|modules\/[a-z-]+\.js|assets\/chat-pattern\.svg))$/.test(file))return route.fulfill({status:404,body:'Not found'});
   let data=(market?readMarket('web/'+file):readMain('web/'+file)).replaceAll('https://gkugkjjgjamxqbfmbfzn.supabase.co',mainBase).replaceAll('https://frbikbjrecggtztnohrg.supabase.co',marketBase).replaceAll('https://sell-sathi.imtiazahmedoyon.workers.dev/api/agent/customer',root+'/api/agent/customer');
   if(file.endsWith('.html')) data=data.replace(/connect-src [^;]+;/g,"connect-src 'self';");
   const contentType=file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html';
@@ -207,6 +207,18 @@ try{
  // Restore the synthetic fixture for existing legacy-control regression.
  await productPage(s);await s.locator('[data-form=market-search] [name=q]').fill('');await click(s,'[data-form=market-search] button');await click(s,'[data-market-edit="1"]');await s.locator('#market-editor [name=stock]').fill('12');await click(s,'[data-form=market-product] button.primary');
  console.log('PASS: native AI owner proposal review/approve/discard, owner-only page, dual credentials scoped to respective projects, simulated inference only');
+ // Phase 2: owner assigns variant metadata on native Controller without touching stock.
+ await click(s,'[data-market-edit="1"]');
+ let variantForm=s.locator('[data-form=market-product-variant]');
+ await variantForm.locator('[name=variant_family]').fill('Demo family');await variantForm.locator('[name=variant_size]').fill('M');await variantForm.locator('[name=variant_color]').fill('Red');
+ await click(s,'[data-form=market-product-variant] button');
+ let phase2p=(await dbRpc('market','account_snapshot',{},marketOwner)).products[0];assert.equal(phase2p.variant_size,'M');assert.equal(phase2p.stock,12);
+ await click(s,'[data-page=settings]');await click(s,'[data-go=coupons]');
+ await s.getByText('No coupons yet.',{exact:true}).waitFor();
+ const cp=s.locator('[data-form=coupon-save]');await cp.locator('[name=code]').fill('PHASE2DEMO');await cp.locator('[name=kind]').selectOption('fixed');await cp.locator('[name=value]').fill('50');await click(s,'[data-form=coupon-save] button.primary');
+ await s.getByText('PHASE2DEMO · ৳50',{exact:true}).waitFor();
+ for(const width of [320,390,1280]){await s.setViewportSize({width,height:844});assert(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}await s.setViewportSize({width:390,height:844});
+ await m.reload();await idle(m);await click(m,'[data-admin=coupons]');await m.getByText('PHASE2DEMO · ৳50',{exact:true}).waitFor();
  // New connection can also be started directly from Products.
  const inline=await makeContext();await mainLogin(inline,owner);await productPage(inline);
  await inline.locator('[data-form=market-connect] [name=password]').fill(pass);await click(inline,'[data-form=market-connect] button');await inline.locator('[data-market-edit="1"]').waitFor();
@@ -219,12 +231,20 @@ try{
  assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,12);await click(s,'[data-approve]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,15);
  // Buyer checkout from the Market website reaches the control center.
  const b=await makeContext();await marketLogin(b,'buyer',buyer);
- await click(b,'[data-add="1"]');await click(b,'[data-nav=cart]');await click(b,'[data-checkout]');
- await b.locator('[name=name]').fill('Synthetic buyer');
- await b.locator('[name=phone]').fill('01700000000');
- await b.locator('[name=district]').selectOption('Dhaka');
- await b.locator('[name=area]').fill('Sample area');
- await b.locator('[name=street]').fill('Synthetic street 1');
+ await click(b,'[data-nav=account]');await b.locator('[data-address-new]').waitFor();await click(b,'[data-address-new]');
+ const af=b.locator('[data-form=saved-address-change]');
+ for(const [n,v] of Object.entries({label:'Sample home',name:'Synthetic buyer',phone:'01700000000',area:'Sample area',street:'Synthetic street 1'}))await af.locator('[name='+n+']').fill(v);
+ await af.locator('[name=district]').selectOption('Dhaka');await click(b,'[data-form=saved-address-change] button[type=submit]');
+ await b.getByText('Sample home',{exact:true}).waitFor();
+ await click(b,'[data-nav=store]');await click(b,'[data-product="1"]');
+ await b.locator('[data-wishlist-save=true]').waitFor();await click(b,'[data-wishlist-save=true]');
+ await b.locator('[data-wishlist-save=false]').waitFor();await click(b,'[data-close]');
+ await click(b,'[data-nav=account]');await click(b,'[data-nav=wishlist]');await b.locator('#wishlist-region [data-product="1"]').waitFor();await click(b,'#wishlist-region [data-product="1"]');
+ assert(await b.getByText('Selected SKU #1',{exact:true}).isVisible());
+ await click(b,'[data-add-detail="1"]');await click(b,'[data-nav=cart]');await click(b,'[data-checkout]');
+ await b.locator('[data-address-use]').waitFor();assert.equal(await b.locator('[data-form=delivery-checkout] [name=district]').inputValue(),'');await click(b,'[data-address-use]');assert.equal(await b.locator('[data-form=delivery-checkout] [name=district]').inputValue(),'Dhaka');
+ await b.locator('[name=coupon_entry]').fill('PHASE2DEMO');await click(b,'[data-apply-coupon]');
+ assert.equal(await b.locator('#checkoutTotal').innerText(),'৳511');
  await b.locator('[name=preview_ack]').check();
  await click(b,'[data-form=delivery-checkout] button[type=submit]');
  snapshot=await dbRpc('market','account_snapshot',{},marketOwner);assert.equal(snapshot.orders.length,1);assert.equal(snapshot.products[0].stock,14);
@@ -234,7 +254,7 @@ try{
  const oid=snapshot.orders[0].id;await s.goto(root+'/');await idle(s);await click(s,'[data-page=orders]');
  await s.locator('.order-delivery summary').first().click();
  assert(await s.getByText('Synthetic street 1, Sample area, Dhaka').isVisible());
- assert.equal(snapshot.orders[0].payment_method,'cod_preview');
+ assert.equal(snapshot.orders[0].payment_method,'cod_preview');assert.equal(snapshot.orders[0].discount_amount,50);assert.equal(snapshot.orders[0].coupon_code,'PHASE2DEMO');assert.equal(snapshot.orders[0].items[0].variant_size,'M');
  assert.equal(snapshot.orders[0].paid,false);
  await click(s,'[data-order="'+oid+'"][data-action="confirm"]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].status,'confirmed');await click(s,'[data-page=home]');assert.equal(await s.locator('[data-market-home=pending]').innerText(),'০');
  await click(s,'[data-page=orders]');
@@ -245,9 +265,18 @@ try{
  }
  await click(s,'[data-order="'+oid+'"][data-action="pay"]');
  assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].paid,true);
+ await click(s,'[data-page=home]');await click(s,'[data-go=analytics]');await s.locator('.analytics-panel').waitFor();
+ assert((await s.locator('.analytics-card').filter({hasText:'Net merchandise sales'}).innerText()).includes('৳451'));
+ assert((await s.locator('.analytics-card').filter({hasText:'Delivery fees recorded'}).innerText()).includes('৳60'));
+ assert((await s.locator('.analytics-card').filter({hasText:'Demo COD/payment total'}).innerText()).includes('৳511'));
+ await click(s,'[data-analytics-days="7"]');assert.equal(await s.locator('[data-analytics-days="7"]').getAttribute('aria-pressed'),'true');
+ for(const width of [320,390,1280]){await s.setViewportSize({width,height:844});assert(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}await s.setViewportSize({width:390,height:844});
+
  await click(b,'[data-nav=account]');await click(b,'[data-refresh]');
  assert(await b.getByText('DEMO-'+oid+' · SalesSathi demo courier',{exact:false}).isVisible());
  assert(await b.getByText('Delivered',{exact:true}).first().isVisible());
+ await click(b,'[data-nav=store]');await click(b,'[data-product="1"]');
+ await b.locator('[data-form=demo-review]').waitFor();await b.locator('[data-form=demo-review] [name=rating]').selectOption('5');await click(b,'[data-form=demo-review] button');await b.getByText('1 verified demo order rating',{exact:true}).waitFor();await click(b,'[data-close]');await click(b,'[data-nav=account]');
  await click(b,'[data-order="'+oid+'"][data-action="request_return"]');
  await click(s,'[data-page=home]');await click(s,'[data-page=orders]');
  await click(s,'[data-order="'+oid+'"][data-action="receive_return"]');await click(s,'[data-order="'+oid+'"][data-action="refund_preview"]');

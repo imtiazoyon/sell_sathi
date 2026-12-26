@@ -1,3 +1,5 @@
+import {handleCouponClick,handleCouponSubmit,clearCouponState} from './coupons.js';
+import {resetAnalytics} from './analytics.js';
 import {app,esc,toast,run,registerRenderer,requestRender,closeModal} from './ui.js';
 import {state} from './state.js';
 import {ensureMain,bindOwner,matches,clearBinding} from './main-owner.js';
@@ -13,7 +15,7 @@ let mainOwner=null, error='', initialized=false;
 const startView=new URLSearchParams(location.search).get('view')==='agent'?'agent':'products';
 const returnPage=new URLSearchParams(location.search).get('return');
 const backLink='../#page='+(['settings','home','agent','orders','inbox'].includes(returnPage)?returnPage:'settings');
-function reset(){stopChat();state.role=null;state.data={products:[],orders:[],audit:[]};state.pendingReq=null;state.chat=[];state.draft=null;state.page='admin';}
+function reset(){stopChat();clearCouponState();resetAnalytics();state.role=null;state.data={products:[],orders:[],audit:[]};state.pendingReq=null;state.chat=[];state.draft=null;state.page='admin';}
 async function disconnect(){await logoutAccount();clearBinding();reset();requestRender();}
 async function connect(email,password){
  try{
@@ -47,13 +49,13 @@ document.addEventListener('click',e=>{
  if(d.logout!==undefined){run(disconnect);return;}
  if(d.controlRefresh!==undefined){run(async()=>{await refresh();requestRender();toast('Market refreshed');});return;}
  if(d.nav==='chat'){state.page='chat';requestRender();return;}
- if(handleChatClick(d)||handleAdminClick(e,d)||handleProductsClick(e,d)||handleOrdersClick(e,d)||handleAgentClick(e,d))return;
+ if(handleCouponClick(e,d)||handleChatClick(d)||handleAdminClick(e,d)||handleProductsClick(e,d)||handleOrdersClick(e,d)||handleAgentClick(e,d))return;
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();if(state.busy)return;const f=e.target,d=new FormData(f);
  if(f.dataset.form==='connect-market'){run(()=>connect(String(d.get('email')).trim(),String(d.get('password'))));return;}
  if(state.role!=='admin')return;
- handleChatSubmit(f,d)||handleAdminSubmit(f,d)||handleProductsSubmit(f,d)||handleAgentSubmit(f,d)||handleSettingsSubmit(f,d);
+ handleCouponSubmit(f,d)||handleChatSubmit(f,d)||handleAdminSubmit(f,d)||handleProductsSubmit(f,d)||handleAgentSubmit(f,d)||handleSettingsSubmit(f,d);
 });
 document.addEventListener('input',handleChatInput);
 run(async()=>{

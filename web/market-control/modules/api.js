@@ -3,12 +3,12 @@ import {state} from './state.js';
 import {session,currentAccess} from './account-session.js';
 import {ensureMain,matches} from './main-owner.js';
 import {toast,requestRender} from './ui.js';
-const allowed=new Set(['account_snapshot','account_action','market_chat_list','market_chat_history','market_chat_send']);
+const allowed=new Set(['account_snapshot','account_action','market_chat_list','market_chat_history','market_chat_send','account_product_variant','account_coupons','account_coupon_save']);
 // Source of truth is always Market. The two Supabase projects never receive
 // each other's tokens. SalesSathi owner and verified Market admin must match.
 export async function rpc(n,args={}){
  if(!allowed.has(n)||!session||state.role!=='admin')throw new Error('Market admin login required.');
- const owner=await ensureMain(n==='account_action'||n==='market_chat_send');
+ const owner=await ensureMain(['account_action','market_chat_send','account_product_variant','account_coupon_save'].includes(n));
  if(!matches(owner)||state.data.email?.toLowerCase()!==owner.email)throw new Error('Market connection changed. Reconnect the admin account.');
  return marketRequest(n,args);
 }
