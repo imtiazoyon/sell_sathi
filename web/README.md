@@ -1,11 +1,7 @@
-# SalesSathi web demo
+# Archived Main browser pilot (Android branch)
 
-This is a static browser-local demo. Serve this folder over HTTP (for instance, from the repository root run `python -m http.server 8000 --directory web` and open `http://localhost:8000`). No dependencies or build command are required. For static hosting, publish the `web` directory.
+These files are retained as historical source/test context for the earlier browser-local demo and authenticated Main API pilot. They are not the production Controller or E-commerce frontend. The Android Live Controller opens the current deployed website from [the active Controller branch](https://github.com/imtiazoyon/sell_sathi/tree/salessathi-web); current Market storefront/source is [separate](https://github.com/imtiazoyon/Sell_sathi_E-commerce-/tree/main).
 
-Use Demo mode to add sample products, confirm or cancel orders, record payment,
-and try the simulated inbox. State is saved to localStorage in the current browser.
-No real credentials, customer data, payments, chat, Android sync, or Supabase
-connection are included. Do not enter real customer information in the demo.
+For a local-only look at the historical offline demo, serve `web/` over HTTP from this checkout (e.g. `python -m http.server 8000 --directory web` and open `http://localhost:8000/`). Demo mode uses localStorage with sample products/messages/orders. Avoid `live.html` in unsandboxed inspection because its legacy authenticated Main UI may refer to hosted service configuration. Use isolated mocked API fixtures for legacy online tests.
 
-For the next milestone, use an authenticated shared API and the PostgreSQL
-schema in `backend/`. Do not include database credentials in this frontend.
+Do not deploy the Android branch's `wrangler.jsonc` or these archived assets to the active Controller Worker. Do not use real credentials, customers or payments in the demo. See [Android architecture](../docs/android/architecture.md) for current mode boundaries.

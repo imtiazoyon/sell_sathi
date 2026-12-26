@@ -61,8 +61,8 @@ abstract class Screen {
     root.findViewById(id).setOnClickListener(v -> fn.run());
   }
 
-  void go(int i) {
-    host.go(i);
+  void go(DemoRoute route) {
+    host.go(route);
   }
 
   void draw() {

@@ -1,5 +1,7 @@
 # SalesSathi authenticated online pilot
 
+> Historical Main API pilot reference. This is not the current hosted Controller or independent Market. See [Android architecture](../docs/android/architecture.md) before following any older integration instructions.
+
 Open /live.html on your deployed web demo. /index.html remains the independent
 offline demo. Use synthetic product and order data only for pilot testing.
 

@@ -32,7 +32,7 @@ public final class HomeScreen extends Screen {
               productIcon(name) + "  " + name + "  ·  " + money(p.optInt("price")), 15, INK, true),
           9);
     }
-    add(c, button("সব পণ্য দেখুন", false, () -> go(2)), 9);
+    add(c, button("সব পণ্য দেখুন", false, () -> go(DemoRoute.CATALOG)), 9);
     LinearLayout d = card(PALE);
     add(d, label("ডেমো চেকলিস্ট", 17, INK, true), 0);
     caption(d, number(score()) + " / ৪ ধাপ শেষ • লাইভ চ্যানেল বন্ধ");

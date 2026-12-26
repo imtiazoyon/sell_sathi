@@ -52,7 +52,9 @@ public final class DemoChecklistScreen extends Screen {
           "পরের ধাপে যান",
           (d, w) -> {
             if (target == 0) host.editShop();
-            else go(target == 1 ? 2 : target == 2 ? 1 : 3);
+            else if (target == 1) go(DemoRoute.CATALOG);
+            else if (target == 2) go(DemoRoute.INBOX);
+            else go(DemoRoute.ORDERS);
           });
     b.show();
   }

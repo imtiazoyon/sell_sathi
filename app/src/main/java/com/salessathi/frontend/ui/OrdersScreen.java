@@ -129,7 +129,7 @@ public final class OrdersScreen extends Screen {
                           "state",
                           "draft"));
                   save();
-                  go(3);
+                  go(DemoRoute.ORDERS);
                   return true;
                 }));
   }

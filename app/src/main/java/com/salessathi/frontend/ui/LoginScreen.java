@@ -13,7 +13,7 @@ public final class LoginScreen extends Screen {
   public void show() {
     host.setContentView(R.layout.screen_login);
     host.findViewById(R.id.login_online).setOnClickListener(v -> host.openOnline());
-    host.findViewById(R.id.login_demo).setOnClickListener(v -> host.enterDemo(0));
-    host.findViewById(R.id.login_channels).setOnClickListener(v -> host.enterDemo(5));
+    host.findViewById(R.id.login_demo).setOnClickListener(v -> host.enterDemo(DemoRoute.HOME));
+    host.findViewById(R.id.login_channels).setOnClickListener(v -> host.enterDemo(DemoRoute.CHANNELS));
   }
 }

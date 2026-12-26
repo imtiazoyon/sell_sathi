@@ -13,7 +13,7 @@ public final class ChannelsScreen extends Screen {
 
   public void show() {
     mount(R.layout.screen_channels, null, null);
-    click(R.id.screen_primary, () -> go(4));
+    click(R.id.screen_primary, () -> go(DemoRoute.SETTINGS));
     String[] n = {"Facebook Page", "Messenger", "Instagram", "WhatsApp"};
     String[] steps = {
       "স্টোরের Facebook Page বাছুন। Page পরিচালনার অধিকার লাগবে।",

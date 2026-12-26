@@ -1,4 +1,6 @@
 # Product photo storage — online pilot
+
+> Historical Main API pilot reference. This is not the current hosted Controller or independent Market. See [Android architecture](../docs/android/architecture.md) before following any older integration instructions.
 One JPEG per product at `salessathi-product-photos/<shop id>/<product id>.jpg`. The bucket is private, limited to 1 MiB and image/jpeg. Owners upload or replace; staff can read their shop's photos. No public or service-role key is used. The dashboard exposes photo_path only when an object exists. Existing products and the old clients continue to work.
 - Web: select an optional photo when adding a product; or choose/change a photo on a saved product. The browser compresses to <=1 MiB, up to 1200px on the longest side, strips metadata via canvas, and loads the private image with a JWT into a temporary blob URL.
 - Android online pilot: use the product list's add/change photo button after saving the product. The system picker is used without storage permissions; the app resizes and encodes JPEG before authenticated upload. Both dashboards show the same file after refresh.

@@ -1,4 +1,4 @@
-// End-to-end protocol fixture for Android Java repositories + the real main web client.
+// Historical end-to-end protocol fixture for Android Java repositories + the archived Main web client.
 // It never calls hosted Supabase or Cloudflare. Requires local JDK, JSON_JAR and WEB_ROOT.
 import { PGlite } from "@electric-sql/pglite";
 import { createRequire } from "node:module";
@@ -13,7 +13,7 @@ const { chromium: pw } = require("playwright");
 const chromium = (await import("@sparticuz/chromium")).default;
 assert(
   process.env.JSON_JAR && process.env.WEB_ROOT,
-  "Set JSON_JAR and WEB_ROOT to the current salessathi-web checkout",
+  "Set JSON_JAR and WEB_ROOT to a matching historical Main web checkout; see docs/android/development.md",
 );
 const src = "app/src/main/java/com/salessathi/frontend/online";
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "ss-cross-client-"));

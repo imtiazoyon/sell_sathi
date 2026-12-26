@@ -28,7 +28,7 @@ public final class SettingsScreen extends Screen {
     LinearLayout d = card(CARD);
     add(d, label("চ্যানেল সংযোগ", 17, INK, true), 0);
     caption(d, "Facebook Page, Messenger, Instagram ও WhatsApp");
-    add(d, button("সংযোগ সেটআপ খুলুন", false, () -> go(5)), 8);
+    add(d, button("সংযোগ সেটআপ খুলুন", false, () -> go(DemoRoute.CHANNELS)), 8);
     LinearLayout e = card(PALE);
     add(e, label("ডেমো সম্পন্ন করুন", 17, INK, true), 0);
     caption(

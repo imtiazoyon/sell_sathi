@@ -1,24 +1,64 @@
-# SalesSathiFrontend — developer handoff
+# SalesSathi — Android client
 
-Android 8+, Java + Android XML. App ID: com.salessathi.frontend. This Android branch includes the original offline demo and a separate native online pilot using the main SalesSathi authenticated API. No real social-channel message transmission is enabled. See [ANDROID_ONLINE.md](ANDROID_ONLINE.md) for the online feature package map, tests and integration boundaries.
+**Branch:** `salessathi-android-online`  
+**Production application ID:** `com.salessathi.frontend`  
+**Stack:** Java 8 source, Android XML, SDK Platform 35, Android 8+ (minSdk 26), Gradle wrapper 8.9, AGP 8.7.3.
 
-| Area | Java in `app/src/main/java/com/salessathi/frontend/` | XML in `app/src/main/res/layout/` |
-| --- | --- | --- |
-| App shell and navigation | MainActivity.java | activity_main.xml |
-| Demo login | ui/LoginScreen.java | screen_login.xml |
-| Dashboard and paid sales | ui/HomeScreen.java | screen_home.xml |
-| Channel tabs and contacts | ui/InboxScreen.java | screen_inbox.xml |
-| Conversation and local replies | ui/ChatScreen.java | screen_chat.xml |
-| Catalog and inventory | ui/ProductsScreen.java | screen_products.xml |
-| Order, consent, stock, and recorded payments | ui/OrdersScreen.java | screen_orders.xml |
-| Settings and shop | ui/SettingsScreen.java | screen_settings.xml |
-| Meta channel setup preview | ui/ChannelsScreen.java | screen_channels.xml |
-| Demo completion | ui/DemoChecklistScreen.java | dialog_demo_checklist.xml |
+Open this repository root (the folder with `settings.gradle`) in Android Studio.
 
-Common view and form helpers are in `ui/Screen.java`. Static sections and navigation use XML; variable-length rows and dialogs are created from data at runtime. Shared colors and layout style attributes are in `res/values/frontend_styles.xml` and `res/drawable/front_*.xml`. The app-level theme is in `res/values/styles.xml`. `data/DemoStore.java` owns locally persisted model data and keeps the same preference names and keys as the prior build.
+## Which part should I change?
 
-## Build and test
-Open the root (the folder with settings.gradle) in Android Studio. Use SDK Platform 35, Gradle 8.9, and Gradle JDK 17 or 21. If needed, set Android Studio to use the project's installed local Gradle 8.9/JDK 21 to build offline. Run `assembleDebug`, then install `app/build/outputs/apk/debug/app-debug.apk` on an Android 8+ device. This is not a Play Store release.
+This branch maintains the Android application. The launcher offers three intentionally separate modes:
 
-Smoke test on test data: enter Demo; name the shop; edit a product; open a chat in each channel; confirm a draft order and verify stock; record payment and verify dashboard sales; check that channel setup remains disconnected and the demo checklist can be completed.
+| Mode | Source of data & code |
+| --- | --- |
+| **Live Controller (preferred)** | Secure native WebView opens the [current hosted Controller](https://sell-sathi.imtiazahmedoyon.workers.dev/). The Controller connects to the Market via its own verified login. No separate Android catalog or duplicate business data. |
+| Legacy native online | Native Java/XML screens and repositories call the **main** SalesSathi Supabase shop API. They do not represent the connected Market. |
+| Offline demo | Device-local sample data in `DemoStore`. No online access, real order, or payment. |
 
+The Live Controller is a shared hosted UI, **not** a separate native implementation of every Phase 1–4 feature. To change that UI, use the active [Controller web branch](https://github.com/imtiazoyon/sell_sathi/tree/salessathi-web). To change the storefront or authoritative Market schema, use the separate [E-commerce repository](https://github.com/imtiazoyon/Sell_sathi_E-commerce-/tree/main). Never publish the archived `web/` files from this Android branch as the active Controller.
+
+## Repository layout
+
+```text
+app/
+  build.gradle
+  src/main/
+    AndroidManifest.xml
+    java/com/salessathi/frontend/
+      MainActivity.java       launcher and offline shell
+      controller/             shared hosted Controller entry and WebView security
+      ui/                     offline demo screens, named routes and shared widgets
+      data/                   offline demo state
+      online/
+        ui/                   legacy native online screens + navigation
+        domain/               validation, money, request keys, local Agent logic
+        data/                 independent auth/session, RPC and repositories
+        media/                image processing
+    res/
+      layout/                 individual screen XML
+      drawable/               visual assets
+      values/                 styles and theme
+backend/                      historical Main API SQL and test snapshots
+web/                          historical browser-client snapshot (not production)
+docs/android/                 architecture, setup, QA, troubleshooting
+tests/android/                device-independent JVM/SDK checks and historical fixture
+scripts/check-android.sh      one validation entrypoint
+gradle/                       pinned wrapper; use it for standard builds
+```
+
+Start with [architecture and feature map](docs/android/architecture.md), then [development and testing](docs/android/development.md). See [troubleshooting](docs/android/troubleshooting.md) for the fastest route to a bug. [ANDROID_ONLINE.md](ANDROID_ONLINE.md) remains a compatibility entrypoint.
+
+## Quick check
+
+```sh
+./gradlew assembleDebug
+# Pure JVM navigation, no network:
+bash scripts/check-android.sh navigation
+# Full local native JVM checks:
+JSON_JAR=/path/to/json-20240303.jar bash scripts/check-android.sh jvm
+# Actual Android resources, Java and DEX validation, unsigned only:
+ANDROID_HOME=/path/to/sdk bash scripts/check-android.sh sdk
+```
+
+Android Studio/Gradle is the normal build. Standalone SDK checks are not release signing or phone/emulator smoke tests. Use the production signing key only in the owner's authorized release workflow; local QA builds must remain separate. Keep tokens, signing material, real customer data and downloaded APKs out of Git.

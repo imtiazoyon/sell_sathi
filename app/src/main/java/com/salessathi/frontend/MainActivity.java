@@ -4,21 +4,46 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import com.salessathi.frontend.data.DemoStore;
 import com.salessathi.frontend.controller.ControllerEntryScreen;
 import com.salessathi.frontend.controller.LiveControllerActivity;
-import com.salessathi.frontend.ui.*;
+import com.salessathi.frontend.data.DemoStore;
+import com.salessathi.frontend.online.ui.CloudActivity;
+import com.salessathi.frontend.ui.ChannelsScreen;
+import com.salessathi.frontend.ui.ChatScreen;
+import com.salessathi.frontend.ui.DemoChecklistScreen;
+import com.salessathi.frontend.ui.DemoRoute;
+import com.salessathi.frontend.ui.HomeScreen;
+import com.salessathi.frontend.ui.InboxScreen;
+import com.salessathi.frontend.ui.OrdersScreen;
+import com.salessathi.frontend.ui.ProductsScreen;
+import com.salessathi.frontend.ui.SettingsScreen;
 
-/** Single-activity shell: routes screens and preserves navigation state. */
+/** Native launcher and offline demo navigation shell; online modes use separate Activities. */
 public final class MainActivity extends Activity {
   private DemoStore store;
-  private int page, channel;
+  private DemoRoute page = DemoRoute.HOME;
+  private int channel;
   private String contact;
   private LinearLayout slot;
   private boolean entered;
   private boolean demoVisible;
-  private static final int[] TABS = {
-    R.id.nav_home, R.id.nav_inbox, R.id.nav_catalog, R.id.nav_orders, R.id.nav_settings
+  // Keep each destination paired with its Android navigation view.
+  private static final class Tab {
+    final DemoRoute route;
+    final int viewId;
+
+    Tab(DemoRoute route, int viewId) {
+      this.route = route;
+      this.viewId = viewId;
+    }
+  }
+
+  private static final Tab[] TABS = {
+    new Tab(DemoRoute.HOME, R.id.nav_home),
+    new Tab(DemoRoute.INBOX, R.id.nav_inbox),
+    new Tab(DemoRoute.CATALOG, R.id.nav_catalog),
+    new Tab(DemoRoute.ORDERS, R.id.nav_orders),
+    new Tab(DemoRoute.SETTINGS, R.id.nav_settings)
   };
 
   @Override
@@ -30,7 +55,7 @@ public final class MainActivity extends Activity {
     demoVisible = false;
     if (state != null) {
       demoVisible = state.getBoolean("demoVisible", false);
-      page = state.getInt("page");
+      page = DemoRoute.fromSavedValue(state.getInt("page"));
       channel = state.getInt("channel");
       contact = state.getString("contact");
     }
@@ -40,7 +65,7 @@ public final class MainActivity extends Activity {
   @Override
   protected void onSaveInstanceState(Bundle s) {
     s.putBoolean("demoVisible", demoVisible);
-    s.putInt("page", page);
+    s.putInt("page", page.savedValue());
     s.putInt("channel", channel);
     s.putString("contact", contact);
     super.onSaveInstanceState(s);
@@ -67,18 +92,17 @@ public final class MainActivity extends Activity {
   }
 
   public void openLegacyOnline() {
-    startActivity(
-        new android.content.Intent(this, com.salessathi.frontend.online.ui.CloudActivity.class));
+    startActivity(new android.content.Intent(this, CloudActivity.class));
   }
 
-  public void enterDemo(int next) {
+  public void enterDemo(DemoRoute next) {
     entered = true;
     demoVisible = true;
     store.enter();
     go(next);
   }
 
-  public void go(int route) {
+  public void go(DemoRoute route) {
     page = route;
     contact = null;
     render();
@@ -114,17 +138,20 @@ public final class MainActivity extends Activity {
 
   @Override
   public void onBackPressed() {
-    if (!demoVisible) { super.onBackPressed(); return; }
+    if (!demoVisible) {
+      super.onBackPressed();
+      return;
+    }
     if (contact != null) {
       closeChat();
-    } else if (page == 5) {
-      go(4);
-    } else if (page != 0 && entered) {
-      go(0);
-    } else if (demoVisible) {
+    } else if (page == DemoRoute.CHANNELS) {
+      go(DemoRoute.SETTINGS);
+    } else if (page != DemoRoute.HOME && entered) {
+      go(DemoRoute.HOME);
+    } else {
       demoVisible = false;
       render();
-    } else super.onBackPressed();
+    }
   }
 
   public void render() {
@@ -134,27 +161,26 @@ public final class MainActivity extends Activity {
     }
     setContentView(R.layout.activity_main);
     slot = findViewById(R.id.screen_slot);
-    for (int k = 0; k < TABS.length; k++) {
-      final int route = k;
-      TextView v = findViewById(TABS[k]);
-      v.setSelected(k == page || (page == 5 && k == 4));
-      v.setOnClickListener(view -> go(route));
+    for (Tab tab : TABS) {
+      TextView v = findViewById(tab.viewId);
+      v.setSelected(tab.route == page.selectedTab());
+      v.setOnClickListener(view -> go(tab.route));
     }
     switch (page) {
-      case 1:
+      case INBOX:
         if (contact == null) new InboxScreen(this).show();
         else new ChatScreen(this).show();
         break;
-      case 2:
+      case CATALOG:
         new ProductsScreen(this).show();
         break;
-      case 3:
+      case ORDERS:
         new OrdersScreen(this).show();
         break;
-      case 4:
+      case SETTINGS:
         new SettingsScreen(this).show();
         break;
-      case 5:
+      case CHANNELS:
         new ChannelsScreen(this).show();
         break;
       default:
