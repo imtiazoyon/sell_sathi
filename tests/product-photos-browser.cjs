@@ -28,10 +28,10 @@ try{
  await page.locator('[data-form=product] [name=stock]').fill('3');
  await page.locator('[data-form=product] [name=photo]').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:png});
  await page.locator('[data-form=product] [type=submit]').click();
- await page.locator('.product-photo').waitFor({timeout:10000});await page.waitForFunction(()=>document.querySelector('.product-photo')?.naturalWidth>0);
+ await page.locator('.product-photo').waitFor({timeout:10000});await page.locator('.product-photo[src^="blob:"]').waitFor();assert(await page.locator('.product-photo').evaluate(img=>img.naturalWidth>0 || img.decode().then(()=>img.naturalWidth>0)));
  assert.equal(uploads,1);assert.equal(data.products[0].stock,3);
  await page.locator('[data-photo-upload]').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:png});
- await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('ছবি সেভ হয়েছে'));
+ await page.locator('#status').filter({hasText:'ছবি সেভ হয়েছে'}).waitFor();
  assert.equal(uploads,2);assert.equal(data.products[0].stock,3);
  await page.locator('[data-page=home]').click();assert.equal(await page.locator('.product-photo').count(),0);
  console.log('PASS mobile web add product + compressed JPEG upload, authenticated image render, replacement, stock unchanged and no legacy product in Home');

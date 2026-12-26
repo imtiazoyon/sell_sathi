@@ -89,12 +89,12 @@ try {
       } catch(e){return route.fulfill({status:400,json:{message:e.message}})}
     }
     const f=url.pathname==="/"?"live.html":url.pathname.slice(1);
-    assert(["live.html","live.js","agent.js","messenger-inbox.js","market-products.js","brain-agent.js","controller-inbox.css"].includes(f)||/^market-control\/modules\/[a-z-]+\.js$/.test(f));
+    assert(/^(?:[a-z][a-z0-9-]*\/)*[a-z][a-z0-9-]*\.(?:html|js|css|svg)$/.test(f));
     return route.fulfill({status:200,contentType:f.endsWith(".js")?"application/javascript":f.endsWith(".css")?"text/css":"text/html",
       body:readFileSync("web/"+f,"utf8").replace(/https:\/\/gkugkjjgjamxqbfmbfzn\.supabase\.co/g,origin),
       headers:{"Content-Security-Policy":"default-src 'self' data: blob:;style-src 'self' 'unsafe-inline';script-src 'self';connect-src 'self';img-src 'self' data: blob:"}});
   });
-  const idle=()=>page.waitForFunction(()=>!document.body.hasAttribute("aria-busy"));
+  const idle=()=>page.locator("body[aria-busy=true]").waitFor({state:"hidden"});
   await page.goto(origin+"/");await page.locator("#auth-form [name=email]").fill("synthetic@example.invalid");await page.locator("#auth-form [name=password]").fill("synthetic-password");
   await page.locator("#auth-submit").click();await idle();
   await page.locator('[data-page=settings]').click();await idle();
@@ -110,7 +110,7 @@ try {
   assert.equal(await page.locator('[data-inbox-thread]').count(),2);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
   await page.locator('[data-page=settings]').click();await idle();
-  await page.locator('[data-logout]').filter({visible:true}).first().click();await idle();
+  await page.locator('[data-logout]:visible').first().click();await idle();
   assert.equal(await page.locator('[data-inbox-thread]').count(),0);
   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
   console.log("PASS actual 390px web login, settings, inbox, conversation, refresh, navigation, logout, no hosted traffic");

@@ -1,24 +1,65 @@
-# SalesSathiFrontend — developer handoff
+# SalesSathi Controller
 
-Android 8+, Java + Android XML. App ID: com.salessathi.frontend. This is an offline preview: no backend credentials, permissions or real message transmission. The previous SalesSathi demo is a separate project/package.
+SalesSathi is a merchant's business-control dashboard. It manages its own shop
+and connects independently authenticated SalesSathi Market stores. It is
+**not** the customer storefront.
 
-| Area | Java in `app/src/main/java/com/salessathi/frontend/` | XML in `app/src/main/res/layout/` |
-| --- | --- | --- |
-| App shell and navigation | MainActivity.java | activity_main.xml |
-| Demo login | ui/LoginScreen.java | screen_login.xml |
-| Dashboard and paid sales | ui/HomeScreen.java | screen_home.xml |
-| Channel tabs and contacts | ui/InboxScreen.java | screen_inbox.xml |
-| Conversation and local replies | ui/ChatScreen.java | screen_chat.xml |
-| Catalog and inventory | ui/ProductsScreen.java | screen_products.xml |
-| Order, consent, stock, and recorded payments | ui/OrdersScreen.java | screen_orders.xml |
-| Settings and shop | ui/SettingsScreen.java | screen_settings.xml |
-| Meta channel setup preview | ui/ChannelsScreen.java | screen_channels.xml |
-| Demo completion | ui/DemoChecklistScreen.java | dialog_demo_checklist.xml |
+## Where to work
 
-Common view and form helpers are in `ui/Screen.java`. Static sections and navigation use XML; variable-length rows and dialogs are created from data at runtime. Shared colors and layout style attributes are in `res/values/frontend_styles.xml` and `res/drawable/front_*.xml`. The app-level theme is in `res/values/styles.xml`. `data/DemoStore.java` owns locally persisted model data and keeps the same preference names and keys as the prior build.
+| Project | Repository / branch | Role |
+|---|---|---|
+| Controller web (this branch) | [imtiazoyon/sell_sathi · salessathi-web](https://github.com/imtiazoyon/sell_sathi/tree/salessathi-web) | Merchant dashboard, inbox, Agent, settings, Cloudflare Worker |
+| Native Android | [imtiazoyon/sell_sathi · salessathi-android-online](https://github.com/imtiazoyon/sell_sathi/tree/salessathi-android-online) | Android app and its Java/XML sources |
+| E-commerce | [imtiazoyon/Sell_sathi_E-commerce- · main](https://github.com/imtiazoyon/Sell_sathi_E-commerce-/tree/main) | Independent customer storefront and Seller Center |
 
-## Build and test
-Open the root (the folder with settings.gradle) in Android Studio. Use SDK Platform 35, Gradle 8.9, and Gradle JDK 17 or 21. If needed, set Android Studio to use the project's installed local Gradle 8.9/JDK 21 to build offline. Run `assembleDebug`, then install `app/build/outputs/apk/debug/app-debug.apk` on an Android 8+ device. This is not a Play Store release.
+Start with [Architecture](docs/ARCHITECTURE.md) for file ownership and
+[Development & maintenance](docs/DEVELOPMENT.md) for local tests and debugging.
+The older Android source carried on this branch is historical; maintain the
+online Android app on its own branch.
 
-Smoke test on test data: enter Demo; name the shop; edit a product; open a chat in each channel; confirm a draft order and verify stock; record payment and verify dashboard sales; check that channel setup remains disconnected and the demo checklist can be completed.
+## Source map
 
+```text
+web/
+  index.html, live.html       Stable dashboard entry pages
+  live.js                    Controller entry/bootstrap
+  styles/                    Page and connection styles
+  modules/
+    controller/              Session, state, views, actions, routing and photos
+    features/                AI, business, catalog, inbox and security
+  market-control/            Embedded Market panel and integration adapter
+  staff-portal.html          Separate staff portal
+worker/                     Server-side Agent, AI usage and permissions
+backend/migrations/         Controller schema SQL; ordered, do not re-run live
+supabase/functions/         Controller project Edge Functions
+tests/                      Synthetic browser, SQL and Worker regressions
+scripts/                    Validation and developer tooling
+docs/                       Architecture, features and development guidance
+wrangler.jsonc              Worker routes, assets, bindings and scheduler
+app/, gradle*               Historical Android code; not the web deploy target
+```
+
+The Controller web runs as browser ES modules (no frontend compilation);
+Cloudflare serves `web/` and runs `worker/index.mjs`. The existing production
+Worker is `sell-sathi`. The Market project owns its catalog, orders and inbox;
+the Controller requests authorized actions and never copies those records into
+its own database.
+
+## Quick start
+
+Install the development tools listed in [Development](docs/DEVELOPMENT.md),
+then run tests with synthetic data. Do not point development fixtures at
+production. Runtime hosting does not require Node dependencies; Node is used
+for local tests and Wrangler validation only.
+
+```sh
+node scripts/validate-store-connectors.mjs
+node tests/product-photos-unit.cjs
+MARKET_SOURCE=/path/to/Sell_sathi_E-commerce- \
+  node tests/market-control-local.mjs
+```
+
+Cloudflare, Meta and Supabase privileged credentials belong in their secret
+managers, not Git or frontend code. Business/payment/channel features can have
+different readiness states; local fixture success does not imply production
+provider approval.

@@ -1,14 +1,6 @@
-# SalesSathi web demo
+# SalesSathi Controller frontend
 
-This is a static browser-local demo. Serve this folder over HTTP (for instance, from the repository root run `python -m http.server 8000 --directory web` and open `http://localhost:8000`). No dependencies or build command are required. For static hosting, publish the `web` directory.
-
-Use Demo mode to add sample products, confirm or cancel orders, record payment,
-and try the simulated inbox. State is saved to localStorage in the current browser.
-No real credentials, customer data, payments, chat, Android sync, or Supabase
-connection are included. Do not enter real customer information in the demo.
-
-For the next milestone, use an authenticated shared API and the PostgreSQL
-schema in `backend/`. Do not include database credentials in this frontend.
+See [architecture](../docs/ARCHITECTURE.md) and [developer guide](../docs/DEVELOPMENT.md). The live entry points are index.html and live.html; live.js boots browser ES modules under modules/controller/ and modules/features/. The embedded market-control/ panel retains its integration-specific implementation. app.js remains the historical browser-local demo; it is not the production dashboard.
 
 ## E-commerce Market Control
 
