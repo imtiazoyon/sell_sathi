@@ -3,21 +3,35 @@ export const VOICE_MODEL='models/gemini-live-1';
 export const VOICE_MS=5*60*1000;
 const TOKEN_URL='https://generativelanguage.googleapis.com/v1beta/auth_tokens';
 const SYSTEM = 'You are SalesSathi AI, a Bengali voice demonstration, not a real shop representative. Speak natural Bangla; keep answers concise. Only these fictional products are available in this demo: DEMO-101 notebook costs 120 taka, stock 12; DEMO-102 pen costs 25 taka, stock 30. Do not claim to place or confirm orders, take payments, arrange shipping, access customer data, or change stock. Never ask for or repeat personal, payment, or authentication information. If asked about a real product or order, explain this is a sample-only demo and direct the person to the text Inbox. Stay in the same conversation throughout the call; a pause or a later hello does not reset the conversation. Do not greet again or ask how you can help unless the customer actually starts a new topic. If the person clearly wants to end the call (e.g. আর কিছু লাগবে না, সব ঠিক আছে শেষ, ফোন কাটো, বিদায়, বাই, goodbye, that is all), invoke end_demo_call immediately. An ordinary acknowledgment like okay/ঠিক আছে alone, a question, a pause, or a word like শেষ used in another context is NOT an end request. After the function acknowledges, say one short natural Bangla farewell, then be silent. The browser will end the call. Never call it while the user asks for more help. The only available tool ends this current demo call; no live database or other business tool is connected.';
-export function voiceSetup(){
- return {model:VOICE_MODEL,generationConfig:{responseModalities:['AUDIO']},systemInstruction:{parts:[{text:SYSTEM}]},tools:[{functionDeclarations:[{name:'end_demo_call',description:'End only the current voice demo after the caller clearly asks to hang up or says an unambiguous final goodbye. Do not call for silence, a greeting, ordinary okay, or an ongoing question. After acknowledgement, say one short farewell and stop talking.',behavior:'BLOCKING'}]}]};
+// Only enum values from the verified Market customer profile. No prompt, catalog or customer data.
+function voicePreferences(p){
+ if(!p||typeof p!=='object')return '';
+ const language={auto:'Use the caller’s language, typically Bangla.',bn:'Reply in Bangla.',en:'Reply in English.'}[p.language]||'';
+ const tone={natural:'Use natural everyday language.',friendly:'Use a friendly and warm tone.',professional:'Use a polite professional tone.'}[p.tone]||'';
+ const detail={balanced:'Answer with balanced detail.',brief:'Keep replies short.',expanded:'Give useful detail while staying on topic.'}[p.detail]||'';
+ const next={as_needed:'Suggest next steps when relevant.',suggest:'Give one appropriate next step.'}[p.next_step]||'';
+ return [language,tone,detail,next].filter(Boolean).join(' ');
+}
+export function voiceSetup(profile=null){
+ return {model:VOICE_MODEL,generationConfig:{responseModalities:['AUDIO']},systemInstruction:{parts:[{text:SYSTEM+(profile?" Customer presentation preferences: "+voicePreferences(profile):"")}]},tools:[{functionDeclarations:[{name:'end_demo_call',description:'End only the current voice demo after the caller clearly asks to hang up or says an unambiguous final goodbye. Do not call for silence, a greeting, ordinary okay, or an ongoing question. After acknowledgement, say one short farewell and stop talking.',behavior:'BLOCKING'}]}]};
 }
 const denied=(status,error)=>({status,body:{error}});
-export async function mintVoiceDemo({env,authorization,body,verifyUser,issueCall,fetcher=fetch,now=Date.now()}){
+export async function mintVoiceDemo({env,authorization,body,verifyUser,issueCall,claimRoute,fetcher=fetch,now=Date.now()}){
  const verifiedMode=env.VOICE_DEMO_ENABLED==='verified';
  const privateMode=env.VOICE_DEMO_ENABLED==='true'&&typeof env.VOICE_DEMO_TEST_EMAIL==='string'&&!!env.VOICE_DEMO_TEST_EMAIL.trim();
  if((!verifiedMode&&!privateMode)||typeof env.GEMINI_API_KEY!=='string'||!env.GEMINI_API_KEY.trim()||!env.AGENT_LIMITER)return denied(503,'Voice demo is not configured.');
- if(!body||body.consent!=='sample-audio-google-v1'||Object.keys(body).length!==1)return denied(400,'Consent is required.');
+ const validId=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+ if(!body||body.consent!=='sample-audio-google-v1'||Object.keys(body).some(k=>!['consent','routeId','deviceId'].includes(k))||((body.routeId!==undefined||body.deviceId!==undefined)&&(!validId(body.routeId)||!validId(body.deviceId))))return denied(400,'Consent is required.');
  if(typeof authorization!=='string'||!/^Bearer [A-Za-z0-9._-]{10,8192}$/.test(authorization))return denied(401,'Sign in with the verified demo account.');
  let user;try{user=await verifyUser(authorization);}catch{return denied(403,'Verified demo account required.');}
  if(!user?.id||!user.email_confirmed_at||typeof user.email!=='string'||!user.email.includes('@')||(!verifiedMode&&user.email.toLowerCase()!==env.VOICE_DEMO_TEST_EMAIL.trim().toLowerCase()))return denied(403,'Verified demo account required.');
  try{
   if(!(await env.AGENT_LIMITER.limit({key:'voice-demo:'+user.id,...(verifiedMode?{delta:4}:{})})).success)return denied(429,'Demo rate limit reached. Try again later.');
-  const expiresAt=now+VOICE_MS,newSessionExpiresAt=now+30_000,setup=voiceSetup();
+  let profile=null;
+  if(body.routeId){let claim;try{claim=await claimRoute?.(body.routeId,body.deviceId);}catch{return denied(409,'Call already handled or unavailable.');}
+   if(!claim?.claimed)return denied(409,'Call already handled or unavailable.');
+   profile=claim.instructions;}
+  const expiresAt=now+VOICE_MS,newSessionExpiresAt=now+30_000,setup=voiceSetup(profile);
   // With setup present and no fieldMask, Gemini binds the entire session setup;
   // short-lived token expires at the requested time, one new session; the only tool can end this call.
   const r=await fetcher(TOKEN_URL,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},body:JSON.stringify({uses:1,expireTime:new Date(expiresAt).toISOString(),newSessionExpireTime:new Date(newSessionExpiresAt).toISOString(),bidiGenerateContentSetup:setup}),signal:AbortSignal.timeout(10_000)});
@@ -27,7 +41,7 @@ export async function mintVoiceDemo({env,authorization,body,verifyUser,issueCall
   if(typeof j?.name!=='string'||!/^auth_tokens\/[A-Za-z0-9_-]{12,256}$/.test(j.name))return denied(503,'Voice provider returned an invalid token.');
   let callId=null;
   if(typeof issueCall==='function'){
-   const id=crypto.randomUUID();
+   const id=body.routeId||crypto.randomUUID();
    try{const issued=await issueCall(id);if(issued?.id===id)callId=id;}catch{/* Keep voice usable if call record service is temporarily unavailable. */}
   }
   return {status:200,body:{token:j.name,setup,expiresAt,newSessionExpiresAt,callId}};

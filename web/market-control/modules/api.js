@@ -3,7 +3,7 @@ import {state} from './state.js';
 import {session,currentAccess,logoutAccount} from './account-session.js';
 import {ensureMain,matches,clearBinding} from './main-owner.js';
 import {toast,requestRender} from './ui.js';
-const allowed=new Set(['account_snapshot','account_action','market_chat_list','market_chat_history','market_chat_send','account_product_variant','account_coupons','account_coupon_save','account_agent_order','market_ai_instructions_save','market_chat_mark_read','market_chat_customer_history','market_notification_feed','controller_finance_report','controller_ai_usage_report','controller_backup_snapshot','controller_cost_save','controller_expense_add','controller_expense_void','account_bulk_catalog','controller_staff_owner_list','controller_staff_save','controller_staff_revoke']);
+const allowed=new Set(['market_human_call_create','market_human_call_poll','market_human_call_action','market_human_call_history','market_voice_call_records','account_snapshot','account_action','market_chat_list','market_chat_history','market_chat_send','account_product_variant','account_coupons','account_coupon_save','account_agent_order','market_ai_instructions_save','market_chat_mark_read','market_chat_customer_history','market_notification_feed','controller_finance_report','controller_ai_usage_report','controller_backup_snapshot','controller_cost_save','controller_expense_add','controller_expense_void','account_bulk_catalog','controller_staff_owner_list','controller_staff_save','controller_staff_revoke']);
 // Source of truth is always Market. The two Supabase projects never receive
 // each other's tokens. SalesSathi owner and verified Market admin must match.
 export async function rpc(n,args={}){

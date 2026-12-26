@@ -48,7 +48,7 @@ async function voiceDemoRoute(req,env,fetcher){
  if(req.headers.has('X-Market-Authorization'))return customerResponse({error:'Invalid credentials'},400);
  try{
   const body=JSON.parse(await readLimited(req,1024));
-  const result=await mintVoiceDemo({env,authorization:req.headers.get('Authorization'),body,verifyUser:token=>db('market','/auth/v1/user',token,null,fetcher),issueCall:id=>db('market','/rest/v1/rpc/market_voice_call_issue',req.headers.get('Authorization'),{p_call:id,p_secret:env.CUSTOMER_AI_WRITE_SECRET},(url,opts)=>fetcher(url,{...opts,signal:AbortSignal.timeout(2500)})),fetcher});
+  const result=await mintVoiceDemo({env,authorization:req.headers.get('Authorization'),body,verifyUser:token=>db('market','/auth/v1/user',token,null,fetcher),claimRoute:(id,device)=>db('market','/rest/v1/rpc/market_human_call_ai',req.headers.get('Authorization'),{p_id:id,p_device:device,p_secret:env.CUSTOMER_AI_WRITE_SECRET},fetcher),issueCall:id=>db('market','/rest/v1/rpc/market_voice_call_issue',req.headers.get('Authorization'),{p_call:id,p_secret:env.CUSTOMER_AI_WRITE_SECRET},(url,opts)=>fetcher(url,{...opts,signal:AbortSignal.timeout(2500)})),fetcher});
   return customerResponse(result.body,result.status);
  }catch(e){return customerResponse({error:'Invalid voice demo request.'},e.status===413?413:400);}
 }
@@ -109,8 +109,12 @@ export async function processDue(env,fetcher=fetch,ctx){
  }catch{ await usage?.finish('failed');return {saved:false}; }
 }
 
+export async function expireHumanCalls(env,fetcher=fetch){
+ if(!/^[0-9a-f]{64}$/.test(env.CUSTOMER_AI_WRITE_SECRET||''))return;
+ try{await scheduledRpc('market_human_call_expire',{p_secret:env.CUSTOMER_AI_WRITE_SECRET},fetcher,AbortSignal.timeout(2500));}catch{}
+}
 export function createWorker(fetcher=fetch){
- return {async scheduled(_event,env,ctx){await processDue(env,fetcher,ctx)},async fetch(req,env,ctx){
+ return {async scheduled(_event,env,ctx){await Promise.all([processDue(env,fetcher,ctx),expireHumanCalls(env,fetcher)])},async fetch(req,env,ctx){
   const path=new URL(req.url).pathname;
   if(!path.startsWith('/api/agent/'))return env.ASSETS.fetch(req);
   if(path==='/api/agent/voice-demo')return voiceDemoRoute(req,env,fetcher);

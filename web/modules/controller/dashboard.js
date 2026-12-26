@@ -1,3 +1,4 @@
+import {calls} from '../../market-control/modules/voice/calling.js';
 // Controller loading, rendering and serialized busy-state action execution.
 import { esc, note, show, $ } from './ui.js';
 import { access, rpc } from './session.js';
@@ -114,6 +115,7 @@ export const titles = {
 };
 
 export function render() {
+  calls.listen();
   const storeContext = $('active-store-context');
   if (storeContext)
     storeContext.innerHTML =
