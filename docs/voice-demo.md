@@ -55,3 +55,12 @@ Official docs:
 - <https://aistudio.google.com/docs/live-api/capabilities>
 - <https://aistudio.google.com/docs/rate-limits#gemini-live-1>
 - <https://aistudio.google.com/docs/pricing#gemini-live-1>
+
+Call metadata requires the additive E-commerce `backend/voice_call_records.sql`
+migration. After successful Gemini token minting, the Worker requests an
+authenticated server-issued call record (using the existing server writer
+secret, never the Gemini API key as the database credential). Only its UUID
+returns to the browser; no customer snapshot is loaded. If call metadata
+issuance temporarily fails, the voice call remains usable and the client
+states that its call record is unavailable. Start/end reports are bounded
+and idempotent, and no text messages, transcripts or recordings are created.

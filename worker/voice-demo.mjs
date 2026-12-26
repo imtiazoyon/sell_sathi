@@ -7,7 +7,7 @@ export function voiceSetup(){
  return {model:VOICE_MODEL,generationConfig:{responseModalities:['AUDIO']},systemInstruction:{parts:[{text:SYSTEM}]},tools:[{functionDeclarations:[{name:'end_demo_call',description:'End only the current voice demo after the caller clearly asks to hang up or says an unambiguous final goodbye. Do not call for silence, a greeting, ordinary okay, or an ongoing question. After acknowledgement, say one short farewell and stop talking.',behavior:'BLOCKING'}]}]};
 }
 const denied=(status,error)=>({status,body:{error}});
-export async function mintVoiceDemo({env,authorization,body,verifyUser,fetcher=fetch,now=Date.now()}){
+export async function mintVoiceDemo({env,authorization,body,verifyUser,issueCall,fetcher=fetch,now=Date.now()}){
  const verifiedMode=env.VOICE_DEMO_ENABLED==='verified';
  const privateMode=env.VOICE_DEMO_ENABLED==='true'&&typeof env.VOICE_DEMO_TEST_EMAIL==='string'&&!!env.VOICE_DEMO_TEST_EMAIL.trim();
  if((!verifiedMode&&!privateMode)||typeof env.GEMINI_API_KEY!=='string'||!env.GEMINI_API_KEY.trim()||!env.AGENT_LIMITER)return denied(503,'Voice demo is not configured.');
@@ -25,6 +25,11 @@ export async function mintVoiceDemo({env,authorization,body,verifyUser,fetcher=f
   if(!r.ok)return denied(503,'Voice provider unavailable. Check the free-tier API setup.');
   const j=await r.json();
   if(typeof j?.name!=='string'||!/^auth_tokens\/[A-Za-z0-9_-]{12,256}$/.test(j.name))return denied(503,'Voice provider returned an invalid token.');
-  return {status:200,body:{token:j.name,setup,expiresAt,newSessionExpiresAt}};
+  let callId=null;
+  if(typeof issueCall==='function'){
+   const id=crypto.randomUUID();
+   try{const issued=await issueCall(id);if(issued?.id===id)callId=id;}catch{/* Keep voice usable if call record service is temporarily unavailable. */}
+  }
+  return {status:200,body:{token:j.name,setup,expiresAt,newSessionExpiresAt,callId}};
  }catch{return denied(503,'Voice provider unavailable. Try again later.');}
 }

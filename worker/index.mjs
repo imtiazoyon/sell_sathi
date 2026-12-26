@@ -48,7 +48,7 @@ async function voiceDemoRoute(req,env,fetcher){
  if(req.headers.has('X-Market-Authorization'))return customerResponse({error:'Invalid credentials'},400);
  try{
   const body=JSON.parse(await readLimited(req,1024));
-  const result=await mintVoiceDemo({env,authorization:req.headers.get('Authorization'),body,verifyUser:token=>db('market','/auth/v1/user',token,null,fetcher),fetcher});
+  const result=await mintVoiceDemo({env,authorization:req.headers.get('Authorization'),body,verifyUser:token=>db('market','/auth/v1/user',token,null,fetcher),issueCall:id=>db('market','/rest/v1/rpc/market_voice_call_issue',req.headers.get('Authorization'),{p_call:id,p_secret:env.CUSTOMER_AI_WRITE_SECRET},(url,opts)=>fetcher(url,{...opts,signal:AbortSignal.timeout(2500)})),fetcher});
   return customerResponse(result.body,result.status);
  }catch(e){return customerResponse({error:'Invalid voice demo request.'},e.status===413?413:400);}
 }
