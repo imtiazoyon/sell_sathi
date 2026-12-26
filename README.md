@@ -1,3 +1,21 @@
+# SalesSathi — Developer entry point
+
+This default branch is the **original offline Android preview**. It is retained for history; do not use it as the source of truth for the currently hosted application.
+
+## Start with the active project
+
+| Work to maintain | Repository / branch | Entry point |
+| --- | --- | --- |
+| SalesSathi Controller (web, AI Worker, channel and owner tools) | [sell_sathi / salessathi-web](https://github.com/imtiazoyon/sell_sathi/tree/salessathi-web) | [Developer README](https://github.com/imtiazoyon/sell_sathi/blob/salessathi-web/README.md) |
+| SalesSathi Android (live Controller entry and legacy/native screens) | [sell_sathi / salessathi-android-online](https://github.com/imtiazoyon/sell_sathi/tree/salessathi-android-online) | [Android developer README](https://github.com/imtiazoyon/sell_sathi/blob/salessathi-android-online/README.md) |
+| SalesSathi Market storefront and independent commerce database | [Sell_sathi_E-commerce- / main](https://github.com/imtiazoyon/Sell_sathi_E-commerce-/tree/main) | [Market developer README](https://github.com/imtiazoyon/Sell_sathi_E-commerce-/blob/main/README.md) |
+| Original offline Android prototype | `salessathi-initial` (this branch) | Historical notes below |
+| Meta pilot history | `salessathi-meta-pilot` | Reference only; active integration is maintained on the Controller branch |
+
+The Controller operates the Market without merging or copying its database. Keep deployment targets, credentials and migrations scoped to the correct project. Do not deploy this historical branch, commit passwords/API secrets or test against real customer records. The active branch readmes explain local development, tests, and troubleshooting.
+
+---
+
 # SalesSathiFrontend — developer handoff
 
 Android 8+, Java + Android XML. App ID: com.salessathi.frontend. This is an offline preview: no backend credentials, permissions or real message transmission. The previous SalesSathi demo is a separate project/package.
