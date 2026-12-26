@@ -49,7 +49,7 @@ public final class NativeControllerActivity extends Activity {
         },value->{if(value!=null){data=value;go(Route.HOME);}});
     }
     @Override protected void onResume(){super.onResume();foreground=true;if(data!=null&&!busy&&route==Route.HOME)refresh();handler.removeCallbacks(poll);handler.postDelayed(poll,12000);}
-    @Override protected void onPause(){foreground=false;handler.removeCallbacks(poll);super.onPause();}
+    @Override protected void onPause(){foreground=false;handler.removeCallbacks(poll);NativeViews.maskPassword(this,R.id.native_password,R.id.native_password_eye);NativeViews.maskPassword(this,R.id.native_market_password,R.id.native_market_password_eye);super.onPause();}
     @Override protected void onDestroy(){handler.removeCallbacksAndMessages(null);io.shutdown();super.onDestroy();}
     Route route(){return route;}
     JSONObject data(){return data;}

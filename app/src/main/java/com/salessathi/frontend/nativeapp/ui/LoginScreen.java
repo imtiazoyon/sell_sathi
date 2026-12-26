@@ -11,7 +11,7 @@ final class LoginScreen {
     final NativeControllerActivity a;
     LoginScreen(NativeControllerActivity a){this.a=a;}
     void show(){
-        View v=a.layout(R.layout.native_screen_login);
+        View v=a.layout(R.layout.native_screen_login);passwordEye(v,R.id.native_password,R.id.native_password_eye);
         click(v,R.id.native_login,()->{
             String e=text(v,R.id.native_email),p=((EditText)v.findViewById(R.id.native_password)).getText().toString();
             if(!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()||p.isEmpty()){a.notice("ইমেইল ও পাসওয়ার্ড দিন।");return;}
@@ -29,7 +29,7 @@ final class LoginScreen {
         click(v,R.id.native_shop_back,a::signInAgain);
     }
     void connect(){
-        View v=a.layout(R.layout.native_screen_connect);text(v,R.id.native_connect_owner,a.api.email());
+        View v=a.layout(R.layout.native_screen_connect);passwordEye(v,R.id.native_market_password,R.id.native_market_password_eye);text(v,R.id.native_connect_owner,a.api.email());
         click(v,R.id.native_connect,()->{EditText p=v.findViewById(R.id.native_market_password);String pass=p.getText().toString();
             if(pass.isEmpty()){a.notice("Market password দিন।");return;}p.setText("");a.connect(pass);});
         click(v,R.id.native_connect_back,a::signInAgain);

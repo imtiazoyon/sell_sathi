@@ -34,5 +34,24 @@ final class NativeViews {
     static String status(JSONObject o){return o.optInt("fulfillment_version")==1?o.optString("fulfillment_status",o.optString("status")):o.optString("status");}
     static String normalized(String s){return java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).trim();}
     static void watch(EditText e,Runnable action){e.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){action.run();}public void afterTextChanged(Editable s){}});}
+    static void maskPassword(android.app.Activity activity,int inputId,int eyeId){
+        EditText input=activity.findViewById(inputId);ImageButton button=activity.findViewById(eyeId);
+        if(input==null||button==null)return;
+        input.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());
+        button.setImageResource(com.salessathi.frontend.R.drawable.native_eye);
+        button.setContentDescription("পাসওয়ার্ড দেখুন");
+    }
+    static void passwordEye(View root,int inputId,int eyeId){
+        EditText input=root.findViewById(inputId);ImageButton button=root.findViewById(eyeId);
+        input.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());
+        button.setOnClickListener(v->{
+            int start=input.getSelectionStart(),end=input.getSelectionEnd();
+            boolean show=input.getTransformationMethod()!=null;
+            input.setTransformationMethod(show?null:android.text.method.PasswordTransformationMethod.getInstance());
+            if(start>=0&&end>=0)input.setSelection(start,end);
+            button.setImageResource(show?com.salessathi.frontend.R.drawable.native_eye_off:com.salessathi.frontend.R.drawable.native_eye);
+            button.setContentDescription(show?"পাসওয়ার্ড লুকান":"পাসওয়ার্ড দেখুন");
+        });
+    }
     static String value(JSONObject o,String key){return o==null||o.isNull(key)?"":o.optString(key);}
 }
