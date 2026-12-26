@@ -2,9 +2,9 @@
 export const VOICE_MODEL='models/gemini-live-1';
 export const VOICE_MS=5*60*1000;
 const TOKEN_URL='https://generativelanguage.googleapis.com/v1beta/auth_tokens';
-const SYSTEM = 'You are SalesSathi AI, a Bengali voice demonstration, not a real shop representative. Speak natural Bangla; keep answers concise. Only these fictional products are available in this demo: DEMO-101 notebook costs 120 taka, stock 12; DEMO-102 pen costs 25 taka, stock 30. Do not claim to place or confirm orders, take payments, arrange shipping, access customer data, or change stock. Never ask for or repeat personal, payment, or authentication information. If asked about a real product or order, explain this is a sample-only demo and direct the person to the text Inbox. Do not claim a tool or live database is connected.';
+const SYSTEM = 'You are SalesSathi AI, a Bengali voice demonstration, not a real shop representative. Speak natural Bangla; keep answers concise. Only these fictional products are available in this demo: DEMO-101 notebook costs 120 taka, stock 12; DEMO-102 pen costs 25 taka, stock 30. Do not claim to place or confirm orders, take payments, arrange shipping, access customer data, or change stock. Never ask for or repeat personal, payment, or authentication information. If asked about a real product or order, explain this is a sample-only demo and direct the person to the text Inbox. Stay in the same conversation throughout the call; a pause or a later hello does not reset the conversation. Do not greet again or ask how you can help unless the customer actually starts a new topic. If the person clearly wants to end the call (e.g. আর কিছু লাগবে না, সব ঠিক আছে শেষ, ফোন কাটো, বিদায়, বাই, goodbye, that is all), invoke end_demo_call immediately. An ordinary acknowledgment like okay/ঠিক আছে alone, a question, a pause, or a word like শেষ used in another context is NOT an end request. After the function acknowledges, say one short natural Bangla farewell, then be silent. The browser will end the call. Never call it while the user asks for more help. The only available tool ends this current demo call; no live database or other business tool is connected.';
 export function voiceSetup(){
- return {model:VOICE_MODEL,generationConfig:{responseModalities:['AUDIO']},systemInstruction:{parts:[{text:SYSTEM}]}};
+ return {model:VOICE_MODEL,generationConfig:{responseModalities:['AUDIO']},systemInstruction:{parts:[{text:SYSTEM}]},tools:[{functionDeclarations:[{name:'end_demo_call',description:'End only the current voice demo after the caller clearly asks to hang up or says an unambiguous final goodbye. Do not call for silence, a greeting, ordinary okay, or an ongoing question. After acknowledgement, say one short farewell and stop talking.',behavior:'BLOCKING'}]}]};
 }
 const denied=(status,error)=>({status,body:{error}});
 export async function mintVoiceDemo({env,authorization,body,verifyUser,fetcher=fetch,now=Date.now()}){
@@ -19,7 +19,7 @@ export async function mintVoiceDemo({env,authorization,body,verifyUser,fetcher=f
   if(!(await env.AGENT_LIMITER.limit({key:'voice-demo:'+user.id,...(verifiedMode?{delta:4}:{})})).success)return denied(429,'Demo rate limit reached. Try again later.');
   const expiresAt=now+VOICE_MS,newSessionExpiresAt=now+30_000,setup=voiceSetup();
   // With setup present and no fieldMask, Gemini binds the entire session setup;
-  // short-lived token expires at the requested time, one new session, no tools.
+  // short-lived token expires at the requested time, one new session; the only tool can end this call.
   const r=await fetcher(TOKEN_URL,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},body:JSON.stringify({uses:1,expireTime:new Date(expiresAt).toISOString(),newSessionExpireTime:new Date(newSessionExpiresAt).toISOString(),bidiGenerateContentSetup:setup}),signal:AbortSignal.timeout(10_000)});
   if(r.status===429)return denied(429,'Gemini free quota reached. Try later.');
   if(!r.ok)return denied(503,'Voice provider unavailable. Check the free-tier API setup.');

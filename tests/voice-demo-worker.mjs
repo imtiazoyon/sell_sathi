@@ -14,7 +14,7 @@ const worker=createWorker(async(url,opts)=>{
  assert.equal(body.uses,1);assert(Date.parse(body.expireTime)-Date.now()<=VOICE_MS);assert(Date.parse(body.newSessionExpireTime)-Date.now()<=30_000);
  assert.equal(body.bidiGenerateContentSetup.model,VOICE_MODEL);
  assert.deepEqual(body.bidiGenerateContentSetup.generationConfig.responseModalities,['AUDIO']);
- assert(!JSON.stringify(body).includes(email));assert(!JSON.stringify(body).includes(token));assert.equal(body.bidiGenerateContentSetup.tools,undefined);
+ assert(!JSON.stringify(body).includes(email));assert(!JSON.stringify(body).includes(token));assert.equal(body.bidiGenerateContentSetup.tools.length,1);assert.deepEqual(body.bidiGenerateContentSetup.tools[0].functionDeclarations.map(x=>x.name),['end_demo_call']);assert.equal(body.bidiGenerateContentSetup.tools[0].functionDeclarations[0].behavior,'BLOCKING');assert(body.bidiGenerateContentSetup.systemInstruction.parts[0].text.includes('NOT an end request'));
  return Response.json(providerStatus===200?{name:'auth_tokens/synthetic-token-12345678'}:{error:'do-not-leak'},{status:providerStatus});
 });
 const req=(over={})=>worker.fetch(new Request(url,{method:over.method??'POST',headers:{Origin:over.origin??origin,Authorization:over.auth??token,'Content-Type':'application/json'},...(over.method!=='OPTIONS'?{body:JSON.stringify(over.body??{consent:'sample-audio-google-v1'})}:{})}),over.env??env);

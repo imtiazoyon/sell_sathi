@@ -6,7 +6,7 @@ service, real order, or payment integration. Do not enable billing for the
 demo. Keep actual customers, their personal information, chat history and
 orders out of the pilot. There are two fictional catalog facts in the locked
 system instruction. No customer or product database snapshot is forwarded to
-Google, and no tools are supplied to the model.
+Google, and only the local end_demo_call tool is supplied, with no business or database tools.
 
 ## Setup (owner action, after both candidate versions are published)
 
@@ -38,7 +38,7 @@ admission; the Worker limiter is best effort, not a global daily counter.
 
 The Worker requests one scoped ephemeral token from Google's
 `v1beta/auth_tokens` endpoint using a server-side secret, locking an
-audio-only model setup with no tools. New sessions must start within 30 seconds;
+audio-only model setup with only the bounded end_demo_call tool. New sessions must start within 30 seconds;
 messages expire five minutes after issuance. Tokens are single-use, not logged,
 not stored in browser storage, and responses are no-store. The browser uses
 the constrained WebSocket endpoint. The server never relays/records speech.
