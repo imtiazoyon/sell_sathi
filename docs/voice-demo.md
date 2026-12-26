@@ -1,0 +1,59 @@
+# SalesSathi private Gemini Live pilot
+
+This is a five-minute, audio-only test of Gemini Live 1 (`gemini-live-1`).
+It is **disabled by default**. It is not a public customer call, telephone
+service, real order, or payment integration. Do not enable billing for the
+demo. Keep actual customers, their personal information, chat history and
+orders out of the pilot. There are two fictional catalog facts in the locked
+system instruction. No customer or product database snapshot is forwarded to
+Google, and no tools are supplied to the model.
+
+## Setup (owner action, after both candidate versions are published)
+
+1. Open Google AI Studio API Keys at <https://aistudio.google.com/api-keys>.
+   Create a restricted Gemini API key in a project that is on the **Free** tier.
+   Confirm the active project quota; do not upgrade or attach billing. The
+   published Free Tier allowance may differ from the project's actual limits.
+2. In the Cloudflare **sell-sathi** Worker, Settings → Variables and Secrets,
+   configure three **Secret** values, not preview bindings:
+   - `GEMINI_API_KEY` — the new restricted Gemini key.
+   - `VOICE_DEMO_TEST_EMAIL` — the precise verified E-commerce test
+     administrator's email.
+   - `VOICE_DEMO_ENABLED` — `true`.
+   Save/deploy. Never enter a long-lived Google API key in chat, repository,
+   browser storage or a screenshot. Do not remove other existing secrets.
+3. Sign in to the E-commerce Seller Center with that verified account. Go to
+   Inbox → AI Call Demo. Read the consent notice; only start with fictional test
+   speech. Ask for the notebook price or pen stock in Bangla. Try mute/unmute and
+   End call. Re-test on the actual Android phone and desktop.
+4. To disable: set `VOICE_DEMO_ENABLED` to `false` (existing tokens expire in
+   at most five minutes); revoke the dedicated key when removing the pilot.
+
+## Backend boundary
+
+`POST /api/agent/voice-demo` only accepts the exact Market origin and an
+authenticated Market bearer from the verified allowlisted account. The Worker
+checks identity via the existing Supabase Auth user endpoint, not a shop or
+order snapshot. The consent version is the only accepted JSON field.
+The existing Worker limiter and Gemini Free-project quota bound request
+admission; the Worker limiter is best effort, not a global daily counter.
+
+The Worker requests one scoped ephemeral token from Google's
+`v1beta/auth_tokens` endpoint using a server-side secret, locking an
+audio-only model setup with no tools. New sessions must start within 30 seconds;
+messages expire five minutes after issuance. Tokens are single-use, not logged,
+not stored in browser storage, and responses are no-store. The browser uses
+the constrained WebSocket endpoint. The server never relays/records speech.
+Google's Free Tier may use submitted audio/data to improve its services; the
+user must explicitly consent. Do not use real customer data in this demo.
+There are no schema changes, new Google payments or automatic delivery.
+
+Local verification: `node tests/voice-demo-worker.mjs`. Simulated provider;
+must still verify real Google key/session, actual Bengali audio quality,
+and a real Android phone before any customer rollout.
+
+Official docs:
+- <https://aistudio.google.com/docs/live-api/ephemeral-tokens>
+- <https://aistudio.google.com/docs/live-api/capabilities>
+- <https://aistudio.google.com/docs/rate-limits#gemini-live-1>
+- <https://aistudio.google.com/docs/pricing#gemini-live-1>

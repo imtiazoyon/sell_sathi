@@ -1,4 +1,5 @@
 import {converse,MODEL} from './brain.mjs';
+import {mintVoiceDemo} from './voice-demo.mjs';
 import {usageAttempt} from './ai-usage.mjs';
 const PROJECTS=Object.freeze({
  main:{base:'https://gkugkjjgjamxqbfmbfzn.supabase.co',key:'sb_publishable_V0D7xZGiLSxvuYZ4d5revw_X6Ey4aOu'},
@@ -39,6 +40,17 @@ const MARKET_ORIGIN='https://salessathi-commerce-lab.imtiazahmedoyon.workers.dev
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 function customerResponse(body,status=200){
  return Response.json(body,{status,headers:{'Access-Control-Allow-Origin':MARKET_ORIGIN,'Vary':'Origin','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+}
+async function voiceDemoRoute(req,env,fetcher){
+ if(req.headers.get('Origin')!==MARKET_ORIGIN)return json({error:'Origin denied'},403);
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':MARKET_ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Max-Age':'600','Vary':'Origin'}});
+ if(req.method!=='POST')return customerResponse({error:'Method not allowed'},405);
+ if(req.headers.has('X-Market-Authorization'))return customerResponse({error:'Invalid credentials'},400);
+ try{
+  const body=JSON.parse(await readLimited(req,1024));
+  const result=await mintVoiceDemo({env,authorization:req.headers.get('Authorization'),body,verifyUser:token=>db('market','/auth/v1/user',token,null,fetcher),fetcher});
+  return customerResponse(result.body,result.status);
+ }catch(e){return customerResponse({error:'Invalid voice demo request.'},e.status===413?413:400);}
 }
 async function customerRoute(req,env,fetcher,ctx){
  if(req.headers.get('Origin')!==MARKET_ORIGIN)return json({error:'Origin denied'},403);
@@ -101,6 +113,7 @@ export function createWorker(fetcher=fetch){
  return {async scheduled(_event,env,ctx){await processDue(env,fetcher,ctx)},async fetch(req,env,ctx){
   const path=new URL(req.url).pathname;
   if(!path.startsWith('/api/agent/'))return env.ASSETS.fetch(req);
+  if(path==='/api/agent/voice-demo')return voiceDemoRoute(req,env,fetcher);
   if(path==='/api/agent/customer')return customerRoute(req,env,fetcher,ctx);
   if(path!=='/api/agent/chat')return json({error:'Not found'},404);
   if(req.method!=='POST')return json({error:'Method not allowed'},405);

@@ -1,0 +1,28 @@
+// Isolated, opt-in voice pilot. Never loads a customer, order, or chat snapshot.
+export const VOICE_MODEL='models/gemini-live-1';
+export const VOICE_MS=5*60*1000;
+const TOKEN_URL='https://generativelanguage.googleapis.com/v1beta/auth_tokens';
+const SYSTEM = 'You are SalesSathi AI, a Bengali voice demonstration, not a real shop representative. Speak natural Bangla; keep answers concise. Only these fictional products are available in this demo: DEMO-101 notebook costs 120 taka, stock 12; DEMO-102 pen costs 25 taka, stock 30. Do not claim to place or confirm orders, take payments, arrange shipping, access customer data, or change stock. Never ask for or repeat personal, payment, or authentication information. If asked about a real product or order, explain this is a sample-only demo and direct the person to the text Inbox. Do not claim a tool or live database is connected.';
+export function voiceSetup(){
+ return {model:VOICE_MODEL,generationConfig:{responseModalities:['AUDIO']},systemInstruction:{parts:[{text:SYSTEM}]}};
+}
+const denied=(status,error)=>({status,body:{error}});
+export async function mintVoiceDemo({env,authorization,body,verifyUser,fetcher=fetch,now=Date.now()}){
+ if(env.VOICE_DEMO_ENABLED!=='true'||typeof env.GEMINI_API_KEY!=='string'||!env.GEMINI_API_KEY.trim()||typeof env.VOICE_DEMO_TEST_EMAIL!=='string'||!env.VOICE_DEMO_TEST_EMAIL.trim()||!env.AGENT_LIMITER)return denied(503,'Voice demo is not configured.');
+ if(!body||body.consent!=='sample-audio-google-v1'||Object.keys(body).length!==1)return denied(400,'Consent is required.');
+ if(typeof authorization!=='string'||!/^Bearer [A-Za-z0-9._-]{10,8192}$/.test(authorization))return denied(401,'Sign in with the verified demo account.');
+ let user;try{user=await verifyUser(authorization);}catch{return denied(403,'Verified demo account required.');}
+ if(!user?.id||!user.email_confirmed_at||typeof user.email!=='string'||user.email.toLowerCase()!==env.VOICE_DEMO_TEST_EMAIL.trim().toLowerCase())return denied(403,'This private demo is not enabled for your account.');
+ try{
+  if(!(await env.AGENT_LIMITER.limit({key:'voice-demo:'+user.id})).success)return denied(429,'Demo rate limit reached. Try again later.');
+  const expiresAt=now+VOICE_MS,newSessionExpiresAt=now+30_000,setup=voiceSetup();
+  // With setup present and no fieldMask, Gemini binds the entire session setup;
+  // short-lived token expires at the requested time, one new session, no tools.
+  const r=await fetcher(TOKEN_URL,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},body:JSON.stringify({uses:1,expireTime:new Date(expiresAt).toISOString(),newSessionExpireTime:new Date(newSessionExpiresAt).toISOString(),bidiGenerateContentSetup:setup}),signal:AbortSignal.timeout(10_000)});
+  if(r.status===429)return denied(429,'Gemini free quota reached. Try later.');
+  if(!r.ok)return denied(503,'Voice provider unavailable. Check the free-tier API setup.');
+  const j=await r.json();
+  if(typeof j?.name!=='string'||!/^auth_tokens\/[A-Za-z0-9_-]{12,256}$/.test(j.name))return denied(503,'Voice provider returned an invalid token.');
+  return {status:200,body:{token:j.name,setup,expiresAt,newSessionExpiresAt}};
+ }catch{return denied(503,'Voice provider unavailable. Try again later.');}
+}
