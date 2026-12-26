@@ -21,7 +21,9 @@ async function scope(req,body,fetcher){
  // Market must be independently authenticated; never forward either token to the other project.
  const [market,main]=await Promise.all([db('market','/rest/v1/rpc/account_snapshot',marketToken,{},fetcher),db('main','/rest/v1/rpc/ss_dashboard',mainToken,{p_shop:shopId},fetcher)]);
  if(market?.role!=='admin'||String(market.email||'').toLowerCase()!==String(user.email).toLowerCase()||main?.role!=='owner'||String(main.shop_id)!==shopId||!Array.isArray(market.products)||!Array.isArray(main.products))throw fail(403,'Verified matching Market administrator required');
- return {uid:user.id,main,market};
+ // Verified Market admin only. Unavailable coupons must not break existing product/order tools.
+ let coupons=null;try{const rows=await db('market','/rest/v1/rpc/account_coupons',marketToken,{},fetcher);if(Array.isArray(rows))coupons=rows;}catch{}
+ return {uid:user.id,main,market:{...market,coupons}};
 }
 async function readLimited(req,max=16000){
  if(Number(req.headers.get('Content-Length'))>max)throw fail(413,'Message too large');
@@ -53,7 +55,7 @@ async function customerRoute(req,env,fetcher){
   if(!claim?.claimed)return customerResponse({saved:false,reason:claim?.deferred?'human-priority':'already-handled'});
   const products=await db('market','/rest/v1/rpc/lab_public_catalog',token,{},fetcher);
   if(!Array.isArray(products))throw Error('Catalog unavailable');
-  const result=await converse({provider:params=>env.AI.run(MODEL,params),mode:'customer',message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]}});
+  const result=await converse({provider:params=>env.AI.run(MODEL,params),mode:'customer',message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
   if(result.proposal||!result.reply)throw Error('Invalid customer reply');
   const done=await db('market',result.orderDraft?'/rest/v1/rpc/market_ai_complete_order':'/rest/v1/rpc/market_ai_complete',token,{...id,p_reply:result.reply,...(result.orderDraft?{p_items:result.orderDraft}:{})},fetcher);
   return customerResponse({saved:!!done?.saved,id:done?.id??null});
@@ -80,7 +82,7 @@ export async function processDue(env,fetcher=fetch){
   if(!uuid(claim.thread_id)||!Number.isSafeInteger(claim.message_id))throw Error('Invalid claim');
   const products=await scheduledRpc('lab_public_catalog',{},fetcher);
   if(!Array.isArray(products))throw Error('Catalog unavailable');
-  const reply=await converse({provider:params=>env.AI.run(MODEL,params),mode:'customer',message:claim.message,history:claim.history||[],market:{products},main:{products:[]}});
+  const reply=await converse({provider:params=>env.AI.run(MODEL,params),mode:'customer',message:claim.message,history:claim.history||[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
   if(reply.proposal||!reply.reply)throw Error('Invalid reply');
   const done=await scheduledRpc(reply.orderDraft?'market_ai_due_complete_order':'market_ai_due_complete',{p_thread:claim.thread_id,p_message:claim.message_id,p_reply:reply.reply,p_secret,...(reply.orderDraft?{p_items:reply.orderDraft}:{})},fetcher);
   return {saved:!!done?.saved};
@@ -106,7 +108,7 @@ export function createWorker(fetcher=fetch){
    const {uid,market,main}=await scope(req,body,fetcher);
    // Rate limiting is an additional best-effort protection; provider Free plan hard cap is required.
    if(!(await env.AGENT_LIMITER.limit({key:'owner:'+uid})).success)throw fail(429,'Free demo limit reached. Try again shortly.');
-   const result=await converse({provider:params=>env.AI.run(MODEL,params),mode:body.mode,message:body.message,history:body.history,market,main});
+   const result=await converse({provider:params=>env.AI.run(MODEL,params),mode:body.mode,message:body.message,history:body.history,market,main,instructions:market.ai_instructions?.owner});
    return json(result);
   }catch(e){
    const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:503;

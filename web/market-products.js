@@ -5,7 +5,7 @@ import {resetAnalytics} from './market-control/modules/analytics.js';
 import {state} from './market-control/modules/state.js';
 import {session,signIn,logoutAccount,saveSession,friendly,currentAccess,syncAccountSession} from './market-control/modules/account-session.js';
 import {configureMainScope,ensureMain,bindOwner,binding,matches,clearBinding} from './market-control/modules/main-owner.js';
-import {establish,refresh,mutate} from './market-control/modules/api.js';
+import {establish,refresh,mutate,rpc} from './market-control/modules/api.js';
 import {pic,photo,variantEditor,saveVariant,variantLabel} from './market-control/modules/products.js';
 import {itemNet} from './market-control/modules/analytics.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -118,18 +118,33 @@ async function agentCredential(){
  if(!connected())throw Error('E-commerce Market আগে Connect করুন।');
  const verified=await ensureMain(true);
  if(!matches(verified)||String(state.data.email||'').toLowerCase()!==verified.email)throw Error('Market owner connection changed.');
- return {mainToken:verified.token,marketToken:await currentAccess(),shop:verified.shop};
+ return {mainToken:verified.token,marketToken:await currentAccess(),shop:verified.shop,ownerUid:verified.uid,ownerEmail:verified.email};
 }
 async function approveAgent(proposal){
- await agentCredential();
- const allowed=['product_add','product_edit','product_hide','product_delete','confirm','cancel','pay'];
+ const before=await agentCredential();
+ const allowed=['product_add','product_edit','product_hide','product_delete','product_variant','coupon_save','confirm','cancel','pay','pack','ship','deliver','receive_return','refund_preview'];
  if(!proposal||!allowed.includes(proposal.action)||!proposal.data||typeof proposal.key!=='string'||!/^[-0-9a-f]{36}$/.test(proposal.key))throw Error('Invalid Agent proposal');
+ // Revalidate the matched owner AND the exact source account before executing.
+ // All writes carry a server-side revision or exact expected snapshot. This
+ // permits idempotent retry even if a successful response was interrupted.
  await refresh();
- if(['confirm','cancel','pay'].includes(proposal.action)){
-  const o=state.data.orders.find(o=>o.id===proposal.data.order_id);
-  if(!o||o.status!==proposal.old?.status||o.paid!==proposal.old?.paid||(o.fulfillment_version===1&&o.fulfillment_status!==proposal.old?.fulfillment_status))throw Error('Market অর্ডার বদলে গেছে। নতুন প্রস্তাব নিন।');
+ const current=await agentCredential();
+ if(current.shop!==before.shop||current.ownerUid!==before.ownerUid||current.ownerEmail!==before.ownerEmail||scope!==String(current.shop))throw Error('Market owner connection changed.');
+ const {action,key,data,old}=proposal;
+ try{
+  if(action==='coupon_save'){
+   await rpc('account_coupon_save',{p_data:data,p_key:key});
+   clearCouponState();
+  }else if(action==='product_variant'){
+   await rpc('account_product_variant',{p_id:data.id,p_revision:data.revision,p_family:data.family,p_size:data.size,p_color:data.color,p_key:key});
+  }else if(['confirm','cancel','pay','pack','ship','deliver','receive_return','refund_preview'].includes(action)){
+   if(!old||typeof old.status!=='string'||typeof old.paid!=='boolean'||!Number.isInteger(old.fulfillment_version)||!Array.isArray(old.fulfillment_events))throw Error('Invalid Agent order snapshot');
+   await rpc('account_agent_order',{p_action:action,p_data:data,p_expected:old,p_key:key});
+  }else await mutate(action,data,key);
+ }catch(e){
+  if(/Product changed|Product not found|Coupon changed|Coupon already exists|Order changed|Order unavailable|state does not allow/i.test(String(e.message)))throw Error('Market তথ্য বদলে গেছে। নতুন প্রস্তাব নিন।');
+  throw e;
  }
- try{await mutate(proposal.action,proposal.data,proposal.key)}catch(e){if(/Product changed|Product not found/.test(String(e.message)))throw Error('Market পণ্য বদলে গেছে। Agent-কে আবার প্রস্তাব তৈরি করতে বলুন।');throw e}
  await afterMutation();
 }
 export const MarketProducts={setScope,load,select,resetAuth,connected,agentCredential,approveAgent,tabs,view,summary,metrics,click,submit,canPoll,poll,isSelected:()=>allowed&&selection==='market'};
