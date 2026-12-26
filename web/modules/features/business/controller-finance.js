@@ -131,7 +131,7 @@ export function financeView(connected) {
       )
       .join('') || '<p class="muted">এই সময়ে কোনো খরচ নথিভুক্ত নেই।</p>';
   return (
-    '<div class="stack finance-view"><button type="button" data-go="settings">← সেটিংস</button><section class="panel stack"><h2>লাভ-ক্ষতি ও খরচ</h2><p class="muted">নমুনা Market-এর হিসাব • ' +
+    '<div class="stack finance-view"><button type="button" data-go="home">← Home</button><section class="panel stack"><h2>লাভ-ক্ষতি ও খরচ</h2><p class="muted">নমুনা Market-এর হিসাব • ' +
     esc(a.from) +
     ' থেকে ' +
     esc(a.to) +

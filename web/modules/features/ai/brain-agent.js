@@ -21,7 +21,7 @@ function view(available) {
   return (
     '<section class="panel brain-panel"><div class="row"><div><h2>SalesSathi AI Brain</h2><p class="muted">Gemma 4 · Owner Agent</p></div><span class="pill">' +
     esc(label) +
-    '</span></div><p class="muted">Owner কথোপকথন ও Market পণ্য, SKU variant, coupon, sample order ও delivery পরিচালনা। প্রতিটি পরিবর্তনের জন্য আলাদা অনুমোদন লাগবে। কোনো আসল টাকা বা ডেলিভারি নয়। কাস্টমারের AI ও Human chat E-commerce Inbox-এ।</p>' +
+    '</span></div>' +
     (!available
       ? '<div class="warning">AI চালাতে আগে Market-এর যাচাইকৃত Admin অ্যাকাউন্ট Connect করুন।</div><button class="primary" data-market-open>Connect Market</button>'
       : '<div class="actions brain-modes"><button data-brain-clear>নতুন চ্যাট</button></div><div class="brain-chat" role="log" aria-live="polite">' +
@@ -45,7 +45,7 @@ function view(available) {
             esc(proposal.description) +
             '</p><div class="actions"><button class="primary" data-brain-approve>আমি অনুমোদন করছি</button><button data-brain-discard>বাতিল</button></div></div>'
           : '') +
-        '<form data-form="brain-query" class="form vertical"><label>তোমার মেসেজ<input name="question" maxlength="1200" required placeholder="Agent-কে বলুন…"></label><button class="primary">পাঠান</button></form><small>পাসওয়ার্ড, গ্রাহকের ফোন/ইমেইল বা পেমেন্টের তথ্য লিখবেন না। ফ্রি ব্যবহার সীমিত। এই চ্যাট আপাতত চলতি সেশনে থাকে।</small>') +
+        '<form data-form="brain-query" class="form vertical"><label><input aria-label="তোমার মেসেজ" name="question" maxlength="1200" required placeholder="Agent-কে বলুন…"></label><button class="primary">পাঠান</button></form><small>পাসওয়ার্ড, গ্রাহকের ফোন/ইমেইল বা পেমেন্টের তথ্য লিখবেন না। ফ্রি ব্যবহার সীমিত। এই চ্যাট আপাতত চলতি সেশনে থাকে।</small>') +
     '</section>'
   );
 }

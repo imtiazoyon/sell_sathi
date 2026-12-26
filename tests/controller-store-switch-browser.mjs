@@ -94,9 +94,9 @@ async function makePage(twoStores){
 const idle=p=>p.locator('body[aria-busy=true]').waitFor({state:'hidden'});
 async function click(p,s){await p.locator(s+':visible').first().click();await idle(p)}
 async function login(p,who=email){await p.goto(origin+'/');await p.locator('#auth-form [name=email]').fill(who);await p.locator('#auth-form [name=password]').fill(pass.main);await click(p,'#auth-submit');}
-async function connect(p,password){await p.locator('[data-form=market-connect] [name=password]').fill(password);await click(p,'[data-form=market-connect] button.primary');}
+async function connect(p,password){await p.locator('[data-form=market-connect] [name=password]').fill(password);await click(p,'[data-form=market-connect] button:not(.password-eye).primary');}
 try{
- const one=await makePage(false);await login(one);await click(one,'[data-page=settings]');
+ const one=await makePage(false);await login(one);await click(one,'[data-page=home]');await click(one,'[data-go=websites]');
  assert.equal(await one.locator('[data-store-entry]').count(),1);
  assert.equal(await one.locator('[data-store-select]').count(),0);
  assert((await one.locator('.store-help').innerText()).includes('এখন একটি Website'));
@@ -110,7 +110,7 @@ try{
  const setup=JSON.parse(fs.readFileSync(await download.path(),'utf8'));assert.equal(setup.website,'https://new-shop.example.com/');assert.equal(setup.status,'review_required');assert(!('key' in setup));
  await click(one,'[data-store-clear]');assert.equal(await one.locator('[data-store-download]').count(),0);
  await one.close();
- const p=await makePage(true);await login(p);await click(p,'[data-page=settings]');
+ const p=await makePage(true);await login(p);await click(p,'[data-page=home]');await click(p,'[data-go=websites]');
  assert.equal(await p.locator('[data-store-entry]').count(),2);
  for(const width of [320,390,1280]){await p.setViewportSize({width,height:844});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
  await p.setViewportSize({width:390,height:844});
@@ -119,7 +119,7 @@ try{
  await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').innerText(),'৫০০');
  // Navigation entry differs by app version; backend chat must remain scoped.
  assert((await rpc('a','market_chat_list',{},ownerA)).some(x=>x.preview==='First-only sample conversation'));
- await click(p,'[data-page=settings]');await click(p,'[data-store-select=sample-b]');
+ await click(p,'[data-page=home]');await click(p,'[data-go=websites]');await click(p,'[data-store-select=sample-b]');
  assert.equal(await p.locator('[data-active-store]').getAttribute('data-active-store'),'sample-b');
  assert.equal(await p.evaluate(()=>sessionStorage.getItem('ss-market-control-v1-account')),null);
  await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').count(),0);
@@ -144,7 +144,7 @@ try{
  await db.b.query('insert into commerce_lab.account_admins values($1)',[ownerB]);await click(p,'[data-market-open]');await connect(p,pass.b);
  assert((await p.locator('#content').innerText()).includes('Second independent 1'));
 
- await click(p,'[data-page=settings]');await click(p,'[data-store-revoke]');
+ await click(p,'[data-page=home]');await click(p,'[data-go=websites]');await click(p,'[data-store-revoke]');
  assert.equal(await p.evaluate(()=>sessionStorage.getItem('ss-market-control-v1-account')),null);
  assert.equal(await p.evaluate(()=>sessionStorage.getItem('ss-market-control-bind-v1')),null);
  assert.equal(await p.locator('[data-active-store]').getAttribute('data-active-store'),'market');

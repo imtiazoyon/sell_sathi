@@ -127,13 +127,13 @@ async function makeContext(){
 }
 const idle=p=>p.locator('body[aria-busy=true]').waitFor({state:'hidden'});
 async function click(p,s){await p.locator(s+':visible').first().click();await idle(p)}
-async function productPage(p){await click(p,'[data-page=settings]');await click(p,'[data-go=products]')}
+async function productPage(p){await click(p,'[data-page=home]');await click(p,'[data-go=products]')}
 async function mainLogin(p,email){
  await p.goto(root+'/');await p.locator('#auth-form [name=email]').fill(email);await p.locator('#auth-form [name=password]').fill(pass);await click(p,'#auth-submit');
 }
 async function marketLogin(p,role,email){
  await p.goto(root+'/market-site/');await p.locator('[data-product]').first().waitFor();await click(p,'[data-nav=login]');
- const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button').click();await idle(p);
+ const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button:not(.password-eye)').click();await idle(p);
 }
 async function edit(p,id,stock){
  await click(p,'[data-edit="'+id+'"]');await p.locator('[name=stock]').fill(String(stock));await click(p,'[data-form=product] button.primary');
@@ -192,17 +192,17 @@ try{
  // Owner entrypoint: login, connect, Settings, download, verify wrong and correct
  // passphrase. Route interception ensures no credentials or backup secrets
  // leave the synthetic host and no private fields enter the downloaded file.
- const p=await makeContext();await mainLogin(p,owner);await click(p,'[data-market-open]');await p.locator('[data-form=market-connect] [name=password]').fill(pass);await click(p,'[data-form=market-connect] button');await click(p,'[data-page=settings]');
+ const p=await makeContext();await mainLogin(p,owner);await click(p,'[data-market-open]');await p.locator('[data-form=market-connect] [name=password]').fill(pass);await click(p,'[data-form=market-connect] button:not(.password-eye)');await click(p,'[data-page=settings]');
  const f=p.locator('[data-backup-form=export]');await f.locator('[name=passphrase]').fill(secret);await f.locator('[name=confirm]').fill(secret);await f.locator('[name=ack]').check();
- const downloadPromise=p.waitForEvent('download');await f.locator('button').click();const download=await downloadPromise;
+ const downloadPromise=p.waitForEvent('download');await f.locator('button:not(.password-eye)').click();const download=await downloadPromise;
  const filename=await download.path();const payload=fs.readFileSync(filename,'utf8');
  assert(!payload.includes(secret));assert(!payload.includes('Synthetic product'));assert(!payload.includes('PRIVATE'));
  const recovered=await decryptSnapshot(payload,secret);assert.equal(recovered.orders.length,1);assert.equal(recovered.products.length,500);
  assert.equal(await f.locator('[name=passphrase]').inputValue(),'');
  await p.locator('#controller-backup details summary').click();const v=p.locator('[data-backup-form=verify]');
- await v.locator('[name=file]').setInputFiles(filename);await v.locator('[name=passphrase]').fill('wrong-passphrase-123');await v.locator('button').click();
+ await v.locator('[name=file]').setInputFiles(filename);await v.locator('[name=passphrase]').fill('wrong-passphrase-123');await v.locator('button:not(.password-eye)').click();
  await p.locator('[data-backup-status]').getByText(/Backup যাচাই হয়নি/).waitFor();
- await v.locator('[name=file]').setInputFiles(filename);await v.locator('[name=passphrase]').fill(secret);await v.locator('button').click();
+ await v.locator('[name=file]').setInputFiles(filename);await v.locator('[name=passphrase]').fill(secret);await v.locator('button:not(.password-eye)').click();
  await p.locator('[data-backup-status]').getByText(/যাচাই সফল/).waitFor();
  for(const width of [320,390,1280]){await p.setViewportSize({width,height:860});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),String(width))}
  const staffPage=await makeContext();await mainLogin(staffPage,staff);await click(staffPage,'[data-page=settings]');assert.equal(await staffPage.locator('#controller-backup').count(),0);

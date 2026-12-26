@@ -12,7 +12,9 @@ import {
   coupons,
   products,
   orders,
-  settings
+  settings,
+  websites,
+  aiInstructions
 } from './business-views.js';
 import { inbox } from './inbox-views.js';
 import { initAgent, agent } from './owner-agent.js';
@@ -104,6 +106,8 @@ export const titles = {
   restock: 'Stock ও Restock',
   'bulk-catalog': 'Bulk edit / Excel',
   settings: 'সেটিংস',
+  websites: 'ওয়েবসাইট সংযোগ',
+  'ai-instructions': 'AI Instructions',
   inbox: 'Inbox',
   'local-products': 'পুরোনো নিজস্ব পণ্য',
   'local-orders': 'পুরোনো নিজস্ব অর্ডার'
@@ -137,17 +141,12 @@ export function render() {
       String(
         b.dataset.page === controllerState.page ||
           ([
-            'products',
-            'coupons',
-            'finance',
             'ai-usage',
-            'restock',
-            'bulk-catalog',
             'local-products',
             'local-orders'
           ].includes(controllerState.page) &&
             b.dataset.page === 'settings') ||
-          (controllerState.page === 'analytics' && b.dataset.page === 'home')
+          (['analytics','products','coupons','finance','restock','bulk-catalog','websites','ai-instructions'].includes(controllerState.page) && b.dataset.page === 'home')
           ? 'page'
           : 'false'
       )
@@ -165,6 +164,8 @@ export function render() {
     restock,
     'bulk-catalog': bulkCatalogView,
     settings,
+    websites,
+    'ai-instructions': aiInstructions,
     inbox,
     'local-products': localProducts,
     'local-orders': localOrders

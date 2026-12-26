@@ -129,13 +129,13 @@ async function makeContext(){
 }
 const idle=p=>p.locator('body[aria-busy=true]').waitFor({state:'hidden'});
 async function click(p,s){await p.locator(s+':visible').first().click();await idle(p)}
-async function productPage(p){await click(p,'[data-page=settings]');await click(p,'[data-go=products]')}
+async function productPage(p){await click(p,'[data-page=home]');await click(p,'[data-go=products]')}
 async function mainLogin(p,email){
  await p.goto(root+'/');await p.locator('#auth-form [name=email]').fill(email);await p.locator('#auth-form [name=password]').fill(pass);await click(p,'#auth-submit');
 }
 async function marketLogin(p,role,email){
  await p.goto(root+'/market-site/');await p.locator('[data-product]').first().waitFor();await click(p,'[data-nav=login]');
- const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button').click();await idle(p);
+ const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button:not(.password-eye)').click();await idle(p);
 }
 async function edit(p,id,stock){
  await click(p,'[data-edit="'+id+'"]');await p.locator('[name=stock]').fill(String(stock));await click(p,'[data-form=product] button.primary');
@@ -183,7 +183,7 @@ try{
  let snapshot=await dbRpc('market','account_snapshot',{},marketOwner),o=snapshot.orders[0];
  assert.equal(snapshot.orders.length,1);assert.equal(o.source_channel,'chat_ai');assert.equal(o.status,'pending');assert.equal(o.total,1627);assert.equal(o.discount_amount,50);assert.equal(o.delivery_fee,60);assert.equal(o.items[0].variant_size,'M');assert.equal(o.paid,false);
  assert.equal(snapshot.products.find(p=>p.id===42).stock,8);assert.equal(snapshot.products.find(p=>p.id===43).stock,9);assert.equal(snapshot.products.find(p=>p.id===1).stock,10);
- const s=await makeContext();await mainLogin(s,owner);await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button');
+ const s=await makeContext();await mainLogin(s,owner);await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button:not(.password-eye)');
  await click(s,'[data-page=orders]');await s.getByText('AI-assisted order',{exact:true}).waitFor();assert(await s.getByText('৳1,637',{exact:true}).isVisible());
  await click(s,'[data-order="'+o.id+'"][data-action=confirm]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].status,'confirmed');
  await click(s,'[data-page=inbox]');await s.locator('.chat-thread').first().waitFor();await s.locator('.chat-thread').first().click();await s.locator('.chat-order-card').getByText('Sample order #',{exact:false}).waitFor();

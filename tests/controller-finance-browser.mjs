@@ -126,13 +126,13 @@ async function makeContext(){
 }
 const idle=p=>p.locator('body[aria-busy=true]').waitFor({state:'hidden'});
 async function click(p,s){await p.locator(s+':visible').first().click();await idle(p)}
-async function productPage(p){await click(p,'[data-page=settings]');await click(p,'[data-go=products]')}
+async function productPage(p){await click(p,'[data-page=home]');await click(p,'[data-go=products]')}
 async function mainLogin(p,email){
  await p.goto(root+'/');await p.locator('#auth-form [name=email]').fill(email);await p.locator('#auth-form [name=password]').fill(pass);await click(p,'#auth-submit');
 }
 async function marketLogin(p,role,email){
  await p.goto(root+'/market-site/');await p.locator('[data-product]').first().waitFor();await click(p,'[data-nav=login]');
- const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button').click();await idle(p);
+ const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button:not(.password-eye)').click();await idle(p);
 }
 async function edit(p,id,stock){
  await click(p,'[data-edit="'+id+'"]');await p.locator('[name=stock]').fill(String(stock));await click(p,'[data-form=product] button.primary');
@@ -164,8 +164,8 @@ try{
  await assert.rejects(cost(1,0,-1));await assert.rejects(cost(1,0,1.123));
  await assert.rejects(cost(9999,0,100));
  const s=await makeContext();await mainLogin(s,owner);
- await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button');
- await click(s,'[data-page=settings]');await click(s,'[data-go=finance]');
+ await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button:not(.password-eye)');
+ await click(s,'[data-page=home]');await click(s,'[data-go=finance]');
  await s.locator('.finance-view').waitFor();
  await s.locator('#finance-product').selectOption('1');
  await s.locator('[name=cost]').fill('200.50');

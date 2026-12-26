@@ -127,13 +127,13 @@ async function makeContext(){
 }
 const idle=p=>p.locator('body[aria-busy=true]').waitFor({state:'hidden'});
 async function click(p,s){await p.locator(s+':visible').first().click();await idle(p)}
-async function productPage(p){await click(p,'[data-page=settings]');await click(p,'[data-go=products]')}
+async function productPage(p){await click(p,'[data-page=home]');await click(p,'[data-go=products]')}
 async function mainLogin(p,email){
  await p.goto(root+'/');await p.locator('#auth-form [name=email]').fill(email);await p.locator('#auth-form [name=password]').fill(pass);await click(p,'#auth-submit');
 }
 async function marketLogin(p,role,email){
  await p.goto(root+'/market-site/');await p.locator('[data-product]').first().waitFor();await click(p,'[data-nav=login]');
- const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button').click();await idle(p);
+ const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button:not(.password-eye)').click();await idle(p);
 }
 async function edit(p,id,stock){
  await click(p,'[data-edit="'+id+'"]');await p.locator('[name=stock]').fill(String(stock));await click(p,'[data-form=product] button.primary');
@@ -158,15 +158,15 @@ try{
  const otherFeed=await dbRpc('market','market_notification_feed',{},otherAdmin);assert.notEqual(feed.scope,otherFeed.scope);
  const s=await makeContext();await mainLogin(s,owner);
  await click(s,'#notification-bell');assert(await s.locator('#notification-center').getByText('Connect Market',{exact:true}).isVisible());
- await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button');
- await s.locator('#notification-badge').waitFor({state:'visible'});assert.equal(await s.locator('#notification-badge').innerText(),'৪');
- await click(s,'#notification-bell');await s.locator('[data-notice-row]').first().waitFor();assert.equal(await s.locator('[data-notice-row]').count(),4);
+ await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button:not(.password-eye)');
+ await s.locator('#notification-badge').waitFor({state:'visible'});assert.equal(await s.locator('#notification-badge').innerText(),'২');
+ await click(s,'#notification-bell');await s.locator('[data-notice-row]').first().waitFor();assert.equal(await s.locator('[data-notice-row]').count(),2);
  assert.equal(await s.locator('#nav [data-page]').count(),5);assert(!(await s.locator('#notification-center').innerText()).includes('Private customer'));
  for(const width of [320,390,1280]){await s.setViewportSize({width,height:844});assert(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
  await s.setViewportSize({width:390,height:844});
  await click(s,'[data-notice-type=order]');assert.equal(await s.locator('[data-notice-row]').count(),1);
  await click(s,'[data-notice-open="o:'+o.order_id+'"]');assert.equal(await s.locator('#heading').innerText(),'অর্ডার');
- await click(s,'#notification-bell');await s.locator('[data-notice-row]').first().waitFor();assert.equal(await s.locator('#notification-badge').innerText(),'৩');
+ await click(s,'#notification-bell');await s.locator('[data-notice-row]').first().waitFor();assert.equal(await s.locator('#notification-badge').innerText(),'১');
  await click(s,'[data-notice-type=message]');assert.equal(await s.locator('[data-notice-row]').count(),1);
  await click(s,'[data-notice-open="m:'+a.id+'"]');assert.equal(await s.locator('#heading').innerText(),'Inbox');
  await click(s,'#notification-bell');await click(s,'[data-notice-type=stock]');assert.equal(await s.locator('[data-notice-row]').count(),2);
@@ -174,17 +174,17 @@ try{
  await click(s,'[data-notice-dismiss="'+stockKey+'"]');assert.equal(await s.locator('[data-notice-row]').count(),1);
  await click(s,'[data-notice-status=dismissed]');assert.equal(await s.locator('[data-notice-row]').count(),1);await click(s,'[data-notice-restore]');assert.equal(await s.locator('[data-notice-row]').count(),0);
  await click(s,'[data-notice-status=all]');await click(s,'[data-notice-open="'+stockKey+'"]');assert.equal(await s.locator('#heading').innerText(),'পণ্য ও স্টক');
- await click(s,'#notification-bell');await s.locator('[data-notice-row]').first().waitFor();await click(s,'[data-notice-type=all]');await click(s,'[data-notice-read-all]');assert.equal(await s.locator('#notification-badge').isVisible(),false);
+ await click(s,'#notification-bell');await s.locator('[data-notice-row]').first().waitFor();await click(s,'[data-notice-type=all]');if(await s.locator('[data-notice-read-all]').count())await click(s,'[data-notice-read-all]');assert.equal(await s.locator('#notification-badge').isVisible(),false);
  await s.reload();await s.locator('[data-notice-row]').first().waitFor();assert.equal(await s.locator('#notification-badge').isVisible(),false);
- await click(s,'[data-notice-status=read]');assert.equal(await s.locator('[data-notice-row]').count(),4);
+ await click(s,'[data-notice-status=read]');assert.equal(await s.locator('[data-notice-row]').count(),2);
  await marketDb.exec('update commerce_lab.products set stock=1,revision=revision+1 where id=1');
- await click(s,'[data-notice-refresh]');await s.locator('#notification-badge').waitFor({state:'visible'});assert.equal(await s.locator('#notification-badge').innerText(),'১');
+ await click(s,'[data-notice-refresh]');await s.locator('.notice-stock-summary').waitFor();assert.equal(await s.locator('#notification-badge').isVisible(),false);
  noticeFailure=true;await click(s,'[data-notice-refresh]');await s.locator('#notification-center .warning').waitFor();assert.equal(await s.locator('#notification-badge').isVisible(),false);assert.equal(await s.locator('[data-notice-row]').count(),0);
- await click(s,'[data-notice-refresh]');await s.locator('#notification-badge').waitFor({state:'visible'});assert.equal(await s.locator('#notification-badge').innerText(),'১');
+ await click(s,'[data-notice-refresh]');await s.locator('.notice-stock-summary').waitFor();assert.equal(await s.locator('#notification-badge').isVisible(),false);
  const keys=await s.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('ss-market-notices-v1:')));assert.equal(keys.length,1);assert(!keys[0].includes(owner));
- await click(s,'[data-page=settings]');await click(s,'.settings-logout');await mainLogin(s,other);await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button');
- await s.locator('#notification-badge').waitFor({state:'visible'});assert.equal(await s.locator('#notification-badge').innerText(),'৪');
- await click(s,'#notification-bell');await s.locator('[data-notice-row]').first().waitFor();assert.equal(await s.locator('.notice-unread').count(),4);
+ await click(s,'[data-page=settings]');await click(s,'.settings-logout');await mainLogin(s,other);await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button:not(.password-eye)');
+ await s.locator('#notification-badge').waitFor({state:'visible'});assert.equal(await s.locator('#notification-badge').innerText(),'২');
+ await click(s,'#notification-bell');await s.locator('[data-notice-row]').first().waitFor();assert.equal(await s.locator('.notice-unread').count(),2);
  await click(s,'[data-notice-read-all]');const keys2=await s.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('ss-market-notices-v1:')));assert.equal(keys2.length,2);
  // AI answering must not mark the buyer's message seen. Inbox read watermark
  // clears only the exact conversation's notification on subsequent refresh.
@@ -203,6 +203,13 @@ try{
  await click(s,'#notification-bell');await s.locator('[data-notice-row="m:'+aa.id+'"]').waitFor();await click(s,'[data-notice-refresh]');
  await s.waitForFunction(id=>!document.querySelector('[data-notice-row="m:'+id+'"]')?.classList.contains('notice-unread'),aa.id);
  assert(await s.locator('[data-notice-row="m:'+cc.id+'"]').evaluate(e=>e.classList.contains('notice-unread')));
+ // 100 new incoming messages in the same thread count as one conversation, not 100 badge increments.
+ await marketDb.exec("reset role");
+ await marketDb.query("insert into commerce_lab.chat_messages(thread_id,sender_id,sender_role,client_key,body) select $1,$2,'buyer',gen_random_uuid(),'Synthetic unread message' from generate_series(1,100)",[cc.thread_id,bc]);
+ await click(s,'[data-notice-refresh]');
+ await s.waitForFunction(()=>document.querySelector('#notification-center').textContent.includes('১০১টি অপঠিত বার্তা'));
+ assert.equal(await s.locator('[data-notice-row]').filter({hasText:'১০১টি অপঠিত বার্তা'}).count(),1);
+ assert.equal(await s.locator('#notification-badge').innerText(),'১');
  await click(s,'[data-page=settings]');await click(s,'.settings-logout');const beforeStaff=noticeCalls;await mainLogin(s,staff);assert.equal(await s.locator('#notification-bell').isVisible(),false);assert.equal(noticeCalls,beforeStaff);
  assert.equal(issuedCross,0);assert.equal(mainWrites,0);assert.deepEqual(errors,[]);
  console.log('PASS notification center: verified admin read-only bounded Market feed; anonymous/buyer denied; no private content, isolated workspaces excluded; order/message/stocks; mobile 320/390, filters, links, read/dismiss/restore, reload persistence, new alert, error, separate owners and staff gate. No live requests.');

@@ -28,7 +28,8 @@ export function switchMode(signingUp) {
   $('password-label').textContent = signingUp ? 'নতুন পাসওয়ার্ড তৈরি করুন' : 'সেলসাথীর পাসওয়ার্ড';
   $('password-hint').textContent = signingUp
     ? 'কমপক্ষে ৮টি অক্ষর দিয়ে নতুন পাসওয়ার্ড বানান। Gmail-এর পাসওয়ার্ড নয়।'
-    : 'আগে তৈরি করা সেলসাথীর পাসওয়ার্ড দিন।';
+    : '';
+  $('password-hint').hidden = !signingUp;
   $('auth-switch').textContent = signingUp
     ? 'আগেই অ্যাকাউন্ট আছে? লগইন করুন'
     : 'নতুন অ্যাকাউন্ট খুলুন';
@@ -41,7 +42,6 @@ export function switchMode(signingUp) {
   confirm.value = '';
   pass.type = 'password';
   confirm.type = 'password';
-  $('toggle-password').textContent = 'পাসওয়ার্ড দেখুন';
   note();
 }
 
@@ -74,14 +74,6 @@ export function bindAuthUI() {
   const authSwitch = $('auth-switch');
   authSwitch.onclick = () => {
     if (!controllerState.busy) switchMode($('auth-submit').value !== 'signup');
-  };
-  $('toggle-password').onclick = () => {
-    const pass = $('auth-form').elements.password,
-      confirm = $('auth-form').elements.confirm;
-    const show = pass.type === 'password';
-    pass.type = show ? 'text' : 'password';
-    confirm.type = pass.type;
-    $('toggle-password').textContent = show ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন';
   };
   $('auth-form').onsubmit = (ev) => {
     ev.preventDefault();

@@ -74,6 +74,8 @@ export async function navigate(
     next === 'coupons' ||
     next === 'inbox' ||
     next === 'settings' ||
+    next === 'websites' ||
+    next === 'ai-instructions' ||
     next === 'notifications' ||
     next === 'finance' ||
     next === 'ai-usage' ||

@@ -345,7 +345,7 @@ export function restockView(snapshot, scope) {
         '</tbody></table></div>'
       : '<p>এই ফিল্টারে কোনো পণ্য নেই।</p>') +
     (rows.length > ui.limit ? '<button type="button" data-restock-more>আরও দেখুন</button>' : '') +
-    '<div class="actions"><button data-go="settings">সেটিংসে ফিরুন</button></div></section>'
+    '<div class="actions"><button data-go="home">Home-এ ফিরুন</button></div></section>'
   );
 }
 if (typeof window !== 'undefined') window.addEventListener('market-store-change', resetRestock);

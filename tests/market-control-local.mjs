@@ -128,13 +128,13 @@ async function makeContext(){
 }
 const idle=p=>p.locator('body[aria-busy=true]').waitFor({state:'hidden'});
 async function click(p,s){await p.locator(s+':visible').first().click();await idle(p)}
-async function productPage(p){await click(p,'[data-page=settings]');await click(p,'[data-go=products]')}
+async function productPage(p){await click(p,'[data-page=home]');await click(p,'[data-go=products]')}
 async function mainLogin(p,email){
  await p.goto(root+'/');await p.locator('#auth-form [name=email]').fill(email);await p.locator('#auth-form [name=password]').fill(pass);await click(p,'#auth-submit');
 }
 async function marketLogin(p,role,email){
  await p.goto(root+'/market-site/');await p.locator('[data-product]').first().waitFor();await click(p,'[data-nav=login]');
- const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button').click();await idle(p);
+ const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button:not(.password-eye)').click();await idle(p);
 }
 async function edit(p,id,stock){
  await click(p,'[data-edit="'+id+'"]');await p.locator('[name=stock]').fill(String(stock));await click(p,'[data-form=product] button.primary');
@@ -214,7 +214,7 @@ try{
  await variantForm.locator('[name=variant_family]').fill('Demo family');await variantForm.locator('[name=variant_size]').fill('M');await variantForm.locator('[name=variant_color]').fill('Red');
  await click(s,'[data-form=market-product-variant] button');
  let phase2p=(await dbRpc('market','account_snapshot',{},marketOwner)).products[0];assert.equal(phase2p.variant_size,'M');assert.equal(phase2p.stock,12);
- await click(s,'[data-page=settings]');await click(s,'[data-go=coupons]');
+ await click(s,'[data-page=home]');await click(s,'[data-go=coupons]');
  await s.getByText('No coupons yet.',{exact:true}).waitFor();
  const cp=s.locator('[data-form=coupon-save]');await cp.locator('[name=code]').fill('PHASE2DEMO');await cp.locator('[name=kind]').selectOption('fixed');await cp.locator('[name=value]').fill('50');await click(s,'[data-form=coupon-save] button.primary');
  await s.getByText('PHASE2DEMO · ৳50',{exact:true}).waitFor();
@@ -222,7 +222,7 @@ try{
  await m.reload();await idle(m);await click(m,'[data-admin=coupons]');await m.getByText('PHASE2DEMO · ৳50',{exact:true}).waitFor();
  // New connection can also be started directly from Products.
  const inline=await makeContext();await mainLogin(inline,owner);await productPage(inline);
- await inline.locator('[data-form=market-connect] [name=password]').fill(pass);await click(inline,'[data-form=market-connect] button');await inline.locator('[data-market-edit="1"]').waitFor();
+ await inline.locator('[data-form=market-connect] [name=password]').fill(pass);await click(inline,'[data-form=market-connect] button:not(.password-eye)');await inline.locator('[data-market-edit="1"]').waitFor();
  await click(inline,'[data-market-disconnect]');assert.equal(await inline.locator('.market-product-row').count(),0);
  await inline.close();
  await s.goto(root+'/market-control/?shop='+shop);await idle(s);await s.locator('[data-new-product]').waitFor();
@@ -250,7 +250,7 @@ try{
  await click(b,'[data-form=delivery-checkout] button[type=submit]');
  snapshot=await dbRpc('market','account_snapshot',{},marketOwner);assert.equal(snapshot.orders.length,1);assert.equal(snapshot.products[0].stock,14);
  await b.locator('[data-nav=account]').count();
- const h=await makeContext();await mainLogin(h,owner);await click(h,'[data-market-open]');await h.locator('[data-form=market-connect] [name=password]').fill(pass);await click(h,'[data-form=market-connect] button');await click(h,'[data-page=home]');
+ const h=await makeContext();await mainLogin(h,owner);await click(h,'[data-market-open]');await h.locator('[data-form=market-connect] [name=password]').fill(pass);await click(h,'[data-form=market-connect] button:not(.password-eye)');await click(h,'[data-page=home]');
  assert.equal(await h.locator('[data-market-home=products]').innerText(),'৫০০');assert.equal(await h.locator('[data-market-home=pending]').innerText(),'১');assert.equal(await h.locator('[data-market-home=orders]').innerText(),'১');await h.close();
  const oid=snapshot.orders[0].id;await s.goto(root+'/');await idle(s);await click(s,'[data-page=orders]');
  await s.locator('.order-delivery summary').first().click();

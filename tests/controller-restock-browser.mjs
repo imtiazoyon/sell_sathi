@@ -127,13 +127,13 @@ async function makeContext(){
 }
 const idle=p=>p.locator('body[aria-busy=true]').waitFor({state:'hidden'});
 async function click(p,s){await p.locator(s+':visible').first().click();await idle(p)}
-async function productPage(p){await click(p,'[data-page=settings]');await click(p,'[data-go=products]')}
+async function productPage(p){await click(p,'[data-page=home]');await click(p,'[data-go=products]')}
 async function mainLogin(p,email){
  await p.goto(root+'/');await p.locator('#auth-form [name=email]').fill(email);await p.locator('#auth-form [name=password]').fill(pass);await click(p,'#auth-submit');
 }
 async function marketLogin(p,role,email){
  await p.goto(root+'/market-site/');await p.locator('[data-product]').first().waitFor();await click(p,'[data-nav=login]');
- const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button').click();await idle(p);
+ const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button:not(.password-eye)').click();await idle(p);
 }
 async function edit(p,id,stock){
  await click(p,'[data-edit="'+id+'"]');await p.locator('[name=stock]').fill(String(stock));await click(p,'[data-form=product] button.primary');
@@ -152,10 +152,10 @@ try{
  // Non-dated legacy sample; no guessed creation date. Also a hidden product.
  await marketDb.exec("update commerce_lab.products set stock=2,revision=revision+1 where id=1;update commerce_lab.products set stock=1 where id=2;update commerce_lab.products set stock=0,active=false where id=3;update commerce_lab.products set title='<script>Not code</script>' where id=4;insert into commerce_lab.workspaces(admin_hash,buyer_hash) values('restock-isolated-admin','restock-isolated-buyer');insert into commerce_lab.products(workspace,id,title,category,price,stock) select id,999,'Isolated private SKU','lab',1,0 from commerce_lab.workspaces where admin_hash='restock-isolated-admin'");
  const baseline=await dbRpc('market','account_snapshot',{},marketOwner);
- const s=await makeContext();await mainLogin(s,owner);await click(s,'[data-page=settings]');await click(s,'[data-go=restock]');
+ const s=await makeContext();await mainLogin(s,owner);await click(s,'[data-page=home]');await click(s,'[data-go=restock]');
  assert(await s.getByText('সংযুক্ত Market পরিচালনার জন্য মালিকের যাচাইকৃত অ্যাকাউন্ট প্রয়োজন।').isVisible());
- await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button');
- await click(s,'[data-page=settings]');await click(s,'[data-go=restock]');await s.locator('.restock-panel').waitFor();
+ await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button:not(.password-eye)');
+ await click(s,'[data-page=home]');await click(s,'[data-go=restock]');await s.locator('.restock-panel').waitFor();
  assert.equal(await s.locator('#nav [data-page]').count(),5);
  assert(!(await s.locator('.restock-panel').innerText()).includes('Private sample recipient'));
  assert(!(await s.locator('.restock-panel').innerText()).includes('01700000000'));

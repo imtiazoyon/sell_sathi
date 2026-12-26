@@ -87,7 +87,7 @@ export function bindActions() {
     if (!b || controllerState.busy || MarketState.busy) return;
     const d = b.dataset;
     if (
-      controllerState.page === 'settings' &&
+      controllerState.page === 'websites' &&
       controllerState.dash.role === 'owner' &&
       d.storeDownload !== undefined
     ) {
@@ -95,7 +95,7 @@ export function bindActions() {
       return;
     }
     if (
-      controllerState.page === 'settings' &&
+      controllerState.page === 'websites' &&
       controllerState.dash.role === 'owner' &&
       d.storeClear !== undefined
     ) {
@@ -104,7 +104,7 @@ export function bindActions() {
       return;
     }
     if (
-      controllerState.page === 'settings' &&
+      controllerState.page === 'websites' &&
       controllerState.dash.role === 'owner' &&
       d.storeRevoke !== undefined
     ) {
@@ -127,7 +127,7 @@ export function bindActions() {
       });
       return;
     }
-    if (controllerState.page === 'settings' && d.storeSelect) {
+    if (controllerState.page === 'websites' && controllerState.dash.role === 'owner' && d.storeSelect) {
       if (
         !confirm(
           'Website বদলালে চলতি Market সংযোগ ও খসড়া বন্ধ হবে। নতুন Website-এ আলাদা করে Connect করতে হবে।'
@@ -358,7 +358,7 @@ export function bindActions() {
     const f = ev.target,
       d = new FormData(f);
     if (
-      controllerState.page === 'settings' &&
+      controllerState.page === 'websites' &&
       controllerState.dash.role === 'owner' &&
       f.dataset.form === 'store-setup'
     ) {
@@ -402,7 +402,7 @@ export function bindActions() {
       handleRestockSearch(f, d, render)
     )
       return;
-    if (controllerState.page === 'settings' && f.dataset.form === 'ai-instructions') {
+    if (controllerState.page === 'ai-instructions' && controllerState.dash.role === 'owner' && f.dataset.form === 'ai-instructions') {
       run(async () => {
         try {
           await saveAiInstructions(f, d, ev.submitter?.value === 'defaults');

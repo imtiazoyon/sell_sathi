@@ -122,13 +122,14 @@ async function receiptScope(serverScope, clientScope) {
 }
 // Strictly use server-provided IDs, statuses, stock, and dates, never a chat
 // preview, buyer name/contact, addresses, auth credentials or model output.
-function parseFeed(value) {
+function parseFeed(value, conversations) {
   if (
     !value ||
     typeof value.scope !== 'string' ||
     !/^[0-9a-f]{64}$/i.test(value.scope) ||
     !Number.isFinite(Date.parse(value.as_of)) ||
-    !['orders', 'messages', 'low_stock'].every((k) => Array.isArray(value[k]))
+    !['orders', 'messages', 'low_stock'].every((k) => Array.isArray(value[k])) ||
+    !Array.isArray(conversations)
   )
     throw Error('Invalid notice feed');
   const rows = [];
@@ -146,16 +147,16 @@ function parseFeed(value) {
         status: o.status,
         ai: o.source === 'chat_ai'
       });
-  for (const m of value.messages.slice(0, 50))
-    if (id(m.id) && thread(m.thread_id) && Number.isFinite(Date.parse(m.sent_at)))
-      rows.push({
-        key: 'm:' + m.id,
-        kind: 'message',
-        id: m.id,
-        date: m.sent_at,
-        thread: m.thread_id,
-        seen: m.seen === true
-      });
+  // The verified admin Inbox list has exact per-thread unread totals, even when
+  // >50 individual messages exist. Never render or persist buyer names or previews.
+  const recentThreads = new Set(value.messages.filter(m => thread(m.thread_id)).map(m => m.thread_id));
+  for (const t of conversations) {
+    const count = Number(t.unread_count), latest = Number(t.last_buyer_message_id);
+    if (!thread(t.id) || !id(latest) || !Number.isSafeInteger(count) || count < 0 ||
+        !Number.isFinite(Date.parse(t.last_message_at)) || (!count && !recentThreads.has(t.id))) continue;
+    rows.push({ key:'m:' + latest, kind:'message', id:latest, thread:t.id,
+      date:t.last_message_at, count, seen:count===0 });
+  }
   for (const p of value.low_stock.slice(0, 550))
     if (
       id(p.id) &&
@@ -179,10 +180,10 @@ function parseFeed(value) {
   return [...new Map(rows.map((r) => [r.key, r])).values()];
 }
 function receiptFor(row) {
-  return receipts.get(row.key) || (row.seen ? 'read' : null);
+  return receipts.get(row.key) || (row.seen || row.kind === 'stock' ? 'read' : null);
 }
 function isUnread(row) {
-  return !receiptFor(row);
+  return row.kind !== 'stock' && !receiptFor(row);
 }
 function unread() {
   return feed.filter(isUnread).length;
@@ -205,13 +206,13 @@ function rowHtml(row) {
     kind === 'order'
       ? 'নমুনা অর্ডার #' + row.id
       : kind === 'message'
-        ? 'কাস্টমারের নতুন বার্তা'
+        ? 'কাস্টমারের কথোপকথন'
         : 'SKU #' + row.id + ' — ' + (row.stock === 0 ? 'স্টক শেষ' : 'কম স্টক');
   const detail =
     kind === 'order'
       ? statusLabel[row.status] + (row.ai ? ' · AI chat order' : ' · Website order')
       : kind === 'message'
-        ? 'Website Inbox · Chat ' + row.thread.slice(0, 6)
+        ? 'Website Inbox · Chat ' + row.thread.slice(0, 6) + ' · Inbox-এ ' + fmt.format(row.count) + 'টি অপঠিত বার্তা'
         : 'বর্তমান স্টক: ' + fmt.format(row.stock) + ' ইউনিট';
   const buttonText =
     kind === 'order' ? 'অর্ডার খুলুন' : kind === 'message' ? 'Inbox খুলুন' : 'পণ্য দেখুন';
@@ -263,6 +264,7 @@ function content() {
     return '<section class="panel"><h2>Notification Center</h2><p class="warning" role="status">নোটিফিকেশন আনা যায়নি। সংযোগ যাচাই করে আবার চেষ্টা করুন।</p><button data-notice-refresh>আবার চেষ্টা করুন</button></section>';
   if (!asOf)
     return '<section class="panel" role="status"><h2>Notification Center</h2><p class="muted">Market-এর নোটিফিকেশন লোড হচ্ছে…</p></section>';
+  const stockCount=feed.filter(r=>r.kind==='stock').length;
   const filtered = feed.filter((r) =>
       status === 'all'
         ? receiptFor(r) !== 'dismissed'
@@ -270,7 +272,7 @@ function content() {
           ? isUnread(r)
           : receiptFor(r) === status
     ),
-    shown = filtered.filter((r) => type === 'all' || r.kind === type);
+    shown = filtered.filter((r) => type === 'all' ? r.kind !== 'stock' : r.kind === type);
   const tabs = Object.entries(types)
     .map(
       ([k, label]) =>
@@ -281,7 +283,7 @@ function content() {
         '">' +
         label +
         ' <b>' +
-        fmt.format(filtered.filter((r) => k === 'all' || r.kind === k).length) +
+        fmt.format(filtered.filter((r) => k === 'all' ? r.kind !== 'stock' : r.kind === k).length) +
         '</b></button>'
     )
     .join('');
@@ -306,7 +308,7 @@ function content() {
     fmt.format(unread()) +
     'টি অপঠিত · সংযুক্ত Market</p></div><button data-notice-refresh aria-label="নোটিফিকেশন রিফ্রেশ">↻ রিফ্রেশ</button></div><small>শেষ আপডেট: ' +
     esc(date(asOf)) +
-    ' · গত ৭ দিনের সর্বোচ্চ ৫০ অর্ডার ও ৫০ কাস্টমার বার্তা (পুরোনো অপেক্ষমাণ অর্ডারসহ), বর্তমান কম স্টক।</small><small>' +
+    ' · প্রতি কথোপকথনে একটি notification; গত ৭ দিনের অর্ডার (পুরোনো অপেক্ষমাণ অর্ডারসহ)।</small><p class="notice-stock-summary">কম স্টক: ' + fmt.format(stockCount) + 'টি পণ্য (bell count-এর বাইরে)</p><small>' +
     (storageOk
       ? 'Inbox-এ পড়া বার্তা পরের রিফ্রেশে এখানে পঠিত হবে। অন্য নোটিফিকেশন পড়া/সরানো শুধু এই ব্রাউজারে সেভ হয়।'
       : 'ব্রাউজারে পড়া/সরানো অবস্থা স্থায়ীভাবে সেভ করা যাচ্ছে না।') +
@@ -353,9 +355,9 @@ async function refresh(force = false) {
   loading = true;
   lastAttempt = Date.now();
   try {
-    const result = await rpc('market_notification_feed');
+    const [result, conversations] = await Promise.all([rpc('market_notification_feed'),rpc('market_chat_list')]);
     if (!sync() || epoch !== generation || context !== key) return false;
-    const next = parseFeed(result);
+    const next = parseFeed(result, conversations);
     let scoped = null;
     try {
       scoped = await receiptScope(result.scope, key);

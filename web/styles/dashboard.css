@@ -703,3 +703,33 @@ small,
 .brain-panel .warning {
   margin: 0.8rem 0;
 }
+
+/* Home management shortcuts: compact, responsive, no editing forms in polling view. */
+.home-management-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; }
+.management-card { display: grid; gap: .55rem; align-content: start; min-width: 0; padding: .85rem; border: 1px solid var(--line); border-radius: 12px; background: #f8fbf9; }
+.management-card h3 { margin: 0; font-size: 1.05rem; }
+.management-card p { margin: 0; }
+.management-card button, .management-card .market-open { min-height: 44px; width: 100%; text-align: center; white-space: normal; }
+@media(max-width: 520px) {.home-management-grid { grid-template-columns: minmax(0,1fr); }}
+
+/* One coherent Controller workspace header, with 44px action controls. */
+.workspace-banner { display: grid; grid-template-columns: minmax(0,1fr); gap: .7rem; padding: 1rem; border: 1px solid var(--line); border-radius: 16px; background: white; }
+.banner-upper { display: flex; align-items: center; justify-content: space-between; gap: .65rem; min-width: 0; }
+.banner-brand { display: flex; align-items: center; gap: .55rem; min-width: 0; font-size: 1.15rem; color: var(--green); }
+.banner-brand .logo { width: 36px; height: 36px; flex: none; }
+.workspace-banner .top-actions { display: flex; align-items: center; gap: .45rem; }
+.workspace-banner .top-actions button { min-height: 44px; height: 44px; border-radius: 10px; }
+.workspace-banner .notification-bell { width: 44px; min-width: 44px; }
+.banner-profile { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .75rem; align-items: center; }
+.banner-profile .shop-picker { display: grid; gap: .25rem; min-width: 0; color: var(--muted); font-size: .8rem; }
+.banner-profile .shop-picker select { width: 100%; min-width: 0; min-height: 44px; padding: .55rem; border-radius: 9px; background: #f6faf7; border: 1px solid var(--line); color: var(--ink); }
+.banner-context { min-width: 0; overflow-wrap: anywhere; }
+.workspace-banner h1 { border-top: 1px solid var(--line); padding-top: .65rem; }
+@media (max-width: 760px) {
+  .side { min-height: 0; padding: 0; gap: 0; }
+  .side > .brand { display: none; }
+  .workspace-banner { padding: .8rem; }
+  .banner-profile { grid-template-columns: minmax(0,1fr); gap: .4rem; }
+  .banner-brand { font-size: 1.05rem; }
+  .workspace-banner .chip { min-height: 44px; height: 44px; }
+}

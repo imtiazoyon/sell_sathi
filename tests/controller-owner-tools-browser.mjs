@@ -128,13 +128,13 @@ async function makeContext(){
 }
 const idle=p=>p.locator('body[aria-busy=true]').waitFor({state:'hidden'});
 async function click(p,s){await p.locator(s+':visible').first().click();await idle(p)}
-async function productPage(p){await click(p,'[data-page=settings]');await click(p,'[data-go=products]')}
+async function productPage(p){await click(p,'[data-page=home]');await click(p,'[data-go=products]')}
 async function mainLogin(p,email){
  await p.goto(root+'/');await p.locator('#auth-form [name=email]').fill(email);await p.locator('#auth-form [name=password]').fill(pass);await click(p,'#auth-submit');
 }
 async function marketLogin(p,role,email){
  await p.goto(root+'/market-site/');await p.locator('[data-product]').first().waitFor();await click(p,'[data-nav=login]');
- const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button').click();await idle(p);
+ const f=p.locator('[data-form=account-login]');await f.locator('[name=email]').fill(email);await f.locator('[name=password]').fill(pass);await f.locator('button:not(.password-eye)').click();await idle(p);
 }
 async function edit(p,id,stock){
  await click(p,'[data-edit="'+id+'"]');await p.locator('[name=stock]').fill(String(stock));await click(p,'[data-form=product] button.primary');
@@ -148,7 +148,11 @@ const guarded=(op,data,expected,key=crypto.randomUUID(),id=marketOwner)=>dbRpc('
 const order=id=>snapshot().then(s=>s.orders.find(o=>o.id===id));
 try{
  const s=await makeContext();await mainLogin(s,owner);await click(s,'[data-market-open]');
- await s.locator('[data-form=market-connect]').waitFor();await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button');await click(s,'[data-page=agent]');
+ await s.locator('[data-form=market-connect]').waitFor();await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button:not(.password-eye)');
+ await click(s,'[data-page=home]');assert.equal(await s.locator('.management-card').count(),5);
+ for(const width of [320,390,1280]){await s.setViewportSize({width,height:844});assert(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const banner=await s.locator('.workspace-banner').boundingBox(),actions=await s.locator('.top-actions').boundingBox(),profile=await s.locator('.banner-profile').boundingBox();assert(actions.y<profile.y&&actions.y>=banner.y);}
+ await click(s,'[data-page=settings]');assert.equal(await s.locator('.management-card,.store-preferences,[data-form=ai-instructions]').count(),0);
+ await click(s,'[data-page=agent]');assert(!(await s.locator('.brain-panel').innerText()).includes('Owner কথোপকথন'));assert(!(await s.locator('.brain-panel').innerText()).includes('তোমার মেসেজ'));
  async function ask(name,args,question='নমুনা পরিবর্তনের প্রস্তাব দাও'){
   nextTool={name,args};
   await s.locator('[data-form=brain-query] [name=question]').fill(question);

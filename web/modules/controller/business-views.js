@@ -16,14 +16,15 @@ import { MarketProducts } from '../../market-products.js?v=controller-phase4';
 import { state as MarketState } from '../../market-control/modules/state.js';
 import { orderList as marketOrderList } from '../../market-control/modules/orders.js';
 
-export function marketLink(view = 'products') {
+export function marketLink(view = 'products', compact = false) {
   if (controllerState.dash?.role !== 'owner' || !controllerState.shop?.id) return '';
   const href =
     './market-control/?shop=' +
     encodeURIComponent(String(controllerState.shop.id)) +
     '&view=' +
     encodeURIComponent(view) +
-    '&return=settings';
+    '&return=home';
+  if (compact) return '<p class="muted">সম্পূর্ণ Market পরিচালনা</p><a class="market-open" href="' + esc(href) + '">Market Control খুলুন →</a>';
   return (
     '<section class="panel market-link"><div class="row"><div><h2>E-commerce Market</h2><p class="muted">একই Marketplace-এর পণ্য, স্টক, অর্ডার ও Inbox; ডেটা আলাদা কপি নয়।</p></div><a class="market-open" href="' +
     esc(href) +
@@ -31,6 +32,29 @@ export function marketLink(view = 'products') {
     (view === 'agent' ? 'Market Agent খুলুন' : 'Market Control খুলুন') +
     ' →</a></div></section>'
   );
+}
+
+// Owner management entry points belong on Home; editor forms keep their own routes.
+function homeManagement() {
+  if (controllerState.dash.role !== 'owner') return '';
+  return '<section class="panel home-management"><h2>ব্যবসা পরিচালনা</h2><div class="home-management-grid">' +
+    '<article class="management-card"><h3>Website connections</h3><button data-go="websites">ওয়েবসাইট সংযোগ</button></article>' +
+    '<article class="management-card"><h3>পণ্য ও Market পরিচালনা</h3><button data-go="products">Market পণ্য ও স্টক</button><button data-go="coupons">Coupon management</button></article>' +
+    '<article class="management-card"><h3>E-commerce Market</h3>' +
+    marketLink('products', true) +
+    '</article><article class="management-card"><h3>Business Management</h3><button data-go="finance">লাভ-ক্ষতি ও খরচ</button><button data-go="restock">Stock ও Restock বিশ্লেষণ</button><button data-go="bulk-catalog">Bulk edit / Excel</button></article>' +
+    '<article class="management-card"><h3>AI Instructions</h3><button data-go="ai-instructions">AI-এর উত্তর দেওয়ার নিয়ম</button></article></div></section>';
+}
+
+export function websites() {
+  return controllerState.dash.role === 'owner'
+    ? '<div class="stack"><button data-go="home">← Home</button>' + storeSettingsView(MarketProducts.connected()) + '</div>'
+    : '<section class="panel">Website সংযোগ শুধু মালিকের জন্য।</section>';
+}
+export function aiInstructions() {
+  if (controllerState.dash.role !== 'owner') return '<section class="panel">AI Instructions শুধু মালিকের জন্য।</section>';
+  return '<div class="stack"><button data-go="home">← Home</button>' +
+    (activeStore().ownerAI ? aiInstructionsView(MarketProducts.connected()) : '<section class="panel"><h2>AI Instructions</h2><p>এই Website-এর AI সংযোগ বাকি।</p></section>') + '</div>';
 }
 
 export function home() {
@@ -41,7 +65,7 @@ export function home() {
       (controllerState.dash.role === 'owner'
         ? '<button class="primary" data-market-open>Connect Market</button>'
         : '<p>Market-এর হিসাব দেখতে মালিকের অনুমতি প্রয়োজন।</p>') +
-      '</section>'
+      '</section>' + homeManagement()
     );
   return (
     '<section class="hero"><small>সংযুক্ত E-commerce Market</small><h2>মোট নথিভুক্ত বিক্রি</h2><p class="amount" data-market-home="sales">' +
@@ -66,7 +90,7 @@ export function home() {
           '</p></div>'
       )
       .join('') +
-    '</div><section class="panel"><button class="primary" data-go="analytics">বিস্তারিত বিক্রির রিপোর্ট</button></section>'
+    '</div><section class="panel"><button class="primary" data-go="analytics">বিস্তারিত বিক্রির রিপোর্ট</button></section>' + homeManagement()
   );
 }
 
@@ -114,7 +138,7 @@ export function coupons() {
 
 export function products() {
   return (
-    '<div class="stack"><button data-go="settings">← সেটিংস</button>' +
+    '<div class="stack"><button data-go="home">← Home</button>' +
     (controllerState.dash.role === 'owner'
       ? MarketProducts.view()
       : '<section class="panel">Market পণ্য পরিচালনা শুধু মালিকের জন্য।</section>') +
@@ -145,21 +169,7 @@ export function settings() {
     ' · ' +
     (controllerState.dash.role === 'owner' ? 'মালিক' : 'কর্মী') +
     '</p></section>' +
-    (controllerState.dash.role === 'owner' ? storeSettingsView(MarketProducts.connected()) : '') +
-    '<section class="panel"><h2>পণ্য ও Market পরিচালনা</h2>' +
-    (controllerState.dash.role === 'owner'
-      ? '<div class="actions"><button class="primary" data-go="products">Market পণ্য ও স্টক</button><button data-go="orders">Market অর্ডার</button><button data-go="coupons">Coupon management</button></div>' +
-        marketLink()
-      : '<p class="muted">Market পরিচালনা শুধু মালিকের জন্য।</p>') +
-    '<details class="channel-details"><summary>পুরোনো নিজস্ব দোকানের ডেটা</summary><p class="muted">Market থেকে আলাদা। কোনো ডেটা মোছা হয়নি।</p><div class="actions"><button data-go="local-products">নিজস্ব পণ্য</button><button data-go="local-orders">নিজস্ব অর্ডার</button></div></details></section>' +
-    (controllerState.dash.role === 'owner'
-      ? '<section class="panel"><h2>Business Management</h2><div class="actions"><button data-go="finance">লাভ-ক্ষতি ও খরচ</button><button data-go="restock">Stock ও Restock বিশ্লেষণ</button><button data-go="bulk-catalog">Bulk edit / Excel</button></div></section>'
-      : '') +
-    (controllerState.dash.role === 'owner'
-      ? activeStore().ownerAI
-        ? aiInstructionsView(MarketProducts.connected())
-        : '<section class="panel"><h2>AI Instructions</h2><p>এই Website-এর AI সংযোগ বাকি।</p></section>'
-      : '') +
+    '<section class="panel"><details class="channel-details"><summary>পুরোনো নিজস্ব দোকানের ডেটা</summary><p class="muted">Market থেকে আলাদা। কোনো ডেটা মোছা হয়নি।</p><div class="actions"><button data-go="local-products">নিজস্ব পণ্য</button><button data-go="local-orders">নিজস্ব অর্ডার</button></div></details></section>' +
     (controllerState.dash.role === 'owner'
       ? activeStore().id === 'market'
         ? staffSettings(MarketProducts.connected())
