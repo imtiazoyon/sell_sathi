@@ -122,7 +122,7 @@ function messagesMarkup(){
   const day=safeTime(m.sent_at,dateFmt);
   if(day!==lastDate){chunks.push('<div class="chat-date"><span>'+esc(day)+'</span></div>');lastDate=day;}
   if(m.voiceCall){const sec=m.duration_seconds, duration=Number.isInteger(sec)&&sec>=0&&sec<=300?Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):'Duration unknown';
-   chunks.push('<div class="ss-call-summary"><b>☎ '+(m.kind==='human'?'Human voice call':'SalesSathi AI Call')+'</b><span>'+esc(duration)+' · '+esc(String(m.outcome||'Call ended').replaceAll('_',' '))+'</span><time>'+esc(safeTime(m.sent_at,timeFmt))+'</time></div>');continue;}
+   chunks.push('<div class="chat-line '+((m.direction==='admin'?'admin':'buyer')===state.role?'outgoing':'incoming')+'"><div class="ss-call-summary"><b>☎ '+(m.kind==='human'?'Human voice call':'SalesSathi AI Call')+'</b><span>'+esc(duration)+' · '+esc(String(m.outcome||'Call ended').replaceAll('_',' '))+'</span><time>'+esc(safeTime(m.sent_at,timeFmt))+'</time></div></div>');continue;}
   const mine=m.sender_role===state.role;
   // AI replies belong to the seller side; attribution remains per-message.
   const outgoing=mine||(state.role==='admin'&&m.sender_role==='ai');
@@ -199,8 +199,10 @@ export function chatView(){
  return '<div class="chat-shell '+(admin?'chat-admin':'chat-buyer')+(admin&&selected?' chat-selected':'')+'">'+(admin?'<aside class="chat-sidebar"><div class="chat-sidebar-head"><button class="chat-round" data-chat-exit aria-label="Back to dashboard">←</button><div><h1>Inbox</h1><p>Customer conversations</p></div>'+(selected?'':'<button class="chat-round" data-chat-refresh aria-label="Refresh Inbox">↻</button>')+'</div><div class="chat-filter-controls"><input id="chat-search" type="search" maxlength="120" aria-label="Search conversations" placeholder="Search name or latest message" value="'+esc(chat.query)+'"><div class="chat-filters" id="chat-filters" aria-label="Filter conversations">'+filterMarkup()+'</div><small class="chat-filter-result" id="chat-filter-result" role="status">'+(chat.listReady?filteredThreads().length+' of '+chat.threads.length+' conversations':'')+'</small></div><div class="chat-thread-list" id="chat-threads">'+listMarkup()+'</div></aside>':'')+conversation+'</div>';
 }
 function saveDraft(){const el=byId('chat-message');if(el)chat.drafts.set(draftKey(),el.value);}
+let threadHistoryURL=null;
 function openThread(id){
  saveDraft();if(!chat.threads.some(t=>t.id===id))return;
+ if(state.role==='admin'&&!chat.selected&&!history.state?.ssThread){threadHistoryURL=location.href;history.pushState({...history.state,ssThread:true},'',location.href);}
  if(chat.selected===id)return;
  chat.selected=id;chat.messages=[];chat.calls=[];chat.hasMore=false;chat.loadedOlder=false;chat.loading=false;resetHistory();chat.version=++nextVersion;requestRender();
 }
@@ -221,6 +223,7 @@ export function handleChatClick(d){
  if(d.chatHistoryRefresh!==undefined&&state.role==='admin'&&chat.historyOpen){void loadCustomerHistory(true);return true;}
  if(d.chatThread){openThread(d.chatThread);return true;}
  if(d.chatBack!==undefined){
+  if(state.role==='admin'&&chat.selected&&history.state?.ssThread&&threadHistoryURL===location.href){history.back();return true;}
   saveDraft();
   if(state.role==='admin'){chat.selected=null;chat.messages=[];chat.hasMore=false;chat.loadedOlder=false;chat.loading=false;resetHistory();chat.version=++nextVersion;requestRender();}
   else{state.page='store';requestRender();}return true;
@@ -257,3 +260,5 @@ export function handleChatSubmit(f,d){
 }
 
 window.addEventListener('salessathi-voice-recorded',()=>{if(active())void refreshChat(true);});
+
+window.addEventListener('popstate',e=>{if(threadHistoryURL===location.href&&!history.state?.ssThread&&active()&&state.role==='admin'&&chat.selected){threadHistoryURL=null;e.stopImmediatePropagation();handleChatClick({chatBack:''});}});

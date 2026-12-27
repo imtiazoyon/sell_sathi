@@ -1,3 +1,4 @@
+import {readStored,watchAccount} from '../../market-control/modules/auth-storage.js';
 // One source of truth for Controller UI state. Market state and tokens remain separate.
 export const storeKey = 'ss-cloud-session-v1';
 export const controllerState = {
@@ -22,5 +23,7 @@ try {
   controllerState.recoveryMode = sessionStorage.getItem('ss-recovery') === '1';
 } catch {}
 try {
-  controllerState.session = JSON.parse(sessionStorage.getItem(storeKey));
+  controllerState.session = readStored(storeKey,controllerState.recoveryMode);
 } catch {}
+
+watchAccount(storeKey);

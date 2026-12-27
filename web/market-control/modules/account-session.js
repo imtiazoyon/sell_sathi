@@ -1,12 +1,15 @@
+import {readStored,writeStored,lockRefresh,watchAccount,subject} from './auth-storage.js';
 import { BASE, KEY, STORE, activeStore, primaryStore, storeGeneration, sameStore, connectorFingerprint } from './config.js';
 const SESSION = STORE + '-account';
 const redirect = () => location.origin + location.pathname;
 export class AuthError extends Error {
   constructor(message, code, status) { super(message); this.code = code; this.status = status; }
 }
-function load() { try { const value=JSON.parse(sessionStorage.getItem(SESSION)||'null');return value&&(value.store_id||primaryStore())===activeStore().id&&(value.store_fingerprint===connectorFingerprint()||(!value.store_fingerprint&&activeStore().id===primaryStore()))?value:null; } catch { return null; } }
+function load() { try { const value=readStored(SESSION);return value&&(value.store_id||primaryStore())===activeStore().id&&(value.store_fingerprint===connectorFingerprint()||(!value.store_fingerprint&&activeStore().id===primaryStore()))?value:null; } catch { return null; } }
 export let session = load();
-export function syncAccountSession(){const stored=load();if(stored?.access_token!==session?.access_token||stored?.refresh_token!==session?.refresh_token||stored?.expires_at!==session?.expires_at)session=stored;return session;}
+function checked(value){const a=subject(session?.access_token||''),b=subject(value?.access_token||'');if(a&&b&&a!==b){location.reload();throw new AuthError('Account changed.','invalid_session',401);}return value;}
+watchAccount(SESSION);
+export function syncAccountSession(){const stored=checked(load());if(stored?.access_token!==session?.access_token||stored?.refresh_token!==session?.refresh_token||stored?.expires_at!==session?.expires_at)session=stored;return session;}
 let refreshPromise = null;
 if(typeof window!=='undefined')window.addEventListener('market-store-change',()=>{session=load();refreshPromise=null});
 function cleanSession(data, recovery=false) {
@@ -18,7 +21,7 @@ function cleanSession(data, recovery=false) {
 export function saveSession(value) {
   if(value&&((value.store_id||primaryStore())!==activeStore().id||(value.store_fingerprint!==connectorFingerprint()&&(value.store_fingerprint||activeStore().id!==primaryStore()))))throw new AuthError('Store connection changed.','invalid_session',401);
   session=value;
-  try { if(value)sessionStorage.setItem(SESSION,JSON.stringify(value));else sessionStorage.removeItem(SESSION); } catch {}
+  writeStored(SESSION,value);
 }
 async function authRequest(path, data, access=null, method='POST') {
   const connector=activeStore(),epoch=storeGeneration();
@@ -58,21 +61,22 @@ export async function currentAccess() {
   if(session.expires_at > Date.now()/1000+60)return session.access_token;
   if(refreshPromise)return refreshPromise;
   const old=session,connector=activeStore(),epoch=storeGeneration();
-  const task=(async()=>{
+  const task=lockRefresh(SESSION,async()=>{
     try {
+      const before=checked(load());if(!before)throw new AuthError('Session ended.','invalid_session',401);if(before.refresh_token!==old.refresh_token){session=before;return session.access_token;}
       const j=await authRequest('token?grant_type=refresh_token',{refresh_token:old.refresh_token});
       if(!sameStore(connector.id,epoch))throw new AuthError('Store connection changed.','invalid_session',401);
-      const latest=load();if(!latest?.access_token)throw new AuthError('Session ended.','invalid_session',401);
+      const latest=checked(load());if(!latest?.access_token)throw new AuthError('Session ended.','invalid_session',401);
       if(latest.refresh_token!==old.refresh_token){session=latest;return latest.access_token}
       saveSession(cleanSession(j,old.recovery));
       return session.access_token;
     }catch(e){
       if(!sameStore(connector.id,epoch))throw e;
-      const latest=load();if(latest?.access_token&&latest.refresh_token!==old.refresh_token){session=latest;return latest.access_token}
+      const latest=checked(load());if(latest?.access_token&&latest.refresh_token!==old.refresh_token){session=latest;return latest.access_token}
       if(session===old && e instanceof AuthError && (['refresh_token_not_found','refresh_token_already_used','session_not_found','invalid_grant'].includes(e.code)||e.status===401))saveSession(null);
       throw e;
     }finally{if(refreshPromise===task)refreshPromise=null;}
-  })();
+  });
   refreshPromise=task;return task;
 }
 export async function logoutAccount() {

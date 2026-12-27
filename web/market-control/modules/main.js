@@ -47,7 +47,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.close!==undefined){closeModal();return;}
  if(state.busy||state.role!=='admin')return;
- if(d.logout!==undefined){run(disconnect);return;}
+ if(d.logout!==undefined){if(confirm('আপনি কি Market থেকে বের হতে চান?'))run(disconnect);return;}
  if(d.controlRefresh!==undefined){run(async()=>{await refresh();requestRender();toast('Market refreshed');});return;}
  if(d.nav==='chat'){state.page='chat';requestRender();return;}
  if(handleCouponClick(e,d)||handleChatClick(d)||handleAdminClick(e,d)||handleProductsClick(e,d)||handleOrdersClick(e,d)||handleAgentClick(e,d))return;
@@ -61,13 +61,13 @@ document.addEventListener('submit',e=>{
 document.addEventListener('input',handleChatInput);
 run(async()=>{
  try{mainOwner=await ensureMain(true);}
- catch(e){mainOwner=null;error=e.message;await logoutAccount();clearBinding();reset();}
+ catch(e){mainOwner=null;error=e.message;reset();}
  initialized=true;
  if(mainOwner&&session){
   try{
    if(!matches(mainOwner))throw Error('Connection changed.');
    await establish(mainOwner);state.page='admin';state.adminTab=startView;
-  }catch{await logoutAccount();clearBinding();reset();}
+  }catch(e){reset();error=e.message;}
  }
  requestRender();
 });

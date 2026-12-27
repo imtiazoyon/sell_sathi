@@ -46,6 +46,7 @@ export function switchMode(signingUp) {
 }
 
 export function logout() {
+  if(!confirm('আপনি কি নিশ্চিতভাবে লগআউট করতে চান?'))return;
   return run(async () => {
     resetAnalytics();
     const old = controllerState.session?.access_token;
@@ -208,5 +209,5 @@ export function bootstrapAuth() {
     controllerState.channel = route.channel;
   }
   if (controllerState.session && controllerState.recoveryMode) show('resetgate');
-  else if (controllerState.session) run(loadShops);
+  else if (controllerState.session) run(async()=>{try{await loadShops()}catch(e){if(controllerState.session){note('সংযোগ পাওয়া যায়নি। আপনার লগইন সংরক্ষিত আছে। আবার চেষ্টা করুন।');const b=document.createElement('button');b.textContent='আবার চেষ্টা করুন';b.onclick=()=>{b.remove();bootstrapAuth()};$('auth-form').after(b);}else throw e;}});
 }

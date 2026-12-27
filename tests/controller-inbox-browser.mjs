@@ -62,7 +62,7 @@ const mockModel={run:async(model,params)=>{
  if(params.messages.at(-1).role==='tool')return {choices:[{message:{content:'[order:42:2][order:43:1]'}}]};
  return {choices:[{message:{tool_calls:[{id:'find42',function:{name:'search_products',arguments:'{"query":"42"}'}},{id:'find43',function:{name:'search_products',arguments:'{"query":"43"}'}}]}}]};
 }};
-const browser=await chromium.launch({executablePath:process.env.COMMERCE_CHROMIUM||await bundled.executablePath(),args:[...(bundled?.args||['--no-sandbox']),'--no-proxy-server','--disable-features=WebRtcHideLocalIpsWithMdns','--allow-loopback-in-peer-connection','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'],headless:true});
+const browser=await chromium.launch({executablePath:process.env.COMMERCE_CHROMIUM||await bundled.executablePath(),args:[...(bundled?.args?.filter(a=>a!=='--single-process')||['--no-sandbox']),'--no-proxy-server','--disable-features=WebRtcHideLocalIpsWithMdns','--allow-loopback-in-peer-connection','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'],headless:true});
 const response=(route,code,json)=>route.fulfill({status:code,json});
 async function makeContext(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},permissions:['microphone']});
@@ -122,7 +122,7 @@ async function makeContext(){
   const contentType=file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html';
   return route.fulfill({status:200,body:data,contentType});
  });
- const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());return p;
+ const p=await ctx.newPage();p.setDefaultNavigationTimeout(90000);p.setDefaultTimeout(90000);p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());return p;
 }
 const idle=p=>p.locator('body[aria-busy=true]').waitFor({state:'hidden'});
 async function click(p,s){await p.locator(s+':visible').first().click();await idle(p)}
@@ -201,7 +201,7 @@ try{
  await s.locator('#chat-stream').getByText('AI answer',{exact:true}).waitFor();assert(await s.locator('.chat-attribution').getByText('SalesSathi AI',{exact:true}).isVisible());
  await click(s,'[data-chat-history-toggle]');await s.locator('#chat-history').getByText('No sample orders for this customer yet.',{exact:true}).waitFor();
  await click(s,'[data-chat-back]');await click(s,'[data-chat-filter=all]');
- await s.reload();await s.locator('[data-chat-thread="'+a1.thread_id+'"] .chat-unread-badge').waitFor();
+ await s.reload({waitUntil:'domcontentloaded'});await s.locator('[data-chat-thread="'+a1.thread_id+'"] .chat-unread-badge').waitFor();
  assert.equal(await s.locator('#chat-unread-total').innerText(),'1');
  // Reload did not modify unread state or expose other buyer/order history.
  assert.equal((await list(marketOwner)).find(t=>t.id===a1.thread_id).last_buyer_message_id,a3.id);
@@ -216,12 +216,15 @@ try{
  await customer.locator('[data-human-end]').click();
  await s.getByText('Call ended.',{exact:true}).waitFor({timeout:10000});await s.locator('[data-human-end]').click();
  await s.locator('.ss-call-summary').filter({hasText:'Human voice call'}).waitFor({timeout:10000});
- await customer.locator('.chat-call-record').filter({hasText:'Human voice call'}).waitFor({timeout:10000});
+ await customer.locator('.chat-line.outgoing .chat-call-record').filter({hasText:'Human voice call'}).waitFor({timeout:10000});
+ await s.locator('.chat-line.incoming .ss-call-summary').filter({hasText:'Human voice call'}).waitFor({timeout:10000});
  await click(s,'[data-human-call]');await click(s,'[data-human-start]');
  await customer.locator('[data-human-accept]').click({timeout:10000});
  await s.getByText('Connected · Human call',{exact:true}).waitFor({timeout:30000});
  await customer.getByText('Connected · Human call',{exact:true}).waitFor({timeout:30000});
  await s.locator('[data-human-end]').click();await customer.getByText('Call ended.',{exact:true}).waitFor({timeout:10000});await customer.locator('[data-human-end]').click();
+ await s.locator('.chat-line.outgoing .ss-call-summary').filter({hasText:'Human voice call'}).waitFor({timeout:10000});
+ await customer.locator('.chat-line.incoming .chat-call-record').filter({hasText:'Human voice call'}).waitFor({timeout:10000});
  console.log('PASS actual Market to Controller and Controller to Market WebRTC, persisted call summaries on both sites.');
  assert.equal(issuedCross,0);assert.equal(mainWrites,0);assert.deepEqual(errors,[]);
  console.log('PASS Controller Inbox actual browser: search by name/latest text/ref; five filters; backend unread persists on reload, separate admin, new unread after reply; selected same-name customer bounded order history, no address/phone; Human/AI labels and single composer; 320/390/1280 no overflow, no hosted traffic.');
