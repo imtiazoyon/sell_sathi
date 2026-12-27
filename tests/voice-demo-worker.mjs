@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import {createWorker} from '../worker/index.mjs';
-import {VOICE_MODEL,VOICE_MS} from '../worker/voice-demo.mjs';
+import {VOICE_MODEL,VOICE_MS,voiceSetup} from '../worker/voice-demo.mjs';
+assert.deepEqual(voiceSetup(null,null,false).tools[0].functionDeclarations.map(x=>x.name),['end_demo_call']);
+assert.deepEqual(voiceSetup(null,null,true).tools[0].functionDeclarations.map(x=>x.name),['end_demo_call','wait_demo_call']);
+assert.deepEqual(voiceSetup(null,{product_ids:[42],topic:'price'},true).tools[0].functionDeclarations.map(x=>x.name),['end_demo_call','search_public_catalog','remember_public_context','wait_demo_call']);
 const origin='https://salessathi-commerce-lab.imtiazahmedoyon.workers.dev', url='https://sell-sathi.imtiazahmedoyon.workers.dev/api/agent/voice-demo';
 const token='Bearer synthetic.market.fixture.token', key='private-fixture-only', email='demo@example.invalid';
-let confirmed=true,who=email,allow=true,providerStatus=200,fetches=[],weight=[];
+let confirmed=true,who=email,allow=true,providerStatus=200,fetches=[],weight=[],idleClient=false;
 const env={VOICE_DEMO_ENABLED:'true',GEMINI_API_KEY:key,CUSTOMER_AI_WRITE_SECRET:'a'.repeat(64),VOICE_DEMO_TEST_EMAIL:email,AGENT_LIMITER:{limit:async({key,delta})=>{assert.equal(key,'voice-demo:fixture-id');weight.push(delta??1);return {success:allow};}}};
 const worker=createWorker(async(url,opts)=>{
  fetches.push(url);
@@ -18,7 +21,7 @@ const worker=createWorker(async(url,opts)=>{
  assert.equal(body.uses,1);assert(Date.parse(body.expireTime)-Date.now()<=VOICE_MS);assert(Date.parse(body.newSessionExpireTime)-Date.now()<=30_000);
  assert.equal(body.bidiGenerateContentSetup.model,VOICE_MODEL);
  assert.deepEqual(body.bidiGenerateContentSetup.generationConfig.responseModalities,['AUDIO']);
- assert(!JSON.stringify(body).includes(email));assert(!JSON.stringify(body).includes(token));assert.equal(body.bidiGenerateContentSetup.tools.length,1);assert.deepEqual(body.bidiGenerateContentSetup.tools[0].functionDeclarations.map(x=>x.name),['end_demo_call']);assert.equal(body.bidiGenerateContentSetup.tools[0].functionDeclarations[0].behavior,'BLOCKING');assert(body.bidiGenerateContentSetup.systemInstruction.parts[0].text.includes('NOT an end request'));
+ assert(!JSON.stringify(body).includes(email));assert(!JSON.stringify(body).includes(token));assert.equal(body.bidiGenerateContentSetup.tools.length,1);assert.deepEqual(body.bidiGenerateContentSetup.tools[0].functionDeclarations.map(x=>x.name),idleClient?['end_demo_call','wait_demo_call']:['end_demo_call']);assert.equal(body.bidiGenerateContentSetup.tools[0].functionDeclarations[0].behavior,'BLOCKING');assert(body.bidiGenerateContentSetup.systemInstruction.parts[0].text.includes('NOT an end request'));
  return Response.json(providerStatus===200?{name:'auth_tokens/synthetic-token-12345678'}:{error:'do-not-leak'},{status:providerStatus});
 });
 const req=(over={})=>worker.fetch(new Request(url,{method:over.method??'POST',headers:{Origin:over.origin??origin,Authorization:over.auth??token,'Content-Type':'application/json'},...(over.method!=='OPTIONS'?{body:JSON.stringify(over.body??{consent:'sample-audio-google-v1'})}:{})}),over.env??env);
@@ -34,6 +37,8 @@ allow=false;assert.equal((await req()).status,429);allow=true;
 assert.equal(fetches.filter(x=>x.includes('googleapis')).length,0);
 const ok=await req();assert.equal(ok.status,200);assert.equal(ok.headers.get('cache-control'),'no-store');assert.equal(ok.headers.get('access-control-allow-origin'),origin);const result=await ok.json();
 assert.equal(result.token,'auth_tokens/synthetic-token-12345678');assert.match(result.callId,/^[0-9a-f-]{36}$/);assert(!JSON.stringify(result).includes(key));assert(!JSON.stringify(result).includes(email));
+assert.equal((await req({body:{consent:'sample-audio-google-v1',idlePolicy:'bad'}})).status,400);
+idleClient=true;const idleResult=await req({body:{consent:'sample-audio-google-v1',idlePolicy:'silence-v1'}});assert.equal(idleResult.status,200);assert.equal((await idleResult.json()).setup.tools[0].functionDeclarations.at(-1).name,'wait_demo_call');idleClient=false;
 const publicEnv={...env,VOICE_DEMO_ENABLED:'verified',VOICE_DEMO_TEST_EMAIL:undefined};
 who='another-verified@example.invalid';confirmed=false;assert.equal((await req({env:publicEnv})).status,403);
 confirmed=true;assert.equal((await req({env:publicEnv})).status,200);assert.equal(weight.at(-1),4);
