@@ -1,6 +1,7 @@
 import {converse,MODEL} from './brain.mjs';
 import {mintVoiceDemo} from './voice-demo.mjs';
 import {usageAttempt} from './ai-usage.mjs';
+import {safeContext,contextHasData,checkVoiceAction,publicVoiceProducts} from './shared-context.mjs';
 const PROJECTS=Object.freeze({
  main:{base:'https://gkugkjjgjamxqbfmbfzn.supabase.co',key:'sb_publishable_V0D7xZGiLSxvuYZ4d5revw_X6Ey4aOu'},
  market:{base:'https://frbikbjrecggtztnohrg.supabase.co',key:'sb_publishable_8HcmGwuG3Eflnc5spTRh9Q_9lxGkp-A'}
@@ -48,9 +49,41 @@ async function voiceDemoRoute(req,env,fetcher){
  if(req.headers.has('X-Market-Authorization'))return customerResponse({error:'Invalid credentials'},400);
  try{
   const body=JSON.parse(await readLimited(req,1024));
-  const result=await mintVoiceDemo({env,authorization:req.headers.get('Authorization'),body,verifyUser:token=>db('market','/auth/v1/user',token,null,fetcher),claimRoute:(id,device)=>db('market','/rest/v1/rpc/market_human_call_ai',req.headers.get('Authorization'),{p_id:id,p_device:device,p_secret:env.CUSTOMER_AI_WRITE_SECRET},fetcher),issueCall:id=>db('market','/rest/v1/rpc/market_voice_call_issue',req.headers.get('Authorization'),{p_call:id,p_secret:env.CUSTOMER_AI_WRITE_SECRET},(url,opts)=>fetcher(url,{...opts,signal:AbortSignal.timeout(2500)})),fetcher});
+  const result=await mintVoiceDemo({env,authorization:req.headers.get('Authorization'),body,verifyUser:token=>db('market','/auth/v1/user',token,null,fetcher),claimRoute:(id,device)=>db('market','/rest/v1/rpc/market_human_call_ai',req.headers.get('Authorization'),{p_id:id,p_device:device,p_secret:env.CUSTOMER_AI_WRITE_SECRET},fetcher),claimShared:(id,device)=>db('market','/rest/v1/rpc/market_shared_voice_claim',req.headers.get('Authorization'),{p_call:id,p_device:device,p_secret:env.CUSTOMER_AI_WRITE_SECRET},fetcher),issueCall:id=>db('market','/rest/v1/rpc/market_voice_call_issue',req.headers.get('Authorization'),{p_call:id,p_secret:env.CUSTOMER_AI_WRITE_SECRET},(url,opts)=>fetcher(url,{...opts,signal:AbortSignal.timeout(2500)})),fetcher});
   return customerResponse(result.body,result.status);
  }catch(e){return customerResponse({error:'Invalid voice demo request.'},e.status===413?413:400);}
+}
+// Voice tools accept only structured public-catalog queries or verified IDs/topics.
+// The SQL guard validates the current buyer, exact opted-in AI call, route and device.
+async function voiceContextRoute(req,env,fetcher){
+ if(req.headers.get('Origin')!==MARKET_ORIGIN)return json({error:'Origin denied'},403);
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':MARKET_ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Max-Age':'600','Vary':'Origin'}});
+ if(req.method!=='POST')return customerResponse({error:'Method not allowed'},405);
+ if(!['true','verified'].includes(env.VOICE_DEMO_ENABLED)||!env.AGENT_LIMITER||!/^[0-9a-f]{64}$/.test(env.CUSTOMER_AI_WRITE_SECRET||''))return customerResponse({error:'Voice context unavailable'},503);
+ try{
+  const token=bearer(req.headers.get('Authorization'));
+  if(req.headers.has('X-Market-Authorization'))throw fail(400,'Invalid credentials');
+  const b=JSON.parse(await readLimited(req,1024)),a=checkVoiceAction(b);
+  if(!a)throw fail(400,'Invalid voice context tool request');
+  const user=await db('market','/auth/v1/user',token,null,fetcher);
+  if(!user?.id||!user.email_confirmed_at||typeof user.email!=='string'||(env.VOICE_DEMO_ENABLED==='true'&&user.email.toLowerCase()!==String(env.VOICE_DEMO_TEST_EMAIL||'').toLowerCase().trim()))throw fail(403,'Verified demo account required');
+  if(!(await env.AGENT_LIMITER.limit({key:'voice-tool:'+user.id})).success)throw fail(429,'Voice tool limit');
+  const args={p_call:b.routeId,p_device:b.deviceId,p_secret:env.CUSTOMER_AI_WRITE_SECRET};
+  if(a.action==='search'){
+   const products=await db('market','/rest/v1/rpc/market_shared_voice_search',token,{...args,p_query:a.query},fetcher);
+   return customerResponse({products:publicVoiceProducts(products)});
+  }
+  const saved=await db('market','/rest/v1/rpc/market_shared_voice_remember',token,{...args,p_ids:a.productIds,p_topic:a.topic},fetcher);
+  return customerResponse({saved:!!saved?.saved});
+ }catch(e){return customerResponse({error:'Voice context unavailable'},Number.isInteger(e.status)?e.status:400);}
+}
+async function readShared(id,fetcher){
+ try{return safeContext(await scheduledRpc('market_shared_text_read',id,fetcher,AbortSignal.timeout(2500)));}catch{return null;}
+}
+async function saveShared(id,done,result,fetcher){
+ if(!done?.saved||!Number.isSafeInteger(done.id)||!contextHasData(result.sharedContext))return;
+ const c=safeContext(result.sharedContext);
+ try{await scheduledRpc('market_shared_text_save',{...id,p_reply:done.id,p_ids:c.product_ids,p_topic:c.topic},fetcher,AbortSignal.timeout(2500));}catch{}
 }
 async function customerRoute(req,env,fetcher,ctx){
  if(req.headers.get('Origin')!==MARKET_ORIGIN)return json({error:'Origin denied'},403);
@@ -70,9 +103,11 @@ async function customerRoute(req,env,fetcher,ctx){
   usage=usageAttempt('customer_immediate',env,(p,signal)=>scheduledRpc('controller_ai_usage_record',p,fetcher,signal),ctx);
   const products=await db('market','/rest/v1/rpc/lab_public_catalog',token,{},fetcher);
   if(!Array.isArray(products))throw Error('Catalog unavailable');
-  const result=await converse({provider:params=>usage.provider(MODEL,params),mode:'customer',message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
+  const sharedContext=await readShared(id,fetcher);
+  const result=await converse({provider:params=>usage.provider(MODEL,params),mode:'customer',sharedContext,message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
   if(result.proposal||!result.reply)throw Error('Invalid customer reply');
   const done=await db('market',result.orderDraft?'/rest/v1/rpc/market_ai_complete_order':'/rest/v1/rpc/market_ai_complete',token,{...id,p_reply:result.reply,...(result.orderDraft?{p_items:result.orderDraft}:{})},fetcher);
+  await saveShared(id,done,result,fetcher);
   await usage.finish(done?.saved?'succeeded':'not_saved',{draft:!!done?.saved&&!!result.orderDraft});
   return customerResponse({saved:!!done?.saved,id:done?.id??null});
  }catch(e){
@@ -101,9 +136,12 @@ export async function processDue(env,fetcher=fetch,ctx){
   if(!uuid(claim.thread_id)||!Number.isSafeInteger(claim.message_id))throw Error('Invalid claim');
   const products=await scheduledRpc('lab_public_catalog',{},fetcher);
   if(!Array.isArray(products))throw Error('Catalog unavailable');
-  const reply=await converse({provider:params=>usage.provider(MODEL,params),mode:'customer',message:claim.message,history:claim.history||[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
+  const id={p_thread:claim.thread_id,p_message:claim.message_id,p_secret};
+  const sharedContext=await readShared(id,fetcher);
+  const reply=await converse({provider:params=>usage.provider(MODEL,params),mode:'customer',sharedContext,message:claim.message,history:claim.history||[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
   if(reply.proposal||!reply.reply)throw Error('Invalid reply');
   const done=await scheduledRpc(reply.orderDraft?'market_ai_due_complete_order':'market_ai_due_complete',{p_thread:claim.thread_id,p_message:claim.message_id,p_reply:reply.reply,p_secret,...(reply.orderDraft?{p_items:reply.orderDraft}:{})},fetcher);
+  await saveShared(id,done,reply,fetcher);
   await usage.finish(done?.saved?'succeeded':'not_saved',{draft:!!done?.saved&&!!reply.orderDraft});
   return {saved:!!done?.saved};
  }catch{ await usage?.finish('failed');return {saved:false}; }
@@ -113,11 +151,16 @@ export async function expireHumanCalls(env,fetcher=fetch){
  if(!/^[0-9a-f]{64}$/.test(env.CUSTOMER_AI_WRITE_SECRET||''))return;
  try{await scheduledRpc('market_human_call_expire',{p_secret:env.CUSTOMER_AI_WRITE_SECRET},fetcher,AbortSignal.timeout(2500));}catch{}
 }
+async function expireShared(env,fetcher){
+ if(!/^[0-9a-f]{64}$/.test(env.CUSTOMER_AI_WRITE_SECRET||''))return;
+ try{await scheduledRpc('market_shared_expire',{p_secret:env.CUSTOMER_AI_WRITE_SECRET},fetcher,AbortSignal.timeout(2500));}catch{}
+}
 export function createWorker(fetcher=fetch){
- return {async scheduled(_event,env,ctx){await Promise.all([processDue(env,fetcher,ctx),expireHumanCalls(env,fetcher)])},async fetch(req,env,ctx){
+ return {async scheduled(_event,env,ctx){await Promise.all([processDue(env,fetcher,ctx),expireHumanCalls(env,fetcher),...(new Date().getUTCMinutes()===0?[expireShared(env,fetcher)]:[])])},async fetch(req,env,ctx){
   const path=new URL(req.url).pathname;
   if(!path.startsWith('/api/agent/'))return env.ASSETS.fetch(req);
   if(path==='/api/agent/voice-demo')return voiceDemoRoute(req,env,fetcher);
+  if(path==='/api/agent/voice-context')return voiceContextRoute(req,env,fetcher);
   if(path==='/api/agent/customer')return customerRoute(req,env,fetcher,ctx);
   if(path!=='/api/agent/chat')return json({error:'Not found'},404);
   if(req.method!=='POST')return json({error:'Method not allowed'},405);

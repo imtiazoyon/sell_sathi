@@ -1,0 +1,5 @@
+# Shared AI context Worker
+
+Market's additive backend/shared_ai_context.sql is required before enabling the feature. The Worker performs best-effort structured context reads for the claimed immediate/scheduled customer AI job, and writes only after the corresponding reply has been saved. It cannot read orders/customer snapshots for shared memory. Voice is still optional under the existing demo configuration, with explicit separate consent code public-context-audio-google-v1 for a buyer-owned routed AI fallback. Voice tools only search public active products and remember verified public IDs with a fixed topic. Tool request validation and SQL guards do not expose secrets or private history. The existing sample-only mode and owner AI remain unchanged; forget/expiry are private SQL operations. No billing or TURN change.
+
+Run node tests/shared-context-worker.mjs and existing owner/customer/timer/voice regression tests. Mock Gemini and synthetic SQL are not proof of actual provider tool invocation or physical audio.
