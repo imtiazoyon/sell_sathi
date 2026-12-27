@@ -28,7 +28,12 @@ export function voiceProductQuery(value){
  const q=value.normalize('NFKC').trim().replace(/[০-৯]/g,c=>String('০১২৩৪৫৬৭৮৯'.indexOf(c)));
  // Search a public catalog title/category or exact SKU, not anything resembling
  // an address, contact details, authentication data, arbitrary URL or long number.
- if(!q||q.length>80||! /^[\p{L}\p{N} .,&()+#'’-]+$/u.test(q)||/\d{11,}|\b(?:otp|password|pin|address|email|phone|order id)\b|পাসওয়ার্ড|ঠিকানা|ওটিপি/i.test(q))return null;
+ // Bengali words use combining vowel signs and conjunct marks. Permit those
+ // only after a Bengali letter; do not accept invisible format characters,
+ // isolated marks, or loosen the existing private-input boundaries.
+ const catalogChars=/^(?:(?=\p{L})\p{Script_Extensions=Bengali}(?:(?=\p{M})\p{Script_Extensions=Bengali})*|[\p{L}\p{N} .,&()+#'’-])+$/u;
+ const privateBangla=['পাসওয়ার্ড','ঠিকানা','ওটিপি'].some(word=>q.includes(word.normalize('NFKC')));
+ if(!q||q.length>80||!catalogChars.test(q)||privateBangla||/\d{11,}|\b(?:otp|password|pin|address|email|phone|order id)\b/i.test(q))return null;
  return q;
 }
 export function checkVoiceAction(body){

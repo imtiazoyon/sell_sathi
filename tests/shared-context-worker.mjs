@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
+import {voiceProductQuery} from '../worker/shared-context.mjs';
 import {createWorker,processDue} from '../worker/index.mjs';
+for(const q of ['পানি','খাতা','চাল','আপেল','জ্যাকেট','ফোন','জল','নীল জামা','Water'])assert.equal(voiceProductQuery(q),q.normalize('NFKC'),q);
+assert.equal(voiceProductQuery('৪২'),'42');
+for(const q of ['পাসওয়ার্ড 123456','ঠিকানা ঢাকা','ওটিপি 123456','OTP 123456','password 123','person@example.invalid','https://example.invalid','০১৭১২৩৪৫৬৭৮','a\u09be','\u09beপানি','পা\u200bনি','x'.repeat(81)])assert.equal(voiceProductQuery(q),null,q);
 const origin='https://salessathi-commerce-lab.imtiazahmedoyon.workers.dev';
 const base='https://sell-sathi.imtiazahmedoyon.workers.dev/api/agent/';
 const threadId=crypto.randomUUID(),routeId=crypto.randomUUID(),deviceId=crypto.randomUUID(),token='Bearer token.for.synthetic.buyer',secret='a'.repeat(64);
@@ -18,7 +22,7 @@ const worker=createWorker(async(url,o)=>{
   return Response.json({name:'auth_tokens/test-shared-token-1234'});
  }
  if(url.endsWith('/market_voice_call_issue'))return Response.json({id:b.p_call});
- if(url.endsWith('/market_shared_voice_search')){assert.equal(b.p_query,'42');return Response.json([{id:42,name:'Synthetic product',price_bdt:120,stock:3,private:'NOT_ALLOWED_PRIVATE'}]);}
+ if(url.endsWith('/market_shared_voice_search')){assert(['42','পানি'].includes(b.p_query));return Response.json([{id:42,name:b.p_query==='পানি'?'পানি':'Synthetic product',price_bdt:120,stock:3,private:'NOT_ALLOWED_PRIVATE'}]);}
  if(url.endsWith('/market_shared_voice_remember')){assert.deepEqual(b.p_ids,[42]);assert.equal(b.p_topic,'price');return Response.json({saved:true});}
  if(url.endsWith('/market_ai_claim'))return Response.json({claimed:true,message:'দাম কত?',history:[]});
  if(url.endsWith('/market_ai_due_claim'))return Response.json({claimed:true,thread_id:threadId,message_id:10,message:'দাম কত?',history:[]});
@@ -39,6 +43,7 @@ assert.equal((await req('voice-context',{...search,query:'OTP 123456'})).status,
 assert.equal((await req('voice-context',{...search,query:'person@example.invalid'})).status,400);
 assert.equal((await req('voice-context',search,token,'https://evil.invalid')).status,403);
 const result=await (await req('voice-context',search)).json();assert.deepEqual(result.products,[{id:42,name:'Synthetic product',category:'',price_bdt:120,stock:3}]);
+const bn=await (await req('voice-context',{...search,query:'পানি'})).json();assert.equal(bn.products[0].name,'পানি');
 assert.equal((await req('voice-context',{routeId,deviceId,action:'remember',productIds:[42],topic:'PRIVATE'})).status,400);
 assert.equal((await req('voice-context',{routeId,deviceId,action:'remember',productIds:[42],topic:'price'})).status,200);
 assert.equal((await req('customer',{threadId,messageId:10})).status,200);assert.equal(memoryWrites,1);
