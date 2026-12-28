@@ -83,8 +83,10 @@ async function voiceContextRoute(req,env,fetcher){
   return customerResponse({saved:!!saved?.saved});
  }catch(e){return customerResponse({error:'Voice context unavailable'},Number.isInteger(e.status)?e.status:400);}
 }
-async function readShared(id,fetcher){
- try{return safeContext(await scheduledRpc('market_shared_text_read',id,fetcher,AbortSignal.timeout(2500)));}catch{return null;}
+async function textReplyContext(id,fetcher){
+ const result=await scheduledRpc('market_text_reply_context',id,fetcher,AbortSignal.timeout(10000));
+ if(!Array.isArray(result?.products))throw Error('Catalog unavailable');
+ return {products:result.products,sharedContext:safeContext(result.context)};
 }
 async function saveShared(id,done,result,fetcher){
  if(!done?.saved||!Number.isSafeInteger(done.id)||!contextHasData(result.sharedContext))return;
@@ -107,9 +109,7 @@ async function customerRoute(req,env,fetcher,ctx){
   const claim=await db('market','/rest/v1/rpc/market_ai_claim',token,id,fetcher);
   if(!claim?.claimed)return customerResponse({saved:false,reason:claim?.deferred?'human-priority':'already-handled'});
   usage=usageAttempt('customer_immediate',env,(p,signal)=>scheduledRpc('controller_ai_usage_record',p,fetcher,signal),ctx);
-  const products=await db('market','/rest/v1/rpc/lab_public_catalog',token,{},fetcher);
-  if(!Array.isArray(products))throw Error('Catalog unavailable');
-  const sharedContext=await readShared(id,fetcher);
+  const {products,sharedContext}=await textReplyContext(id,fetcher);
   const result=await converse({provider:params=>usage.provider(MODEL,params),mode:'customer',sharedContext,message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
   if(result.proposal||!result.reply)throw Error('Invalid customer reply');
   const done=await db('market',result.orderDraft?'/rest/v1/rpc/market_ai_complete_order':'/rest/v1/rpc/market_ai_complete',token,{...id,p_reply:result.reply,...(result.orderDraft?{p_items:result.orderDraft}:{})},fetcher);
@@ -140,10 +140,8 @@ export async function processDue(env,fetcher=fetch,ctx){
   if(!claim?.claimed)return {saved:false};
   usage=usageAttempt('customer_scheduled',env,(p,signal)=>scheduledRpc('controller_ai_usage_record',p,fetcher,signal),ctx);
   if(!uuid(claim.thread_id)||!Number.isSafeInteger(claim.message_id))throw Error('Invalid claim');
-  const products=await scheduledRpc('lab_public_catalog',{},fetcher);
-  if(!Array.isArray(products))throw Error('Catalog unavailable');
   const id={p_thread:claim.thread_id,p_message:claim.message_id,p_secret};
-  const sharedContext=await readShared(id,fetcher);
+  const {products,sharedContext}=await textReplyContext(id,fetcher);
   const reply=await converse({provider:params=>usage.provider(MODEL,params),mode:'customer',sharedContext,message:claim.message,history:claim.history||[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
   if(reply.proposal||!reply.reply)throw Error('Invalid reply');
   const done=await scheduledRpc(reply.orderDraft?'market_ai_due_complete_order':'market_ai_due_complete',{p_thread:claim.thread_id,p_message:claim.message_id,p_reply:reply.reply,p_secret,...(reply.orderDraft?{p_items:reply.orderDraft}:{})},fetcher);

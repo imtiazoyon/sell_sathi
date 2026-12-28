@@ -26,8 +26,7 @@ const worker=createWorker(async(url,o)=>{
  if(url.endsWith('/market_shared_voice_remember')){assert.deepEqual(b.p_ids,[42]);assert.equal(b.p_topic,'price');return Response.json({saved:true});}
  if(url.endsWith('/market_ai_claim'))return Response.json({claimed:true,message:'দাম কত?',history:[]});
  if(url.endsWith('/market_ai_due_claim'))return Response.json({claimed:true,thread_id:threadId,message_id:10,message:'দাম কত?',history:[]});
- if(url.endsWith('/lab_public_catalog'))return Response.json([{id:42,title:'Synthetic product',price:120,stock:3,active:true}]);
- if(url.endsWith('/market_shared_text_read'))return Response.json({product_ids:[42],topic:'price',raw:'NOT_ALLOWED_PRIVATE'});
+ if(url.endsWith('/market_text_reply_context'))return Response.json({products:[{id:42,title:'Synthetic product',price:120,stock:3,active:true}],context:{product_ids:[42],topic:'price',raw:'NOT_ALLOWED_PRIVATE'}});
  if(url.endsWith('/market_ai_complete')||url.endsWith('/market_ai_due_complete'))return Response.json({saved:saveReply,id:12});
  if(url.endsWith('/market_shared_text_save')){memoryWrites++;assert.equal(b.p_reply,12);assert.equal(b.p_topic,'price');assert.deepEqual(b.p_ids,[]);assert.equal(b.p_secret,secret);return Response.json({saved:true});}
  if(url.endsWith('/controller_ai_usage_record'))return Response.json({ok:true});

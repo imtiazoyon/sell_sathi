@@ -14,10 +14,10 @@ const fetcher=async(url,opts)=>{
   if(url.endsWith('/ss_shops'))return Response.json([{id:1,name:'Owner',role}]);
   if(url.endsWith('/ss_dashboard'))return Response.json(main);
  }else if(url.includes('frbikbjrecggtztnohrg')){
-  assert.equal(opts.headers.Authorization,marketToken);
+  if(url.endsWith('/market_text_reply_context'))assert.equal(opts.headers.Authorization,undefined);else assert.equal(opts.headers.Authorization,marketToken);
   if(url.endsWith('/account_snapshot'))return Response.json({...market,role:marketRole,email:marketEmail});
   if(url.endsWith('/market_ai_claim'))return Response.json({claimed:true,message:'দাম কত? 01711112222',history:[]});
-  if(url.endsWith('/lab_public_catalog'))return Response.json(market.products);
+  if(url.endsWith('/market_text_reply_context'))return Response.json({products:market.products,context:null});
   if(url.endsWith('/market_ai_complete'))return Response.json({saved:true,id:44});
  }
  throw Error('Unexpected DB path or any write');

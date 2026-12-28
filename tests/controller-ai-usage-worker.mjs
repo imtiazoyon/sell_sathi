@@ -25,7 +25,7 @@ const fetcher=async(url,opts)=>{
  if(ep==='account_snapshot')return Response.json({role:'admin',email:owner,products,orders:[]});
  if(ep==='account_coupons')return Response.json([]);
  if(['market_ai_claim','market_ai_due_claim'].includes(ep))return Response.json({claimed,thread_id:thread,message_id:9,message:'দাম কত?',history:[]});
- if(ep==='lab_public_catalog')return Response.json(products);
+ if(ep==='market_text_reply_context')return Response.json({products,context:null});
  if(ep==='market_ai_complete'||ep==='market_ai_due_complete')return Response.json({saved,id:42});
  throw Error('Unexpected route');
 };
