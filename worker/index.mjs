@@ -1,7 +1,7 @@
 import {converse,MODEL} from './brain.mjs';
 import {mintVoiceDemo} from './voice-demo.mjs';
 import {usageAttempt} from './ai-usage.mjs';
-import {safeContext,contextHasData,checkVoiceAction,publicVoiceProducts} from './shared-context.mjs';
+import {safeContext,contextHasData,checkVoiceAction,publicVoiceProducts,catalogVoiceProducts} from './shared-context.mjs';
 const PROJECTS=Object.freeze({
  main:{base:'https://gkugkjjgjamxqbfmbfzn.supabase.co',key:'sb_publishable_V0D7xZGiLSxvuYZ4d5revw_X6Ey4aOu'},
  market:{base:'https://frbikbjrecggtztnohrg.supabase.co',key:'sb_publishable_8HcmGwuG3Eflnc5spTRh9Q_9lxGkp-A'}
@@ -67,8 +67,14 @@ async function voiceContextRoute(req,env,fetcher){
   if(!a)throw fail(400,'Invalid voice context tool request');
   const user=await db('market','/auth/v1/user',token,null,fetcher);
   if(!user?.id||!user.email_confirmed_at||typeof user.email!=='string'||(env.VOICE_DEMO_ENABLED==='true'&&user.email.toLowerCase()!==String(env.VOICE_DEMO_TEST_EMAIL||'').toLowerCase().trim()))throw fail(403,'Verified demo account required');
-  if(!(await env.AGENT_LIMITER.limit({key:'voice-tool:'+user.id})).success)throw fail(429,'Voice tool limit');
+  const limiter=a.action==='catalog'?env.VOICE_CATALOG_LIMITER:env.AGENT_LIMITER;
+  if(!limiter||!(await limiter.limit({key:(a.action==='catalog'?'voice-catalog:':'voice-tool:')+user.id})).success)throw fail(429,'Voice tool limit');
   const args={p_call:b.routeId,p_device:b.deviceId,p_secret:env.CUSTOMER_AI_WRITE_SECRET};
+  if(a.action==='catalog'){
+   const products=await db('market','/rest/v1/rpc/market_voice_catalog_search',token,{...args,p_query:a.query,p_mode:a.mode,p_max_price:a.maxPrice},(url,o)=>fetcher(url,{...o,signal:AbortSignal.timeout(5000)}));
+   if(!Array.isArray(products))throw fail(503,'Catalog unavailable');
+   return customerResponse({products:catalogVoiceProducts(products)});
+  }
   if(a.action==='search'){
    const products=await db('market','/rest/v1/rpc/market_shared_voice_search',token,{...args,p_query:a.query},fetcher);
    return customerResponse({products:publicVoiceProducts(products)});

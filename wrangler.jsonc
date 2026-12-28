@@ -6,5 +6,5 @@
   "ai": {"binding": "AI"},
   "vars": {"AI_DEMO_ENABLED": "true", "CUSTOMER_AI_ENABLED": "true", "AI_USAGE_ENABLED": "true"},
   "triggers": {"crons":["* * * * *"]},
-  "ratelimits": [{"name":"AGENT_LIMITER","namespace_id":"832471","simple":{"limit":4,"period":60}}]
+  "ratelimits": [{"name":"AGENT_LIMITER","namespace_id":"832471","simple":{"limit":4,"period":60}},{"name":"VOICE_CATALOG_LIMITER","namespace_id":"832472","simple":{"limit":20,"period":60}}]
 }

@@ -40,8 +40,13 @@ export function checkVoiceAction(body){
  if(!body||typeof body!=='object'||Array.isArray(body))return null;
  const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
  if(!uuid(body.routeId)||!uuid(body.deviceId))return null;
- const allowed=['routeId','deviceId','action',...(body.action==='search'?['query']:body.action==='remember'?['productIds','topic']:[])];
+ const allowed=['routeId','deviceId','action',...(body.action==='catalog'?['query','mode','maxPrice']:body.action==='search'?['query']:body.action==='remember'?['productIds','topic']:[])];
  if(Object.keys(body).some(k=>!allowed.includes(k)))return null;
+ if(body.action==='catalog'){
+  const q=voiceProductQuery(body.query);
+  if(!q||!['search','suggest'].includes(body.mode)||('maxPrice' in body&&(!Number.isSafeInteger(body.maxPrice)||body.maxPrice<1||body.maxPrice>100000000)))return null;
+  return {action:'catalog',query:q,mode:body.mode,maxPrice:body.maxPrice??null};
+ }
  if(body.action==='search'){const q=voiceProductQuery(body.query);return q?{action:'search',query:q}:null;}
  if(body.action==='remember'&&Array.isArray(body.productIds)&&body.productIds.length<=3&&body.productIds.every(n=>Number.isSafeInteger(n)&&n>0&&n<=2147483647)&&TOPICS.includes(body.topic))return {action:'remember',productIds:idsOf(body.productIds),topic:body.topic};
  return null;
@@ -50,4 +55,10 @@ export function publicVoiceProducts(value){
  if(!Array.isArray(value))return [];
  return value.filter(p=>Number.isSafeInteger(p?.id)&&p.id>0&&p.id<=2147483647&&typeof p.name==='string'&&Number.isSafeInteger(p.price_bdt)&&p.price_bdt>0&&Number.isSafeInteger(p.stock)&&p.stock>=0)
  .slice(0,5).map(p=>({id:p.id,name:p.name.slice(0,120),category:String(p.category||'').slice(0,80),price_bdt:p.price_bdt,stock:p.stock}));
+}
+
+// Only explicitly public fields, never image blobs, customer data or arbitrary keys.
+export function catalogVoiceProducts(value){
+ const text=(s,n)=>String(s??'').slice(0,n).replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]+|(?:\+?\d[\d .-]{9,}\d)/g,'[redacted]');
+ return publicVoiceProducts(value).map(p=>{const v=value.find(x=>x.id===p.id);return {...p,name:text(p.name,120),category:text(p.category,80),description:text(v.description,300),variant_size:text(v.variant_size,40),variant_color:text(v.variant_color,40)}});
 }
