@@ -1,0 +1,26 @@
+PASS native authenticated project separation, mismatched/guest/staff denial, guarded approval, chat attribution, refresh recovery, logout
+PASS native order tabs, Asia/Dhaka paid-date chart, return exclusion, discount, undated/zero-sales warnings
+PASS typed route stack; caller-origin report back, repeated tab, guarded auth, safe restoration, never implicit logout
+PASS bounded partial session schema, no password/extraneous fields, scoped HTTP route/token validation, no header injection
+PASS grouped Market notifications, exact paid monthly dashboard, original-shop rule validation and server timestamp
+PASS actual XLSX/CSV Unicode + quoted import/export, formula/external/macro/traversal/DOCTYPE rejection, exact preview, stock/revision stale and duplicate rejection, server cap
+PASS true order transition, exact expected/restock guards, masked delivery, strict sample coupon fields and invalid dates/caps
+PASS exact finance decimals and unknown result, strict inputs, Bangladesh closed-day restock windows, future/ambiguous/refund exclusion
+PASS strict per-thread history cursor, duplicate rejection, filters, admin receipt attribution
+PASS native admin call routing, elapsed timeout, first winner, audio-only SDP, confirmed route and proximity guard
+PASS authenticated AES-GCM recovery, wrong pass/tamper and scope rejection, exact allowlist, staff grant validation
+PASS exact native transport routes, cross-project token deny, writer/AI mint absent
+PASS real HTTPS RPC allowlist covers 30 Market client operations; 3 original-shop operations; no AI writer/pilot mint/privileged staff portal.
+package: name='com.salessathi.frontend.controllerqa.v10' versionCode='100' versionName='1.0.0-controller-qa' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+launchable-activity: name='com.salessathi.frontend.nativeapp.ui.NativeControllerActivity'  label='' icon=''
+lib/arm64-v8a/libjingle_peerconnection_so.so
+lib/armeabi-v7a/libjingle_peerconnection_so.so
+lib/x86/libjingle_peerconnection_so.so
+lib/x86_64/libjingle_peerconnection_so.so
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.RECORD_AUDIO'
+Verifies
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Signer #1 certificate SHA-256 digest: 0edae5bdd72750e1e3ccb635ef71c030f44e79a999834a97eb4814c2a0454725
+e5073ee9a6828b3173cfc02050d81bc896764c17f0e2ebdfa3c11b120799ec1e  SalesSathi-Controller-Native-QA-v1.0.0.apk

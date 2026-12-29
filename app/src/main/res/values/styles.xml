@@ -1,1 +1,36 @@
-<resources><style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:windowLightStatusBar">false</item><item name="android:statusBarColor">#172F26</item><item name="android:navigationBarColor">#172F26</item><item name="android:windowBackground">#F5F7EE</item><item name="android:colorAccent">#266748</item></style></resources>
+<resources>
+  <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:fontFamily">sans</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:statusBarColor">@color/ss_dark</item>
+    <item name="android:navigationBarColor">@color/ss_dark</item>
+    <item name="android:windowBackground">@color/ss_paper</item>
+    <item name="android:colorAccent">@color/ss_green</item>
+    <item name="android:textColorPrimary">@color/ss_ink</item>
+    <item name="android:textColorSecondary">@color/ss_muted</item>
+    <item name="android:buttonStyle">@style/NativeActionButton</item>
+  </style>
+  <style name="NativeActionButton" parent="android:style/Widget.Material.Light.Button">
+    <item name="android:background">@drawable/ss_action_background</item>
+    <item name="android:backgroundTint">@null</item>
+    <item name="android:minHeight">48dp</item>
+    <item name="android:paddingStart">12dp</item>
+    <item name="android:paddingEnd">12dp</item>
+    <item name="android:paddingTop">9dp</item>
+    <item name="android:paddingBottom">9dp</item>
+    <item name="android:textAllCaps">false</item>
+    <item name="android:textColor">@color/ss_action_text</item>
+  </style>
+  <style name="NativePrimaryButton" parent="NativeActionButton">
+    <item name="android:background">@drawable/ss_primary_background</item>
+    <item name="android:textColor">@color/ss_primary_text</item>
+  </style>
+  <style name="NativeNavButton" parent="NativeActionButton">
+    <item name="android:background">@drawable/ss_nav_background</item>
+    <item name="android:minHeight">56dp</item>
+    <item name="android:minWidth">0dp</item>
+    <item name="android:padding">4dp</item>
+    <item name="android:textSize">12sp</item>
+    <item name="android:maxLines">2</item>
+  </style>
+</resources>

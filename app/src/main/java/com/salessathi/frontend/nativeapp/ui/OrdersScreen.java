@@ -2,56 +2,42 @@ package com.salessathi.frontend.nativeapp.ui;
 import android.view.View;
 import android.widget.*;
 import com.salessathi.frontend.R;
-import com.salessathi.frontend.nativeapp.data.ControllerApi;
+import com.salessathi.frontend.nativeapp.data.*;
 import org.json.*;
 import java.util.*;
+import java.math.BigDecimal;
 import static com.salessathi.frontend.nativeapp.ui.NativeViews.*;
 final class OrdersScreen {
-    final NativeControllerActivity a;final RequestKey keys=new RequestKey();OrdersScreen(NativeControllerActivity a){this.a=a;}
-    void show(){
-        View v=a.layout(R.layout.native_screen_orders);
-        watch(v.findViewById(R.id.native_order_search),()->paint(v));paint(v);
-    }
-    private void paint(View v){
-        LinearLayout list=list(v,R.id.native_order_list);list.removeAllViews();
-        String q=normalized(text(v,R.id.native_order_search));JSONArray rows=a.array("orders");
-        for(int i=0;i<rows.length();i++){
-            JSONObject o=rows.optJSONObject(i);if(o==null)continue;String id=o.optString("id"),state=status(o);
-            if(!q.isEmpty()&&!normalized("#"+id+" "+o.optString("buyer_name")).contains(q))continue;
-            LinearLayout b=card(list);line(b,"Order #"+id+" · "+state,true);
-            line(b,(o.optBoolean("paid")?"Payment recorded (sample)":"Not paid")+" · "+money(Math.max(0,o.optDouble("total",0)-o.optDouble("discount_amount",0))+o.optDouble("delivery_fee",0)),false);
-            if("chat_ai".equals(o.optString("source_channel")))line(b,"AI-assisted order",false);
-            JSONArray items=o.optJSONArray("items");if(items!=null)for(int j=0;j<items.length();j++){JSONObject item=items.optJSONObject(j);if(item!=null)line(b,item.optString("title")+" × "+item.optInt("quantity"),false);}
-            JSONObject address=o.optJSONObject("delivery_address");if(address!=null)button(b,"Delivery details",()->new android.app.AlertDialog.Builder(a).setTitle("Delivery details")
-                .setMessage(value(address,"name")+"\n"+value(address,"phone")+"\n"+value(address,"street")+", "+value(address,"area")+", "+value(address,"district"))
-                .setPositiveButton("বন্ধ",null).show());
-            boolean phase=o.optInt("fulfillment_version")==1;
-            if("pending".equals(state))action(b,o,"confirm","Confirm");
-            if(phase&&"confirmed".equals(state))action(b,o,"pack","Mark packed");
-            if(phase&&"packed".equals(state))action(b,o,"ship","Dispatch sample courier");
-            if(phase&&"shipped".equals(state))action(b,o,"deliver","Mark delivered");
-            if((phase?"delivered".equals(state):"confirmed".equals(state))&&!o.optBoolean("paid"))action(b,o,"pay","Record sample COD");
-            if(phase?Arrays.asList("pending","confirmed","packed").contains(state):!"cancelled".equals(state))action(b,o,"cancel","Cancel");
-            if(phase&&Arrays.asList("return_requested","shipped").contains(state)){
-                action(b,o,"receive_return","Receive return + restock");action(b,o,"receive_return_damaged","Receive damaged return");
-            }
-            if(phase&&"returned".equals(state)&&"pending_preview".equals(o.optString("refund_status"))) action(b,o,"refund_preview","Record sample refund");
+    final NativeControllerActivity a;final RequestKey keys=new RequestKey();private String tab="pending",query="";private int limit=25;
+    private final String[] groups={"pending","confirmed","cancelled"};private final String[] names={"Pending","Confirmed","Cancelled"};
+    private final int[] tabs={R.id.native_orders_pending,R.id.native_orders_confirmed,R.id.native_orders_cancelled};
+    OrdersScreen(NativeControllerActivity a){this.a=a;}
+    void reset(){tab="pending";query="";limit=25;keys.clear();}
+    void openFromNotice(long id,String state){if(id<=0)return;tab=Arrays.asList(groups).contains(state)?state:"pending";JSONObject o=find(a.array("orders"),id);if(o!=null)tab=NativeAnalytics.orderGroup(o);query="#"+id;limit=25;a.go(ControllerNavigation.Route.ORDERS);a.refresh();}
+    void show(){View v=a.layout(R.layout.native_screen_orders);for(int i=0;i<tabs.length;i++){String group=groups[i];click(v,tabs[i],()->{tab=group;limit=25;paint(v);});}
+        EditText search=v.findViewById(R.id.native_order_search);search.setText(query);watch(search,()->{query=search.getText().toString();limit=25;paint(v);});click(v,R.id.native_orders_more,()->{limit+=25;paint(v);});click(v,R.id.native_orders_refresh,a::refresh);paint(v);}
+    private static JSONObject find(JSONArray rows,long id){for(int i=0;i<rows.length();i++){JSONObject o=rows.optJSONObject(i);if(o!=null&&o.optLong("id")==id)return o;}return null;}
+    private static String due(JSONObject o){try{BigDecimal total=new BigDecimal(o.get("total").toString()),discount=new BigDecimal(o.optString("discount_amount","0")),ship=new BigDecimal(o.optString("delivery_fee","0"));if(total.signum()<0||discount.signum()<0||ship.signum()<0)return "Unknown";return "৳"+total.subtract(discount).max(BigDecimal.ZERO).add(ship).stripTrailingZeros().toPlainString();}catch(Exception e){return "Unknown amount";}}
+    private void paint(View v){LinearLayout list=list(v,R.id.native_order_list);list.removeAllViews();String q=normalized(query);JSONArray rows=a.array("orders");int matched=0;
+        for(int i=0;i<tabs.length;i++){int count=0;for(int j=0;j<rows.length();j++){JSONObject o=rows.optJSONObject(j);if(o!=null&&groups[i].equals(NativeAnalytics.orderGroup(o)))count++;}Button b=v.findViewById(tabs[i]);b.setText(names[i]+" ("+count+")");b.setSelected(groups[i].equals(tab));b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(groups[i].equals(tab)?a.getColor(R.color.ss_pressed):a.getColor(R.color.ss_mint)));}
+        for(int i=0;i<rows.length();i++){JSONObject o=rows.optJSONObject(i);if(o==null||!tab.equals(NativeAnalytics.orderGroup(o)))continue;String id=o.optString("id");
+            if(q.matches("#[0-9]+")){if(!q.substring(1).equals(id))continue;}else if(!q.isEmpty()&&!normalized("#"+id+" "+o.optString("buyer_name")).contains(q))continue;
+            matched++;if(matched>limit)continue;LinearLayout b=card(list);line(b,"Order #"+id+" · "+OrderPolicy.displayStatus(o),true);line(b,(o.optBoolean("paid")?"Payment recorded (sample)":"Payment not recorded")+" · "+due(o),false);if("chat_ai".equals(o.optString("source_channel")))line(b,"AI-assisted order",false);
+            JSONArray items=o.optJSONArray("items");if(items!=null)for(int j=0;j<Math.min(items.length(),20);j++){JSONObject item=items.optJSONObject(j);if(item!=null){String variant=(item.optString("variant_size","")+" "+item.optString("variant_color","")).trim();line(b,item.optString("title")+" × "+item.optInt("quantity")+(variant.isEmpty()?"":" · "+variant),false);}}
+            if(items!=null&&items.length()>20)line(b,"আরও item বিস্তারিত তথ্যের মধ্যে আছে।",false);
+            if(!o.isNull("coupon_code"))line(b,"Coupon: "+o.optString("coupon_code")+" · Discount ৳"+o.optString("discount_amount"),false);
+            if(!o.isNull("tracking_number"))line(b,"Sample tracking: "+o.optString("tracking_number"),false);
+            button(b,"অর্ডারের বিস্তারিত",()->details(o.optLong("id"),false));
+            JSONObject expected;try{expected=OrderPolicy.expected(o);}catch(Exception invalid){line(b,"অজানা/অসম্পূর্ণ status; পরিবর্তন বন্ধ।",false);continue;}
+            for(String action:OrderPolicy.allowed(expected)){if(action.equals("receive_return")){action(b,o,expected,action,"Receive saleable return + restock",true);action(b,o,expected,action,"Receive damaged return (no restock)",false);}else action(b,o,expected,action,label(action),null);}
         }
-        if(list.getChildCount()==0)line(list,"কোনো অর্ডার পাওয়া যায়নি।",false);
+        if(matched==0)line(list,"কোনো অর্ডার পাওয়া যায়নি।",false);v.findViewById(R.id.native_orders_more).setVisibility(matched>limit?View.VISIBLE:View.GONE);
     }
-    private void action(LinearLayout b,JSONObject o,String action,String label){
-        button(b,label,()->a.confirm("Sample order #"+o.optString("id"),label+"? আসল টাকা বা delivery হবে না।",()->{
-            try{
-                String name=action.equals("receive_return_damaged")?"receive_return":action;
-                JSONObject p=ControllerApi.obj("order_id",o.getLong("id"));if(name.equals("receive_return"))p.put("restock",action.equals(name));
-                // The Agent order guarded RPC also provides exact expected snapshot for manual order actions.
-                JSONObject expected=ControllerApi.obj("status",o.getString("status"),"paid",o.optBoolean("paid"),
-                    "fulfillment_version",o.optInt("fulfillment_version"),"fulfillment_status",o.isNull("fulfillment_status")?JSONObject.NULL:o.get("fulfillment_status"),
-                    "refund_status",o.optString("refund_status","none"),"fulfillment_events",o.optJSONArray("fulfillment_events")==null?new JSONArray():o.getJSONArray("fulfillment_events"));
-                // The same server-side snapshot guard protects manual and AI-approved writes.
-                String key=keys.get(name+p.toString()+expected.toString());
-                a.change(()->{a.api.approve(ControllerApi.obj("action",name,"data",p,"key",key,"old",expected));keys.clear();return true;},NativeControllerActivity.Route.ORDERS);
-            }catch(Exception e){a.notice("অর্ডার রিফ্রেশ করুন।");}
-        }));
-    }
+    private String label(String action){switch(action){case "confirm":return "Confirm order";case "pack":return "Mark packed";case "ship":return "Dispatch sample courier";case "deliver":return "Mark delivered";case "pay":return "Record sample COD/payment";case "cancel":return "Cancel order";case "refund_preview":return "Record sample refund";default:return action;}}
+    private void details(long id,boolean reveal){if(id<=0||a.isBusy())return;a.request(a.api::refresh,next->{a.acceptSnapshot(next);JSONObject o=find(next.getJSONArray("orders"),id);if(o==null){a.notice("অর্ডার এখন পাওয়া যায়নি।");return;}StringBuilder s=new StringBuilder("Sample order #").append(id).append("\n").append(OrderPolicy.displayStatus(o)).append("\nমোট: ").append(due(o));JSONArray rows=o.optJSONArray("items");if(rows!=null)for(int i=0;i<rows.length();i++){JSONObject p=rows.optJSONObject(i);if(p!=null)s.append("\n").append(p.optString("title")).append(" × ").append(p.optInt("quantity"));}
+        if(!o.isNull("tracking_number"))s.append("\nTracking (demo): ").append(o.optString("tracking_number"));s.append("\nRefund: ").append(o.optString("refund_status","unknown"));JSONArray events=o.optJSONArray("fulfillment_events");if(events!=null){s.append("\n\nHistory:");for(int i=0;i<events.length();i++){JSONObject event=events.optJSONObject(i);if(event!=null)s.append("\n").append(event.optString("event")).append(" · ").append(event.optString("at"));}}
+        JSONObject address=o.optJSONObject("delivery_address");if(address!=null){s.append("\n\nDelivery: ").append(address.optString("district")).append(" / ").append(address.optString("area")).append("\nPhone: ").append(reveal?address.optString("phone"):OrderPolicy.maskedPhone(address.optString("phone")));if(reveal)s.append("\n").append(address.optString("name")).append("\n").append(address.optString("street"));}
+        android.app.AlertDialog.Builder dialog=new android.app.AlertDialog.Builder(a).setTitle("Order details").setMessage(s.toString()).setPositiveButton("বন্ধ",null);if(address!=null&&!reveal)dialog.setNeutralButton("পূর্ণ delivery তথ্য",(d,w)->details(id,true));dialog.show();});}
+    private void action(LinearLayout b,JSONObject o,JSONObject expected,String action,String label,Boolean restock){button(b,label,()->a.confirm("Sample order #"+o.optString("id"),label+"? আসল টাকা বা delivery হবে না।",()->{
+        try{JSONObject data=ControllerApi.obj("order_id",o.getLong("id"));if(restock!=null)data.put("restock",restock);OrderPolicy.validate(action,data,expected);String key=keys.get(action+data.toString()+expected.toString());a.change(()->{a.api.orderAction(action,data,expected,key);keys.clear();return true;},ControllerNavigation.Route.ORDERS);}catch(Exception invalid){a.notice("অর্ডার রিফ্রেশ করুন।");}}));}
 }

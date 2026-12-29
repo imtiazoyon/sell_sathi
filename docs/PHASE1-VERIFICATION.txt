@@ -1,0 +1,8 @@
+PHASE 1: Native baseline & live-source comparison (29 Dec 2026)
+Archive SHA256: 5c3bf0fdacd786f11ef1cfc95f2ef2e3f9f60955ccd2dc3a82b20bbbd33d51d6
+All original manifest file hashes PASS.
+GitHub head d62b8f3dc68707eb8c2f86fc16f010d6066039ca identical; 14 local web/migration blob hashes matched.
+NativeControllerApiTest PASS: authenticated project separation, mismatched/guest/staff denial, guarded approval, chat attribution, refresh recovery, logout.
+NativeAnalyticsTest PASS: order tabs, Asia/Dhaka paid date chart, return exclusion, discount, undated/zero-sales warnings.
+Actual Java/XML AAPT2/ECJ/DEX/link/zipalign unsigned baseline assembly PASS. Separate QA package, launcher, no WebView verified.
+Physical Android and authenticated live provider tests not performed. No production writes, no new signing key, no APK delivery at this stage.

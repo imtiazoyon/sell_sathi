@@ -1,0 +1,11 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="নতুন Expense" android:textSize="24sp" android:textStyle="bold" android:textColor="@color/ss_ink"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="নথিভুক্ত খরচ; বাস্তব টাকা লেনদেন নয়।" android:textColor="@color/ss_muted"/>
+<EditText android:id="@+id/native_expense_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="YYYY-MM-DD" android:inputType="date" android:maxLength="10" android:saveEnabled="false"/>
+<Spinner android:id="@+id/native_expense_category" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:contentDescription="খরচের category" android:saveEnabled="false"/>
+<EditText android:id="@+id/native_expense_desc" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="খরচের বিবরণ" android:inputType="text" android:maxLength="160" android:saveEnabled="false"/>
+<EditText android:id="@+id/native_expense_amount" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="পরিমাণ ৳" android:inputType="numberDecimal" android:maxLength="12" android:saveEnabled="false"/>
+<Button android:id="@+id/native_expense_save" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/NativePrimaryButton" android:text="Review ও save"/>
+<Button android:id="@+id/native_expense_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ফিরে যান"/>
+
+</LinearLayout>

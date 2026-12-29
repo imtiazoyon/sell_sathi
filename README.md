@@ -1,50 +1,13 @@
-# SalesSathi Controller — Native Android
+# SalesSathi Controller Native QA 1.0.0
+This is the final phased development QA source for genuine Android Java/XML Controller. Distinct QA package com.salessathi.frontend.controllerqa.v10, version code 100, version 1.0.0-controller-qa, minSDK26 Android 8+, target34, compile35. Installs alongside old controller QA rather than replacing it. Native launcher com.salessathi.frontend.nativeapp.ui.NativeControllerActivity. No WebView. Separate dev signing key, not production/Play Store.
 
-Native Android owner application using Java and separate XML screens. The launcher is
-`NativeControllerActivity`. No WebView or HTML runs in this APK. The existing live
-SalesSathi Controller and independent SalesSathi Market backends remain unchanged.
+## Build
+Open this directory in Android Studio with JDK17 and SDK35, AGP 8.7.3/Gradle8.9; sync the exact declared Maven WebRTC coordinate. The Gradle project is configured for the separate QA identity (debug signing differs from the delivered QA APK; do not use it as an in-place update). For equivalent manual Linux QA build, set ANDROID_HOME, ECJ_JAR (3.38.0), JSON_JAR (20240303), WEBRTC_AAR (exact version 150.7871.10, sha256 in dependencies/README.md). Run bash build-qa.sh. Toolchain archive checksums and build notes are preserved in docs/BASELINE-QA-SOURCE.md. The verified actual QA build uses Android SDK35 official platform+build tools, ECJ, D8, 16 KiB zipalign and apksigner. Signing requires a local authorized QA keystore via QA_KEYSTORE, QA_PASS_FILE, QA_KEY_ALIAS; no private key/password in this project. Do not use as public app signing key.
+Local tests: in tests, npm ci with pinned PGlite 0.6.4, then npm run test:original-shop, test:market-bulk, test:market-orders-coupons, test:market-finance, test:market-inbox, test:market-human-calls, test:market-security, test:market-bulk-candidate, test:market-connector. All disposable databases only; no production credentials. Do not run historical or candidate migrations on production from this archive.
+Verify archive file hashes with sha256sum -c SOURCE_CURRENT_SHA256SUMS.txt. The old SOURCE_SHA256SUMS.txt is historical baseline evidence, not current manifest.
 
-## Open in Android Studio
-Open this repository root (contains `settings.gradle`). Use Android SDK 35, JDK 17+
-and the pinned Gradle wrapper. Run `./gradlew assembleDebug` or Run on a connected
-Android 8+ device. Do not commit local.properties, passwords, keystores or APKs.
+## Scope
+Original Controller shop automation vs existing verified single-store Market vs independent new MarketPro are distinctly separated. Features and verified tests by phase are documented in docs. Native Human Calls foreground only, WebRTC STUN only/no paid relay. Confirmed device route and proximity available only on supported native devices; actual two-phone audible calls/device behavior unverified. Native customer AI remains disabled, existing web Gemini unchanged. Payment/courier/Meta production pending. The APK uses public publishable Supabase identifiers and verified account bearer sessions; no embedded private keys, passwords, customer records or production credentials. Legacy server bulk and recovery caps apply; candidate changes not deployed.
 
-## Source map
-- `app/src/main/java/com/salessathi/frontend/nativeapp/ui/`: separate screen controllers.
-- `app/src/main/res/layout/`: separate editable XML screen layouts.
-- `nativeapp/data/ControllerApi.java`: two independently authenticated Supabase
-  projects, role checks, request payloads and approval guard.
-- `nativeapp/data/HttpsTransport.java`: fixed HTTPS endpoints and public keys.
-- `nativeapp/data/SessionVault.java`: Android Keystore encrypted session storage.
-- `nativeapp/media/MarketPhoto.java`: local gallery photo compression.
-- `app/src/legacy/`: historical native pilot, offline demo and WebView launcher
-  source retained, **not registered or compiled** in the new app.
-- `backend/`, `web/`: historical companion snapshots; not deployed from Android.
-- `tests/android/`: native and preserved historical tests.
-
-## Current native release scope
-Owner sign-in, verified owner shop selection, separately authenticated Market admin
-with matching verified email, Home metrics, product search/add/edit/visibility/variant
-and gallery photo selection, sample order list and guarded state changes, website
-Inbox/history/Human reply and AI attribution, Owner Agent chat and explicit
-approval, website settings, AI Instructions, finance/usage summaries, notifications,
-coupon list and logout.
-
-The Market database is authoritative. No sample orders, customers, or passwords
-are hardcoded. Payments and delivery remain simulations. Real Meta/Instagram/WhatsApp
-connections are pending. No new schema, worker, secret or billing is required.
-
-## Not full web feature parity
-Advanced bulk spreadsheet import/export, encrypted backup export, cost/expense editing,
-staff administration, second-store onboarding, native invoice export, full customer
-history and channel management are not implemented in this first native release.
-The website remains available independently; the APK is not a web wrapper.
-Password reset opens the existing HTTPS site in the system browser.
-
-## Tests
-`JSON_JAR=/path/to/json.jar bash tests/android/native.sh` for a synthetic API
-contract test with no real account or network. `ANDROID_HOME=/path/to/sdk bash
-tests/android/validate-apk.sh` validates actual SDK resources, Java/DEX and package.
-For a normal build use Gradle. Physical device and authenticated production acceptance
-are still required; the cloud environment could not download the Gradle distribution.
-See [native screen map and device test](docs/android/native-v1.md).
+## Test
+Follow docs/SalesSathi-Controller-One-Test-Checklist-BN.txt. This is a QA build, not a production-ready claim. No actual production deployment, real data or physical phone tests performed during this build.

@@ -1,38 +1,30 @@
-package com.salessathi.frontend.controller;
+import com.salessathi.frontend.nativeapp.ui.ControllerNavigation;
+import com.salessathi.frontend.nativeapp.ui.ControllerNavigation.Route;
 
 public final class ControllerNavigationTest {
-  private static void yes(boolean v, String label) {
-    if (!v) throw new AssertionError(label);
-  }
-  private static void no(boolean v, String label) {
-    yes(!v, label);
-  }
-  public static void main(String[] args) {
-    String h = "https://" + ControllerNavigation.HOST;
-    yes(ControllerNavigation.trusted(ControllerNavigation.START), "start");
-    yes(ControllerNavigation.trusted(h + "/#settings"), "route");
-    yes(ControllerNavigation.trusted(h + ":443/live.html"), "default TLS port");
-    yes(ControllerNavigation.trusted(h + "/market-control/?shop=1&view=products"), "same-origin controller");
-    for (String bad : new String[]{
-      "http://" + ControllerNavigation.HOST, h + ":444/",
-      h + ".example.org/", "https://example.org/?" + ControllerNavigation.HOST,
-      "https://" + ControllerNavigation.HOST + "@example.org",
-      "https://name@" + ControllerNavigation.HOST, "https://sell-sathi.imtiazahmedoyon.workers.dev%2e.evil/",
-      "https://sell-sathi.imtiazahmedoyon.workers.dev\\@evil/",
-      "https://sell-sathi.imtiazahmedoyon.workers.dev./",
-      "file:///etc/passwd","content://docs/a","javascript:alert(1)",
-      "intent://example.org/#Intent;scheme=https;end","https://[::1]/"
-    }) no(ControllerNavigation.trusted(bad), "blocked: " + bad);
-    yes(ControllerNavigation.browserLink("https://salessathi-commerce-lab.imtiazahmedoyon.workers.dev/?product=42"), "external storefront");
-    no(ControllerNavigation.browserLink(h), "no double-open");
-    for (String bad : new String[]{"http://example.org/", "https://name@example.org", "intent://x", "file:///x", "content://x"})
-      no(ControllerNavigation.browserLink(bad), "external blocked: " + bad);
-    yes(ControllerNavigation.allowedBlob("blob:" + h + "/12345678-1234-1234-1234-123456789abc"), "same-origin Excel blob");
-    no(ControllerNavigation.allowedBlob("blob:https://evil.org/12345678-1234-1234-1234-123456789abc"), "external blob denied");
-    no(ControllerNavigation.allowedBlob("blob:" + h + "/../../secret"), "blob path rejected");
-    no(ControllerNavigation.allowedBlob(h + "/catalog.xlsx"), "network download not treated as blob");
-    yes(ControllerNavigation.spreadsheet("", ControllerNavigation.SHEET_MIME), "xlsx mime");
-    no(ControllerNavigation.spreadsheet("", "application/octet-stream"), "backup fallback");
-    System.out.println("PASS Android Controller URL policy, external browser gate, blob/MIME constraints");
-  }
+    static void eq(Object want,Object got){if(want!=got)throw new AssertionError("wanted "+want+" got "+got);}
+    public static void main(String[] args){
+        ControllerNavigation n=new ControllerNavigation();
+        eq(Route.LOGIN,n.current());eq(null,n.previous(false,false));
+        eq(Route.LOGIN,n.open(Route.PRODUCT_EDIT,false));
+        eq(Route.SHOPS,n.open(Route.SHOPS,false));eq(null,n.previous(false,true));
+        eq(Route.CONNECT,n.open(Route.CONNECT,false));eq(Route.SHOPS,n.previous(false,true));
+        n.open(n.previous(false,true),false);eq(Route.SHOPS,n.current());
+        n.open(Route.CONNECT,false);eq(null,n.previous(false,false));
+        n.open(Route.HOME,true);eq(null,n.previous(true,true));
+        n.open(Route.PRODUCTS,true);eq(Route.HOME,n.previous(true,true));
+        n.open(Route.PRODUCT_EDIT,true);eq(Route.PRODUCTS,n.previous(true,true));eq(Route.HOME,n.activeRoot());
+        n.open(Route.PRODUCTS,true);eq(Route.HOME,n.previous(true,true));
+        n.open(Route.VARIANT,true);eq(Route.PRODUCTS,n.previous(true,true));
+        n.open(Route.INBOX,true);eq(Route.HOME,n.previous(true,true));
+        n.open(Route.CHAT,true);eq(Route.INBOX,n.previous(true,true));eq(Route.INBOX,n.activeRoot());
+        n.open(Route.INBOX,true);n.open(Route.INBOX,true);eq(Route.HOME,n.previous(true,true));
+        n.open(Route.SETTINGS,true);n.open(Route.INSTRUCTIONS,true);eq(Route.SETTINGS,n.previous(true,true));
+        n.open(Route.SETTINGS,true);n.open(Route.REPORT,true);eq(Route.SETTINGS,n.previous(true,true));
+        n.open(Route.HOME,true);n.open(Route.REPORT,true);eq(Route.HOME,n.previous(true,true));eq(Route.HOME,n.activeRoot());
+        n.open(Route.REPORT,true);eq(Route.HOME,n.previous(true,true));
+        n.open(Route.LOGIN,false);eq(null,n.activeRoot());eq(null,n.previous(false,true));
+        eq(Route.HOME,ControllerNavigation.safeRememberedRoot("CHAT"));eq(Route.HOME,ControllerNavigation.safeRememberedRoot("LOGIN"));eq(Route.HOME,ControllerNavigation.safeRememberedRoot(null));eq(Route.SETTINGS,ControllerNavigation.safeRememberedRoot("SETTINGS"));
+        System.out.println("PASS typed route stack; caller-origin report back, repeated tab, guarded auth, safe restoration, never implicit logout");
+    }
 }

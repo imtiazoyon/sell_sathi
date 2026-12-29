@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Equivalent Linux native QA build recipe. No keys, passwords or account data included.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+: "${ANDROID_HOME:?Set ANDROID_HOME to Android SDK 35}"
+: "${ECJ_JAR:?Set ECJ_JAR to ecj-3.38.0.jar}"
+: "${JSON_JAR:?Set JSON_JAR to json-20240303.jar}"
+: "${WEBRTC_AAR:?Set WEBRTC_AAR to pinned WebRTC Android AAR}"
+echo "a7fce0bd117e52e7dcf5f89a8a706ff4b7c03fb54f496fb404a03f87b215e343  $WEBRTC_AAR" | sha256sum -c -
+TOOLS="${BUILD_TOOLS:-$ANDROID_HOME/build-tools/35.0.0}"
+if [[ ! -x "$TOOLS/aapt2" ]]; then TOOLS="$ANDROID_HOME/build-tools/android-15"; fi
+PLATFORM="$ANDROID_HOME/platforms/android-35/android.jar"
+OUT="${OUT:-$ROOT/qa-build}"
+PACKAGE="${QA_PACKAGE:-com.salessathi.frontend.controllerqa.v10}"
+[[ "$PACKAGE" == com.salessathi.frontend.controllerqa.* ]] || { echo "Use a separate Controller QA package."; exit 1; }
+[[ ! -e "$OUT/aligned.apk" ]] || { echo "Use a fresh OUT directory."; exit 1; }
+mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/jvm" "$OUT/webrtc" "$OUT/pack/lib"
+OUT="$(cd "$OUT" && pwd)"
+cd "$ROOT"
+unzip -q "$WEBRTC_AAR" -d "$OUT/webrtc"
+cp -r "$OUT/webrtc/jni/"* "$OUT/pack/lib/"
+NATIVE=app/src/main/java/com/salessathi/frontend/nativeapp/data
+java -jar "$ECJ_JAR" -source 1.8 -target 1.8 -proc:none -cp "$JSON_JAR" -encoding UTF-8 -d "$OUT/jvm" "$NATIVE/ControllerApi.java" "$NATIVE/SessionRecord.java" "$NATIVE/TransportPolicy.java" "$NATIVE/NativeAnalytics.java" "$NATIVE/MarketNotices.java" "$NATIVE/AutomationSnapshot.java" "$NATIVE/DashboardMetrics.java" "$NATIVE/CatalogSheet.java" "$NATIVE/CatalogDraft.java" "$NATIVE/OrderPolicy.java" "$NATIVE/CouponPolicy.java" "$NATIVE/FinancePolicy.java" "$NATIVE/RestockAnalysis.java" "$NATIVE/InboxPolicy.java" "$NATIVE/HumanCallPolicy.java" "$NATIVE/AudioRoutePolicy.java" "$NATIVE/RecoveryBackup.java" "$NATIVE/StaffPolicy.java" tests/android/NativeControllerApiTest.java tests/android/NativeAnalyticsTest.java app/src/main/java/com/salessathi/frontend/nativeapp/ui/ControllerNavigation.java tests/android/ControllerNavigationTest.java tests/android/SessionSecurityTest.java tests/android/Phase4DashboardTest.java tests/android/CatalogSheetTest.java tests/android/OrderCouponTest.java tests/android/FinanceRestockTest.java tests/android/InboxPolicyTest.java tests/android/ControllerCallPolicyTest.java tests/android/SecurityBackupTest.java tests/android/IntegrationTransportTest.java
+java -cp "$OUT/jvm:$JSON_JAR" NativeControllerApiTest
+java -cp "$OUT/jvm:$JSON_JAR" NativeAnalyticsTest
+java -cp "$OUT/jvm:$JSON_JAR" ControllerNavigationTest
+java -cp "$OUT/jvm:$JSON_JAR" SessionSecurityTest
+java -cp "$OUT/jvm:$JSON_JAR" Phase4DashboardTest
+java -cp "$OUT/jvm:$JSON_JAR" CatalogSheetTest "$OUT/catalog-test.xlsx"
+java -cp "$OUT/jvm:$JSON_JAR" OrderCouponTest
+java -cp "$OUT/jvm:$JSON_JAR" FinanceRestockTest
+java -cp "$OUT/jvm:$JSON_JAR" InboxPolicyTest
+java -cp "$OUT/jvm:$JSON_JAR" ControllerCallPolicyTest
+java -cp "$OUT/jvm:$JSON_JAR" SecurityBackupTest "$OUT/recovery-test.encrypted.json"
+java -cp "$OUT/jvm:$JSON_JAR" IntegrationTransportTest
+python tests/check_transport_routes.py
+sed 's/<manifest /<manifest package="com.salessathi.frontend" /' app/src/main/AndroidManifest.xml > "$OUT/AndroidManifest.xml"
+"$TOOLS/aapt2" compile --dir app/src/main/res -o "$OUT/resources.zip"
+"$TOOLS/aapt2" link -I "$PLATFORM" --manifest "$OUT/AndroidManifest.xml" --java "$OUT/gen" -A app/src/main/assets --min-sdk-version 26 --target-sdk-version 34 --version-code 100 --version-name 1.0.0-controller-qa --rename-manifest-package "$PACKAGE" -o "$OUT/resources.apk" "$OUT/resources.zip"
+mapfile -d '' -t SOURCES < <(find app/src/main/java "$OUT/gen" -name '*.java' -print0)
+java -jar "$ECJ_JAR" -source 1.8 -target 1.8 -proc:none -bootclasspath "$TOOLS/core-lambda-stubs.jar:$PLATFORM" -classpath "$OUT/webrtc/classes.jar" -encoding UTF-8 -d "$OUT/classes" "${SOURCES[@]}"
+(cd "$OUT/classes" && zip -qr ../classes.jar .)
+"$TOOLS/d8" --lib "$PLATFORM" --min-api 26 --output "$OUT/dex" "$OUT/classes.jar" "$OUT/webrtc/classes.jar"
+cp "$OUT/resources.apk" "$OUT/unaligned.apk"
+(cd "$OUT/dex" && zip -q "$OUT/unaligned.apk" classes*.dex)
+(cd "$OUT/pack" && zip -q -0 -r "$OUT/unaligned.apk" lib)
+"$TOOLS/zipalign" -P 16 4 "$OUT/unaligned.apk" "$OUT/aligned.apk"
+"$TOOLS/zipalign" -c -P 16 4 "$OUT/aligned.apk"
+"$TOOLS/aapt" dump badging "$OUT/aligned.apk" > "$OUT/badging.txt"
+grep -F "package: name='$PACKAGE'" "$OUT/badging.txt"
+grep -F 'launchable-activity: name=' "$OUT/badging.txt" | grep -F 'com.salessathi.frontend.nativeapp.ui.NativeControllerActivity'
+"$TOOLS/dexdump" "$OUT/dex/classes.dex" > "$OUT/dex.txt"
+! grep -q "Landroid/webkit/WebView;" "$OUT/dex.txt"
+for abi in arm64-v8a armeabi-v7a x86 x86_64; do unzip -Z1 "$OUT/aligned.apk" | grep -Fx "lib/$abi/libjingle_peerconnection_so.so"; done
+grep -F "android.permission.ACCESS_NETWORK_STATE" "$OUT/badging.txt"
+grep -F "android.permission.RECORD_AUDIO" "$OUT/badging.txt"
+if [[ -n "${QA_KEYSTORE:-}" || -n "${QA_PASS_FILE:-}" || -n "${QA_KEY_ALIAS:-}" ]]; then
+  : "${QA_KEYSTORE:?Set QA_KEYSTORE}"
+  : "${QA_PASS_FILE:?Set QA_PASS_FILE}"
+  : "${QA_KEY_ALIAS:?Set QA_KEY_ALIAS}"
+  APK="$OUT/SalesSathi-Controller-Native-QA-v1.0.0.apk"
+  "$TOOLS/apksigner" sign --ks "$QA_KEYSTORE" --ks-key-alias "$QA_KEY_ALIAS" --ks-pass "file:$QA_PASS_FILE" --out "$APK" "$OUT/aligned.apk"
+  "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
+  "$TOOLS/zipalign" -c -P 16 4 "$APK"
+  sha256sum "$APK"
+else
+  echo "Unsigned aligned APK: $OUT/aligned.apk (validation only; requires approved QA signing before installation)."
+fi

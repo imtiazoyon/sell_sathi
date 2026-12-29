@@ -1,0 +1,11 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Market Notifications" android:textColor="@color/ss_ink" android:textSize="24sp" android:textStyle="bold"/>
+  <TextView android:id="@+id/native_notice_asof" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/ss_muted" android:textSize="15sp" android:paddingBottom="8dp" android:accessibilityLiveRegion="polite"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="প্রতি কথোপকথনে একটি notification; বার্তার সংখ্যা ভেতরে। Order ও stock server-এর সীমিত feed; unread conversation count আলাদা।" android:textColor="@color/ss_muted"/>
+  <Spinner android:id="@+id/native_notice_filter" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:contentDescription="Notification filter" />
+  <CheckBox android:id="@+id/native_notice_unread" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="শুধু অপঠিত কথোপকথন"/>
+  <Button android:id="@+id/native_notice_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="রিফ্রেশ"/>
+  <LinearLayout android:id="@+id/native_notice_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+  <Button android:id="@+id/native_notice_more" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="আরও দেখুন" android:visibility="gone"/>
+  <Button android:id="@+id/native_notice_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ফিরে যান"/>
+</LinearLayout>

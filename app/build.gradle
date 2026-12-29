@@ -2,6 +2,8 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.salessathi.frontend'
     compileSdk 35
-    defaultConfig { applicationId 'com.salessathi.frontend'; minSdk 26; targetSdk 34; versionCode 7; versionName '0.7.1-native-controller' }
+    defaultConfig { applicationId 'com.salessathi.frontend.controllerqa.v10'; minSdk 26; targetSdk 34; versionCode 100; versionName '1.0.0-controller-qa' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }
+
+dependencies { implementation "io.github.webrtc-sdk:android:150.7871.10" }

@@ -1,8 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET"/>
-  <application android:usesCleartextTraffic="false" android:label="SalesSathi Native" android:allowBackup="false"
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+  <uses-permission android:name="android.permission.WAKE_LOCK"/>
+  <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+  <application android:usesCleartextTraffic="false" android:label="SalesSathi Controller QA 1.0" android:allowBackup="false"
       android:icon="@drawable/store_icon" android:theme="@style/AppTheme">
-    <activity android:name=".nativeapp.ui.NativeControllerActivity" android:exported="true"
+    <activity android:name="com.salessathi.frontend.nativeapp.ui.NativeControllerActivity" android:exported="true"
         android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>

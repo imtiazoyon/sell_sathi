@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="মূল দোকানের Automation" android:textColor="@color/ss_ink" android:textSize="24sp" android:textStyle="bold"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Original SalesSathi shop · সংযুক্ত Market বা MarketPro নয়। Server-এর scheduled internal check opt-in; কোনো external notification, AI model বা n8n নয়।" android:textColor="@color/ss_muted" android:textSize="15sp" android:paddingBottom="8dp"/>
+  <TextView android:id="@+id/native_automation_state" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/ss_ink" android:accessibilityLiveRegion="polite" android:textStyle="bold"/>
+  <CheckBox android:id="@+id/native_automation_enabled" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="ঘণ্টাভিত্তিক check চালু" android:saveEnabled="false"/>
+  <EditText android:id="@+id/native_automation_threshold" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="কম stock threshold (units)" android:inputType="number" android:maxLength="7" android:saveEnabled="false"/>
+  <Button style="@style/NativePrimaryButton" android:id="@+id/native_automation_save" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Rule সেভ করুন"/>
+  <Button android:id="@+id/native_automation_run" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="এখন check করুন"/>
+  <Button android:id="@+id/native_automation_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Server snapshot রিফ্রেশ"/>
+  <LinearLayout android:id="@+id/native_automation_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+  <Button android:id="@+id/native_automation_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ফিরে যান"/>
+</LinearLayout>

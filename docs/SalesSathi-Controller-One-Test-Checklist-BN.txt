@@ -1,0 +1,37 @@
+SalesSathi Controller — একবারে ফোন টেস্ট (বাংলা)
+================================================
+এই QA APK পুরোনো Controller-এর পাশাপাশিই install হবে। পুরোনো app বা data delete করবেন না।
+Android 8+; microphone permission শুধু কলের সময় Allow করুন। কোনো password, API key, OTP, raw log চ্যাটে পাঠাবেন না।
+
+১. Install / login
+- APK install করে verified Controller owner account দিয়ে login; নিজের original shop নির্বাচন।
+- একই verified Market admin account দিয়ে connect; Home ও Settings-এ SalesSathi Market ঠিক দেখাচ্ছে কি না।
+- Internet বন্ধ/চালু, app background/reopen, back button: বৈধ session থাকলে বারবার login যেন না লাগে।
+- ভুল password বা সত্যি session expiry হলে পুনরায় login স্বাভাবিক।
+
+২. Home / Products / Orders
+- 7/30/90 দিনের chart এবং paid sale, stock পৃথক; নমুনা data বাস্তব ব্যবসা ধরে নেবেন না।
+- Test SKU-তে title/price/stock/variant/edit/photo preview; অন্য real product/order ভুলে পরিবর্তন করবেন না।
+- ছোট CSV/XLSX preview, stale stock হলে প্রত্যাখ্যান; legacy server-এ 550 rows এবং 550 non-deleted products total cap আছে। Store cap ছাড়ালে ছোট ব্যাচেও বর্তমান bulk save blocked হতে পারে।
+- Pending, confirmed/delivered, cancelled groups; শুধুমাত্র অনুমোদিত sample COD বা synthetic/test order দিয়ে confirm/return/refund পরীক্ষা। বাস্তব payment নয়।
+- Finance: unknown cost থাকলে net result অজানা; out-of-date/partial today/return যেন আলাদা থাকে।
+
+৩. Inbox, AI, Calls
+- Phone A: এই Controller QA (verified admin); Phone B: **বিদ্যমান SalesSathi Market** customer browser বা compatible legacy Market QA (MarketPro নয়)।
+- দুইটি phone একই Wi-Fi-এ প্রথমে। Controller খোলা/idle রাখুন। Phone B customer verified account থেকে call দিন; ১০ সেকেন্ডের আগে Phone A Accept।
+- দুই দিকেই একটি স্বাভাবিক বাংলা বাক্য বলুন ও শুনুন। Ring, timer/packet indicator **একা voice শোনার প্রমাণ নয়**। দুই ফোনের শব্দ শুনে নিশ্চিত করুন।
+- Native-এর Speaker ও Earpiece আলাদা test: কানে নিলে supported/confirmed earpiece-এ proximity screen off; সরালে screen on। Web default speaker/device routing আলাদা, web-এ নকল proximity নেই।
+- Mute/unmute, End Call; Inbox-এ caller-এর দিকে duration/end time summary। কোনো recording/transcript রাখা হয় না।
+- Controller থেকে customer-কে call দিন; Customer Accept/Decline। Customer call-এ Admin না ধরলে 10s পর existing web AI fallback (web customer demo অনুমতি/consent/quota থাকলে)।
+- এবার Phone A Wi-Fi, Phone B mobile data; পুনরায় একই test। STUN-only, TURN/paid relay নেই; different-network call ব্যর্থ হতে পারে।
+- Controller app সম্পূর্ণ বন্ধ থাকলে ringing নেই; busy request/foreground সীমা আছে। ফোনে অন্য voice call চালু রাখলে mic conflict হতে পারে।
+- Text Inbox filters, unread, reply; Owner Agent-এ তথ্যের প্রশ্ন এবং approve ছাড়া পরিবর্তন যেন না হয়। Native customer Gemini voice নতুনভাবে চালু করা হয়নি।
+
+৪. Settings ও Backup
+- Website Connections, maintenance/banner, AI Instructions, staff/audit, usage দেখা।
+- Staff grant/revoke শুধু synthetic verified test account-এ; admin access/real invitations নয়।
+- Backup: passphrase নিজে দিন, কোনো chat-এ বলবেন না। Encrypted recovery file save ও local verify। 2000 products/8 MiB server limit; complete DB/Storage backup নয়। কোনো live restore নেই।
+- Payment gateway, REDX real courier, Meta/Messenger/Instagram/WhatsApp production approval pending; এখানে বাস্তব লেনদেন বা shipment করবেন না।
+
+৫. Result
+যেটি ব্যর্থ হয়, screen নাম + exact error + Phone A অথবা B + Wi-Fi/mobile data + কোন step লিখে দাও। Private info লুকিয়ে screenshot দিতে পারো। Crash হলে শুধু crash-এর সময় ও action বলো, পরে নিরাপদ diagnostic প্রয়োজন হলে আলাদাভাবে দেখব।

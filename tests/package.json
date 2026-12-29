@@ -1,0 +1,20 @@
+{
+  "name": "salessathi-controller-local-qa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4"
+  },
+  "scripts": {
+    "test:original-shop": "node phase4-original-shop-runner.mjs",
+    "test:market-bulk": "node phase5-market-bulk.mjs",
+    "test:market-orders-coupons": "node phase6-market-orders-coupons.mjs",
+    "test:market-finance": "node phase7-market-finance.mjs",
+    "test:market-inbox": "node phase8-market-inbox.mjs",
+    "test:market-human-calls": "node phase9-market-human-calls.mjs",
+    "test:market-security": "node phase10-market-security.mjs",
+    "test:market-bulk-candidate": "node phase11-market-bulk-candidate.mjs",
+    "test:market-connector": "node phase11-market-connector.mjs"
+  }
+}

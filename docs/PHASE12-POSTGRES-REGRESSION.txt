@@ -1,0 +1,19 @@
+RUN phase4-original-shop-runner
+PASS actual isolated PostgreSQL WASM: owner setting, no client principal during exact runner call, last-checked time and alerts update, opt-out unchanged, other shop and staff denied. Cron service execution itself NOT tested.
+RUN phase5-market-bulk
+PASS actual isolated Market SQL bulk atomic update+create, exact replay/no duplicate, stale second row atomic rollback, buyer/duplicate denied, server 550-product cap confirmed. No production changes.
+RUN phase6-market-orders-coupons
+PASS actual isolated Market SQL coupon creation/replay/strict limits/disable, buyer-only quote and cap, COD checkout, guarded order stale denial+replay, fulfillment, saleable return/restock and sample refund, redemption retained. No production or real funds.
+RUN phase7-market-finance
+PASS actual isolated Market finance: exact order-time cost, historical unknown, stale revision, expense idempotency/void audit, role denial, return result withheld
+RUN phase8-market-inbox
+PASS actual isolated Market Inbox: verified-admin reply + replay, human priority, role attribution, history cursor, exact inbound watermark, buyer isolation and demotion/anon guard
+RUN phase9-market-human-calls
+PASS actual isolated call signalling: 10s buyer window, early fallback refused, one human wins, offer/answer scoped, reverse call, timeout AI claim, summary caller direction, no retained SDP, other buyer isolation. No actual audio.
+RUN phase10-market-security
+PASS actual isolated staff scope/revoke/stale role/verified account, privacy-minimized owner recovery, role-denied backup/usage, aggregate telemetry counts and server writer guard. No production or actual staff changes.
+RUN phase11-market-bulk-candidate
+PASS existing oversized catalog blocked by old SQL; candidate updates existing SKU only, creation still capped, stale transaction rollback, replay and role guard. Not deployed.
+RUN phase11-market-connector
+PASS actual complete connector identity and workspace pin; buyer, direct table read, unsafe public RPC grant, unsafe table grant denial and safe recovery.
+PASS all 9 isolated PostgreSQL regression suites

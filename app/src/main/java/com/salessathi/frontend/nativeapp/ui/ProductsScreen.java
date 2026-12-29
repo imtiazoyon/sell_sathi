@@ -9,13 +9,17 @@ import static com.salessathi.frontend.nativeapp.ui.NativeViews.*;
 final class ProductsScreen {
     final NativeControllerActivity a;private JSONObject edit;private byte[] photo;private View editor;private String query="";private int limit=25;private final RequestKey keys=new RequestKey();
     ProductsScreen(NativeControllerActivity a){this.a=a;}
+    boolean hasPendingPhoto(){return photo!=null;}
+    void discardPhoto(){photo=null;editor=null;keys.clear();}
+    void openFromNotice(long id){if(id>0){query="SKU #"+id;limit=25;a.go(ControllerNavigation.Route.PRODUCTS);}}
     void reset(){edit=null;photo=null;editor=null;query="";limit=25;keys.clear();}
     void show(){
         View v=a.layout(R.layout.native_screen_products);EditText search=v.findViewById(R.id.native_product_search);search.setText(query);
         watch(search,()->{query=search.getText().toString();limit=25;paint(v);});
         click(v,R.id.native_product_refresh,a::refresh);
+        click(v,R.id.native_bulk_open,()->a.go(ControllerNavigation.Route.BULK));
         click(v,R.id.native_product_more,()->{limit+=25;paint(v);});
-        click(v,R.id.native_product_add,()->{edit=null;photo=null;a.go(NativeControllerActivity.Route.PRODUCT_EDIT);});
+        click(v,R.id.native_product_add,()->{edit=null;photo=null;a.go(ControllerNavigation.Route.PRODUCT_EDIT);});
         paint(v);
     }
     private void paint(View v){
@@ -28,8 +32,8 @@ final class ProductsScreen {
             count++;if(count>limit)continue;
             LinearLayout b=card(list);line(b,title,true);line(b,"SKU #"+id+" · "+category,false);
             line(b,money(p.optDouble("price"))+" · স্টক "+p.optInt("stock")+" · "+(p.optBoolean("active")?"দৃশ্যমান":"লুকানো"),false);
-            button(b,"সম্পাদনা",()->{edit=p;photo=null;a.go(NativeControllerActivity.Route.PRODUCT_EDIT);});
-            button(b,"Variant",()->{edit=p;a.go(NativeControllerActivity.Route.VARIANT);});
+            button(b,"সম্পাদনা",()->{edit=p;photo=null;a.go(ControllerNavigation.Route.PRODUCT_EDIT);});
+            button(b,"Variant",()->{edit=p;a.go(ControllerNavigation.Route.VARIANT);});
             button(b,p.optBoolean("active")?"লুকান":"দেখান",()->{
                 try{JSONObject payload=ControllerApi.obj("id",p.getLong("id"),"revision",p.getLong("revision"),"active",!p.optBoolean("active"));
                     mutation("product_hide",payload,title+" এর visibility পরিবর্তন করবেন?");}
@@ -46,7 +50,7 @@ final class ProductsScreen {
         click(v,R.id.native_photo_pick,()->{
             if(a.isBusy())return;try{android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);intent.setType("image/*");intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);a.startActivityForResult(intent,718);}catch(Exception e){a.notice("ছবি খোলা যায়নি।");}
         });
-        click(v,R.id.native_product_cancel,()->a.go(NativeControllerActivity.Route.PRODUCTS));
+        click(v,R.id.native_product_cancel,a::back);
         click(v,R.id.native_product_save,()->{
             try{
                 String title=text(v,R.id.native_product_title),category=text(v,R.id.native_product_category),description=text(v,R.id.native_product_description);
@@ -62,29 +66,29 @@ final class ProductsScreen {
     void acceptPhoto(android.net.Uri uri){
         View v=editor;if(v==null)return;
         a.request(()->com.salessathi.frontend.nativeapp.media.MarketPhoto.compress(a.getContentResolver(),uri),bytes->{
-            if(a.route()!=NativeControllerActivity.Route.PRODUCT_EDIT||editor!=v)return;photo=bytes;ImageView image=v.findViewById(R.id.native_photo_preview);
+            if(a.route()!=ControllerNavigation.Route.PRODUCT_EDIT||editor!=v)return;photo=bytes;ImageView image=v.findViewById(R.id.native_photo_preview);
             image.setImageBitmap(android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length));image.setVisibility(View.VISIBLE);
         });
     }
     void showVariant(){
-        JSONObject p=edit;if(p==null){a.go(NativeControllerActivity.Route.PRODUCTS);return;}
+        JSONObject p=edit;if(p==null){a.go(ControllerNavigation.Route.PRODUCTS);return;}
         View v=a.layout(R.layout.native_screen_variant);
         text(v,R.id.native_variant_family,value(p,"variant_family"));text(v,R.id.native_variant_size,value(p,"variant_size"));text(v,R.id.native_variant_color,value(p,"variant_color"));
-        click(v,R.id.native_variant_back,()->a.go(NativeControllerActivity.Route.PRODUCTS));
+        click(v,R.id.native_variant_back,a::back);
         click(v,R.id.native_variant_save,()->{
             try{
                 String family=text(v,R.id.native_variant_family),size=text(v,R.id.native_variant_size),color=text(v,R.id.native_variant_color);
                 if(family.isEmpty()!= (size.isEmpty()&&color.isEmpty()))throw new Exception();
                 JSONObject data=ControllerApi.obj("id",p.getLong("id"),"revision",p.getLong("revision"),"family",family,"size",size,"color",color);
                 a.confirm("Variant পরিবর্তন","SKU #"+p.optString("id")+" · "+family+" "+size+" "+color,()->{String key=keys.get("variant"+data.toString());
-                    a.change(()->{a.api.approve(ControllerApi.obj("action","product_variant","key",key,"data",data));keys.clear();return true;},NativeControllerActivity.Route.PRODUCTS);});
+                    a.change(()->{a.api.approve(ControllerApi.obj("action","product_variant","key",key,"data",data));keys.clear();return true;},ControllerNavigation.Route.PRODUCTS);});
             }catch(Exception e){a.notice("Family-এর সঙ্গে size অথবা color দিন, অথবা তিনটি ঘরই খালি করুন।");}
         });
     }
     private void mutation(String action,JSONObject payload,String message){
         a.confirm("Market পণ্য পরিবর্তন",message,()->{
             String key=keys.get(action+payload.toString());
-            a.change(()->{a.api.action(action,payload,key);keys.clear();return true;},NativeControllerActivity.Route.PRODUCTS);
+            a.change(()->{a.api.action(action,payload,key);keys.clear();return true;},ControllerNavigation.Route.PRODUCTS);
         });
     }
 }

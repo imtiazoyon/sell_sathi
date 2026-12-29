@@ -1,0 +1,4 @@
+# Local output from build-qa.sh; never commit generated APKs or signing material.
+*
+!.gitignore
+

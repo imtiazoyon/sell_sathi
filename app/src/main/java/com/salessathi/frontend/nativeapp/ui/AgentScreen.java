@@ -17,8 +17,9 @@ final class AgentScreen {
             if(a.isBusy())return;String q=text(v,R.id.native_agent_text);
             if(q.isEmpty()||q.length()>1200){a.notice("প্রশ্ন লিখুন।");return;}
             JSONArray history=new JSONArray();for(int i=Math.max(0,messages.size()-6);i<messages.size();i++)history.put(messages.get(i));
-            proposal=null;add("user",q);paint(v);text(v,R.id.native_agent_text,"");
-            a.request(()->a.api.ask(q,history),result->{add("assistant",result.optString("reply"));proposal=result.optJSONObject("proposal");paint(v);});
+            proposal=null;paint(v);
+            // Keep the typed prompt until a verified answer arrives; no duplicate history on failed request.
+            a.request(()->a.api.ask(q,history),result->{if(a.route()!=ControllerNavigation.Route.AGENT)return;add("user",q);add("assistant",result.optString("reply"));proposal=result.optJSONObject("proposal");text(v,R.id.native_agent_text,"");a.markFormClean();paint(v);});
         });
     }
     private void add(String role,String text){try{messages.add(ControllerApi.obj("role",role,"text",text));while(messages.size()>20)messages.remove(0);}catch(Exception ignored){}}
