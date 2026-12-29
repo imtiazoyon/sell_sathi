@@ -6,12 +6,14 @@ const esc = (v) =>
   );
 let scope = null,
   messages = [],
-  proposal = null;
+  proposal = null,
+  pilotResult = null, pilotRunning = false, pilotEpoch = 0;
 const mode = 'owner';
 function reset(next = null) {
   scope = next == null ? null : String(next);
   messages = [];
   proposal = null;
+  pilotResult = null; pilotRunning = false; pilotEpoch++;
 }
 function configure(next) {
   if (String(next) !== scope) reset(next);
@@ -46,6 +48,7 @@ function view(available) {
             '</p><div class="actions"><button class="primary" data-brain-approve>আমি অনুমোদন করছি</button><button data-brain-discard>বাতিল</button></div></div>'
           : '') +
         '<form data-form="brain-query" class="form vertical"><label><input aria-label="তোমার মেসেজ" name="question" maxlength="1200" required placeholder="Agent-কে বলুন…"></label><button class="primary">পাঠান</button></form><small>পাসওয়ার্ড, গ্রাহকের ফোন/ইমেইল বা পেমেন্টের তথ্য লিখবেন না। ফ্রি ব্যবহার সীমিত। এই চ্যাট আপাতত চলতি সেশনে থাকে।</small>') +
+    (available ? '<details class="panel"><summary>Gemini Text · নমুনা পরীক্ষা</summary><p class="muted">Text: Flash-Lite • Call: Live 1। বর্তমান AI অপরিবর্তিত। কেবল নির্ধারিত নমুনা data Google-এ যাবে।</p><form data-form="gemini-text-pilot" class="form vertical"><label>Test scenario<select name="scenario"><option value="product">পণ্যের দাম ও স্টক</option><option value="suggestion">Product suggestion</option><option value="followup">আগের প্রসঙ্গ ধরে উত্তর</option></select></label><label><input type="checkbox" name="consent" value="yes" required> আমার বয়স ১৮+ এবং নমুনা তথ্য Google-এ পাঠাতে সম্মত।</label><button type="submit" class="primary"' + (pilotRunning?' disabled':'') + '>Gemini test করুন</button></form><div role="status" aria-live="polite">' + (pilotResult ? esc(pilotResult) : 'এখনো test হয়নি।') + '</div></details>' : '') +
     '</section>'
   );
 }
@@ -85,6 +88,25 @@ async function ask(raw, credentials) {
   }
   messages = messages.slice(-20);
 }
+async function testGemini(scenario,consent,credentials) {
+  if(pilotRunning||!['product','suggestion','followup'].includes(scenario)||consent!==true)return;
+  const epoch=pilotEpoch;
+  pilotRunning=true;pilotResult=null;
+  try {
+    const c=await credentials();
+    if(epoch!==pilotEpoch||String(c.shop)!==scope)return;
+    const response=await fetch('/api/agent/gemini-text-pilot',{
+      method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+c.mainToken},
+      body:JSON.stringify({shopId:c.shop,scenario,consent:'adult-synthetic-google-v1'}),
+      cache:'no-store',signal:AbortSignal.timeout(32000)
+    });
+    const result=await response.json().catch(()=>null);
+    if(epoch!==pilotEpoch)return;
+    if(!response.ok||!result?.synthetic||result.model!=='gemini-3.5-flash-lite'||typeof result.reply!=='string')throw Error(result?.error||'নমুনা test পাওয়া যায়নি।');
+    pilotResult=result.reply.slice(0,1800)+' | '+(result.elapsedMs/1000).toFixed(1)+' সেকেন্ড · '+result.calls+' model request';
+  }catch(e){if(epoch===pilotEpoch)pilotResult='Test ব্যর্থ: '+String(e.message||'আবার চেষ্টা করুন।').slice(0,200);}
+  finally{if(epoch===pilotEpoch)pilotRunning=false;}
+}
 async function approve(execute) {
   if (!proposal || mode !== 'owner') return;
   const p = proposal;
@@ -111,4 +133,4 @@ function clear() {
   messages = [];
   proposal = null;
 }
-export const BrainAgent = { reset, configure, view, ask, approve, discard, clear };
+export const BrainAgent = { reset, configure, view, ask, approve, discard, clear, testGemini };

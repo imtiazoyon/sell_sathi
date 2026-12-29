@@ -457,6 +457,13 @@ export function bindActions() {
       handleChatSubmit(f, d);
       return;
     }
+    if (f.dataset.form === 'gemini-text-pilot') {
+      run(async () => {
+        await BrainAgent.testGemini(String(d.get('scenario')), d.get('consent') === 'yes', MarketProducts.agentCredential);
+        render();
+      });
+      return;
+    }
     if (f.dataset.form === 'brain-query') {
       run(async () => {
         await BrainAgent.ask(d.get('question'), MarketProducts.agentCredential);
