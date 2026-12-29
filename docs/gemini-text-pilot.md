@@ -19,3 +19,6 @@ References:
 - https://aistudio.google.com/docs/models/gemini-3.5-flash-lite
 - https://aistudio.google.com/docs/models/gemini-live-1
 - https://aistudio.google.com/docs/terms
+
+## Expanded verified tester pilot
+With explicit owner approval, set `GEMINI_TEXT_PILOT_ENABLED=verified` (secret). Main Controller still requires a verified shop owner, and the new exact Market-origin route accepts only an independently verified Market account with explicit adult/synthetic consent. This mode is not an automatic AI reply and cannot accept custom text. The same shared approximate Worker rate-limit key is charged for each test submission in addition to a project-scoped account key; the Gemini free-tier project caps remain authoritative across locations. Set the existing secret back to `true` to restore original single-owner access, or remove/disable to stop all tests. Current real website and Meta message flows stay on their existing models. No database migration, no private customer data or Meta messages sent. The Market Inbox test is a separate modal, not a conversation entry.

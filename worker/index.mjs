@@ -209,25 +209,35 @@ async function expireShared(env,fetcher){
  if(!/^[0-9a-f]{64}$/.test(env.CUSTOMER_AI_WRITE_SECRET||''))return;
  try{await scheduledRpc('market_shared_expire',{p_secret:env.CUSTOMER_AI_WRITE_SECRET},fetcher,AbortSignal.timeout(2500));}catch{}
 }
-// Owner allowlisted synthetic test; never forwards real messages or data.
-async function geminiTextPilotRoute(req,env,fetcher){
- if(req.method!=='POST')return json({error:'Method not allowed'},405);
- if(req.headers.get('Origin')!==new URL(req.url).origin||req.headers.get('Sec-Fetch-Site')==='cross-site'||req.headers.has('X-Market-Authorization'))return json({error:'Origin or credentials denied'},403);
+// Fixed synthetic tests only: Main owner or verified Market tester.
+// Real chat, customer histories and provider credentials never enter this route.
+async function geminiTextPilotRoute(req,env,fetcher,market=false){
+ const respond=market?customerResponse:json;
+ const expected=market?MARKET_ORIGIN:new URL(req.url).origin;
+ if(req.headers.get('Origin')!==expected||req.headers.has('X-Market-Authorization')||(!market&&req.headers.get('Sec-Fetch-Site')==='cross-site'))return json({error:'Origin or credentials denied'},403);
+ if(market&&req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':MARKET_ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Max-Age':'300','Vary':'Origin'}});
+ if(req.method!=='POST')return respond({error:'Method not allowed'},405);
+ const verified=env.GEMINI_TEXT_PILOT_ENABLED==='verified';
  const allowed=String(env.GEMINI_TEXT_PILOT_OWNER||'').trim().toLowerCase();
- if(env.GEMINI_TEXT_PILOT_ENABLED!=='true'||!allowed||typeof env.GEMINI_API_KEY!=='string'||!env.GEMINI_API_KEY.trim()||!env.AGENT_LIMITER)return json({error:'Gemini text pilot not enabled'},503);
+ if((!verified&&(market||env.GEMINI_TEXT_PILOT_ENABLED!=='true'||!allowed))||typeof env.GEMINI_API_KEY!=='string'||!env.GEMINI_API_KEY.trim()||!env.AGENT_LIMITER)return respond({error:'Gemini text pilot not enabled'},503);
  try{
   let body;try{body=JSON.parse(await readLimited(req,512));}catch(e){throw fail(e.status===413?413:400,'Invalid test request')}
-  if(!body||Object.keys(body).sort().join(',')!=='consent,scenario,shopId'||body.consent!=='adult-synthetic-google-v1'||!validScenario(body.scenario)||!/^\d{1,18}$/.test(String(body.shopId)))throw fail(400,'Choose a fixed sample and consent');
+  if(!body||Object.keys(body).sort().join(',')!==(market?'consent,scenario':'consent,scenario,shopId')||body.consent!=='adult-synthetic-google-v1'||!validScenario(body.scenario)||(!market&&!/^\d{1,18}$/.test(String(body.shopId))))throw fail(400,'Choose a fixed sample and consent');
   const token=bearer(req.headers.get('Authorization'));
-  const user=await db('main','/auth/v1/user',token,null,fetcher);
-  if(!user?.id||!user?.email_confirmed_at||String(user.email||'').toLowerCase()!==allowed)throw fail(403,'Verified pilot owner required');
-  const shops=await db('main','/rest/v1/rpc/ss_shops',token,{},fetcher);
-  if(!Array.isArray(shops)||!shops.some(x=>String(x.id)===String(body.shopId)&&x.role==='owner'))throw fail(403,'Verified shop owner required');
-  if(!(await env.AGENT_LIMITER.limit({key:'gemini-text-pilot:'+user.id})).success)throw fail(429,'Test rate limit reached');
-  return json(await runFixture({scenario:body.scenario,apiKey:env.GEMINI_API_KEY,fetcher}));
+  const user=await db(market?'market':'main','/auth/v1/user',token,null,fetcher);
+  if(!user?.id||!user?.email_confirmed_at||typeof user.email!=='string'||!user.email.includes('@')||(!verified&&user.email.toLowerCase()!==allowed))throw fail(403,'Verified pilot account required');
+  if(!market){
+   const shops=await db('main','/rest/v1/rpc/ss_shops',token,{},fetcher);
+   if(!Array.isArray(shops)||!shops.some(x=>String(x.id)===String(body.shopId)&&x.role==='owner'))throw fail(403,'Verified shop owner required');
+  }
+  // Common per-location shared request guard and separate per-account guard;
+  // each request may make up to three upstream calls. Provider hard quota remains.
+  if(!(await env.AGENT_LIMITER.limit({key:'gemini-text-pilot:'+ (market?'market:':'main:')+user.id})).success||
+     !(await env.AGENT_LIMITER.limit({key:'gemini-text-pilot:shared'})).success)throw fail(429,'Test rate limit reached');
+  return respond(await runFixture({scenario:body.scenario,apiKey:env.GEMINI_API_KEY,fetcher}));
  }catch(e){
   const code=Number.isInteger(e.status)&&[400,401,403,413,429].includes(e.status)?e.status:503;
-  return json({error:code===429?'Gemini test quota or rate limit reached':code===503?'Gemini test unavailable; existing text AI is unchanged':'Invalid or unauthorized test request'},code);
+  return respond({error:code===429?'Gemini test quota or rate limit reached':code===503?'Gemini test unavailable; existing text AI is unchanged':'Invalid or unauthorized test request'},code);
  }
 }
 export function createWorker(fetcher=fetch){
@@ -235,6 +245,7 @@ export function createWorker(fetcher=fetch){
   const path=new URL(req.url).pathname;
   if(!path.startsWith('/api/agent/'))return env.ASSETS.fetch(req);
   if(path==='/api/agent/gemini-text-pilot')return geminiTextPilotRoute(req,env,fetcher);
+  if(path==='/api/agent/gemini-text-pilot-market')return geminiTextPilotRoute(req,env,fetcher,true);
   if(path==='/api/agent/native-capabilities')return nativeCapabilities(req,env,fetcher);
   if(path==='/api/agent/voice-demo-native')return voiceDemoRoute(req,env,fetcher,true);
   if(path==='/api/agent/voice-context-native')return voiceContextRoute(req,env,fetcher,true);
