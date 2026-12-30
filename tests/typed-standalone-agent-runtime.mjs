@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createStandaloneAgent} from '../web/modules/controller/typed/standalone-agent-runtime.js';
+import {findProduct} from '../web/modules/controller/typed/standalone-catalog-react.js';
+import {parseOrders,orderRevision} from '../web/modules/controller/typed/market-orders-react.js';
+import {baseCfg} from '../web/modules/controller/typed/website-settings-react.js';
+let scope='fixture-a',queued,mutations=[];
+const product={id:1,revision:2,title:'Synthetic sample',category:'fixture',description:'Product',price:500,stock:8,active:true,image:null,variant_family:null,variant_size:null,variant_color:null,rating:0,discount:0};
+const state={role:'admin',page:'admin',adminTab:'agent',data:{products:[product],orders:[]},chat:[],draft:null};
+const p={state,orderScope:()=>scope,cfg:()=>baseCfg,itemNet:()=>0,pretty:String,esc:String,money:String,requestRender:()=>{},run:fn=>queued=fn,toast:()=>{},mutate:async(action,params,key,g)=>{assert(g());mutations.push([action,params]);return {}},refresh:async()=>{},findProduct,parseOrders,orderRevision};
+const agent=createStandaloneAgent(p);
+agent.askAgent('stock #1 5');assert(state.draft);assert.equal(state.draft.data.stock,5);assert.equal(mutations.length,0);
+agent.handleAgentClick({}, {approve:''});product.revision++;await assert.rejects(queued(),/Action changed/);assert.equal(mutations.length,0);
+agent.askAgent('stock #1 6');agent.handleAgentClick({}, {approve:''});scope='fixture-b';await assert.rejects(queued(),/Action changed/);
+agent.agentView();assert.equal(state.draft,null);
+agent.askAgent('stock #1 7');agent.handleAgentClick({}, {reject:''});assert.equal(state.draft,null);assert.equal(mutations.length,0);
+agent.askAgent('stock #1 7');agent.handleAgentClick({}, {approve:''});await queued();assert.equal(mutations[0][1].stock,7);assert.equal(state.draft,null);
+scope=null;agent.askAgent('stock #1 3');assert.equal(state.draft,null);
+console.log('PASS standalone Quick Actions: exact draft, explicit approve, cancel, stale revision/store and unauthorized deny.');

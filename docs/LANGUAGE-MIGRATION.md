@@ -189,3 +189,7 @@ general catalog, or AI context. Existing SQL and production permissions remain u
 ### Stage 51 — standalone Market Control runtime
 - Strict TypeScript now coordinates the separate Market Control product dialog/editor, order actions and invoice export, and website configuration form. Existing React views and selected-owner/store/account/revision checks remain in place. The standalone URL requires the verified selected main shop; it does not gain access by navigating to the route alone.
 - Full strict migration suite, direct order/settings scope and delayed-action tests, and the actual standalone page inside the three isolated SQL store fixture pass. Product stock, website settings and an exact COD preview order transition affect only the selected store; no hosted account, customer data, real payment or production change.
+
+### Stage 56 — standalone Quick Actions
+- Strict TypeScript preserves the existing rules-only Quick Actions, with explicit proposal/approval/cancel and captured owner/account/store, exact product revision/stock, order state or settings revision before mutation. No AI provider or new permission.
+- Full strict tests, direct stale-scope/revision/approval tests, and actual standalone isolated-store browser proposal/cancel/approved stock update pass. Production and hosted records remain unchanged.

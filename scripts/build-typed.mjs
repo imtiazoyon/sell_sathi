@@ -10,7 +10,7 @@ await build({absWorkingDir:root,entryPoints:['src/runtime/rule-agent.ts'],bundle
 const entries=[
  ['.typed-build/rule-agent-global.js','web/agent.js'],
  ['.typed-build/runtime/rule-agent.js','web/modules/controller/typed/rule-agent.js'],
- ...['standalone-orders','standalone-products','standalone-settings'].map(name=>['.typed-build/runtime/'+name+'.js','web/modules/controller/typed/'+name+'-runtime.js']),
+ ...['standalone-orders','standalone-products','standalone-settings','standalone-agent'].map(name=>['.typed-build/runtime/'+name+'.js','web/modules/controller/typed/'+name+'-runtime.js']),
  ...['messenger-inbox','notification-center','controller-chat','market-products','owner-agent'].map(name=>['.typed-build/runtime/'+name+'.js','web/modules/controller/typed/'+name+'-runtime.js']),
  ...['human-call','audio-output'].map(name=>['.typed-build/voice/'+name+'.js','web/market-control/modules/voice/'+name+'.js']),
  ['.typed-build/runtime/controller-actions.js','web/modules/controller/typed/controller-actions-runtime.js'],

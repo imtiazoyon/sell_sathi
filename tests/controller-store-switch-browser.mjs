@@ -231,7 +231,15 @@ try{
  await click(p,'[data-control-refresh]');await click(p,'[data-admin=orders]');
  await click(p,'[data-order="'+standaloneOrder+'"][data-action=confirm]');
  assert.equal((await rpc('a','account_snapshot',{},ownerA)).orders.find(x=>x.id===standaloneOrder).fulfillment_status,'confirmed');
+ await click(p,'[data-admin=agent]');
+ await p.locator('[data-form=agent] [name=question]').fill('stock #2 6');await click(p,'[data-form=agent] button');
+ assert.equal((await rpc('a','account_snapshot',{},ownerA)).products.find(x=>x.id===2).stock,8);
+ await click(p,'[data-reject]');assert.equal((await rpc('a','account_snapshot',{},ownerA)).products.find(x=>x.id===2).stock,8);
+ await p.locator('[data-form=agent] [name=question]').fill('stock #2 6');await click(p,'[data-form=agent] button');
+ await click(p,'[data-approve]');assert.equal((await rpc('a','account_snapshot',{},ownerA)).products.find(x=>x.id===2).stock,6);
+ assert.equal((await rpc('b','account_snapshot',{},ownerB)).products.find(x=>x.id===2).stock,10);
  console.log('PASS actual standalone typed catalog update, website settings receipt and exact order transition; separate store unaffected.');
+ console.log('PASS actual standalone rules-only Quick Actions: proposal, cancel, explicit approved stock and selected-store isolation.');
  await p.goto(origin+'/');await idle(p);
  await click(p,'[data-page=settings]');await click(p,'.settings-logout');await login(p,staffEmail);await click(p,'[data-page=settings]');
  assert.equal(await p.locator('[data-store-entry]').count(),0);
