@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {createHmac} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {chromium as pw} from "playwright";
-import chromium from "@sparticuz/chromium";
+const chromium=process.env.COMMERCE_CHROMIUM?null:(await import("@sparticuz/chromium")).default;
 import {PGlite} from "@electric-sql/pglite";
 import {handle} from "../supabase/functions/salessathi-meta-verify/handler.js";
 import {storeInbound} from "../supabase/functions/salessathi-meta-verify/inbox.js";
@@ -64,7 +64,7 @@ await who(owner);
 assert.equal((await rpc("select public.ss_messenger_history($1,'1001','2001',null) as v",[shop])).length,2);
 assert(!logs.join(" ").includes("PRIVATE_TEXT"));assert(!logs.join(" ").includes("synthetic-private-key"));
 // Browser uses the actual web assets and scoped RPCs against this same synthetic database.
-const browser=await pw.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:true});
+const browser=await pw.launch({executablePath:process.env.COMMERCE_CHROMIUM||await chromium.executablePath(),args:chromium?.args||["--no-sandbox","--disable-dev-shm-usage"],headless:true});
 try {
   const page=await browser.newPage({viewport:{width:390,height:844}});
   let errors=[],outside=[];
@@ -75,6 +75,7 @@ try {
     const req=route.request(),url=new URL(req.url());
     if(url.origin!==origin){outside.push(url.origin);return route.abort()}
     if(url.pathname.startsWith("/auth/v1/token"))return route.fulfill({status:200,json:{access_token:"fixture",refresh_token:"fixture",expires_in:3600}});
+    if(url.pathname==="/auth/v1/user")return route.fulfill({status:200,json:{id:owner,email:"synthetic@example.invalid",email_confirmed_at:"2026-01-01T00:00:00Z"}});
     if(url.pathname.startsWith("/auth/v1/logout"))return route.fulfill({status:200,json:{}});
     if(url.pathname.startsWith("/rest/v1/rpc/")){
       assert.equal(req.headers().authorization,"Bearer fixture");
@@ -104,6 +105,7 @@ try {
   assert(await page.getByText("বাংলা টেস্ট",{exact:false}).isVisible());
   await page.locator('[data-inbox-back]').click();await page.locator('[data-inbox-refresh]').click();await idle();assert.equal(await page.locator('[data-inbox-thread]').count(),2);
   await page.locator('[data-inbox-thread]').first().click();await idle();
+  assert.equal(await page.locator('[data-inbox-back]').count(),1);
   await page.locator('[data-page=settings]').click();await idle();
   assert.equal(await page.locator('[data-inbox-thread]').count(),0);
   await page.locator('[data-page=inbox]').click();await idle();if((await page.locator('[data-inbox-channel=meta]').getAttribute('aria-selected'))!=='true'){await page.locator('[data-inbox-channel=meta]').click();await idle();}

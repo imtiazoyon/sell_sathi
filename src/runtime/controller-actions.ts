@@ -286,7 +286,7 @@ export function bindControllerActions(p:Port){
     }
     if (d.inboxThread !== undefined) {
       run(async () => {
-        const thread=idOf(d.inboxThread);if(!thread)return;
+        const raw=d.inboxThread;const thread=typeof raw==='string'&&/^\d{1,3}$/.test(raw)?Number(raw):-1;if(!Number.isSafeInteger(thread)||thread<0||thread>=100)return;
         await MessengerInbox.open(shopId(), thread, rpc);
         render();
       });

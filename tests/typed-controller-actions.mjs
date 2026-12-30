@@ -18,7 +18,7 @@ Object.defineProperty(globalThis,'sessionStorage',{value:{setItem(){}},configura
 const a={id:1,name:'Owner',role:'owner'},b={id:2,name:'Second',role:'staff'};
 const s={session:{access_token:'fixture'},recoveryMode:false,shop:a,shops:[a,b],dash:{shop_id:1,role:'owner'},page:'websites',channel:'website',busy:false};
 const events=[],market={busy:false,data:{email:'fixture'}},jobs=[];
-const no=()=>{},port=new Proxy({controllerState:s,MarketState:market,run:job=>{const p=job();jobs.push(p);return p},navigate:async(page,opts)=>events.push(['navigate',page,opts]),downloadStoreSetup:()=>events.push('download'),resetStoreSetup:()=>events.push('reset'),refresh:async()=>{s.dash={shop_id:s.shop.id,role:s.shop.role};events.push('refresh')},MarketProducts:{connected:()=>true,switchStore:async id=>events.push(['switch',id])},NotificationCenter:{click:()=>true,reset:no},MessengerInbox:{reset:no},channelNames:{website:'Website'},logout:()=>events.push('logout'),handleChatInput:()=>events.push('input')},{get:(o,k)=>o[k]??no});
+const no=()=>{},port=new Proxy({controllerState:s,MarketState:market,run:job=>{const p=job();jobs.push(p);return p},navigate:async(page,opts)=>events.push(['navigate',page,opts]),downloadStoreSetup:()=>events.push('download'),resetStoreSetup:()=>events.push('reset'),refresh:async()=>{s.dash={shop_id:s.shop.id,role:s.shop.role};events.push('refresh')},MarketProducts:{connected:()=>true,switchStore:async id=>events.push(['switch',id])},NotificationCenter:{click:()=>true,reset:no},MessengerInbox:{reset:no,open:async(shop,index)=>events.push(['thread',shop,index])},channelNames:{website:'Website'},logout:()=>events.push('logout'),handleChatInput:()=>events.push('input')},{get:(o,k)=>o[k]??no});
 globalThis.confirm=()=>true;
 bindControllerActions(port);
 function click(d,{attached=true,disabled=false}={}){const target=new ElementStub(d);target.disabled=disabled;content.children=attached?[target]:[];content.onclick({target})}
@@ -29,4 +29,5 @@ click({storeDownload:''});assert.equal(events.length,last);content.input({});ass
 s.page='notifications';click({noticeReadAll:''});assert.equal(events.at(-1),'input');
 click({logout:''});assert.equal(events.at(-1),'input'); // a handled notification must not fall through
 s.page='settings';click({logout:''});assert.equal(events.at(-1),'logout');
+s.page='inbox';click({inboxThread:'0'});await Promise.all(jobs);assert.deepEqual(events.at(-1),['thread',2,0]);const count=events.length;click({inboxThread:'-1'});click({inboxThread:'100'});await Promise.all(jobs);assert.equal(events.length,count);
 console.log('PASS typed Controller interactions: exact shop selection, session and scope checks, disabled/detached controls, owner gating, notification precedence');

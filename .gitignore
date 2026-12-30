@@ -67,3 +67,7 @@ web/modules/controller/typed/controller-dashboard-runtime.js
 web/modules/controller/typed/controller-photos-runtime.js
 
 web/modules/controller/typed/controller-actions-runtime.js
+
+web/modules/controller/typed/messenger-inbox-runtime.js
+web/modules/controller/typed/notification-center-runtime.js
+web/modules/controller/typed/controller-chat-runtime.js

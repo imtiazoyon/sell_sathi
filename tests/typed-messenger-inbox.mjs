@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {MessengerInbox,decodeConnections,decodeThreads,decodeMessages} from '../web/modules/controller/typed/messenger-inbox-runtime.js';
+const now=new Date().toISOString(),connection={page_id:'1001',enabled:true,secret:'not-needed'},msg={id:1,page_id:'1001',sender_id:'2001',message_text:'<hello>',sent_at:now,token:'not-needed'};
+assert.deepEqual(decodeConnections([connection,{page_id:'bad',enabled:true}]),[{page_id:'1001',enabled:true}]);
+assert.equal(decodeThreads([msg,{...msg,page_id:'other'}],[connection]).length,1);
+assert.deepEqual(decodeMessages([msg]),[{id:'1',message_text:'<hello>',sent_at:now}]);
+const calls=[];const rpc=async(name,args)=>{calls.push([name,args]);return name==='ss_messenger_status'?[connection]:[msg]};
+const escape=x=>String(x).replaceAll('<','&lt;').replaceAll('>','&gt;');
+await MessengerInbox.load(1,rpc);assert.match(MessengerInbox.render(1,escape),/data-inbox-thread="0"/);await MessengerInbox.open(1,0,rpc);assert.equal(calls.at(-1)[0],'ss_messenger_history');assert.match(MessengerInbox.render(1,escape),/&lt;hello&gt;/);assert(!MessengerInbox.render(1,escape).includes('not-needed'));
+MessengerInbox.back();let resolve;const late=MessengerInbox.open(1,0,()=>new Promise(r=>resolve=r));MessengerInbox.reset();await MessengerInbox.load(2,async n=>n==='ss_messenger_status'?[]:[]);resolve([msg]);await late;assert(!MessengerInbox.render(2,escape).includes('hello'));assert.match(MessengerInbox.render(1,escape),/লোড হচ্ছে না/);
+console.log('PASS typed Messenger Inbox first zero-index conversation, literal escaped message, private projection and stale account reset');
