@@ -50,3 +50,24 @@ business brain; `worker/brain.mjs` is the next conversion target.
 `tests/typed-worker-routes.mjs` exercises native default-off, exact credential
 routes, mocked pilot consent, malformed server responses and scheduler/owner
 behavior in addition to the previous regression suites.
+
+## Stage 6 — shared AI business brain
+
+The actual shared policy implementation is now `src/worker/brain.mts`, with
+the former temporary declaration removed. The emitted `worker/brain.mjs`
+retains the public exports and the same import path. Every Worker implementation
+now has a strict TypeScript source and reproducible generation/parity check.
+The owner and customer modes use typed tool schemas/results, discriminated
+approval-only proposal payloads, exact SKU/quantity draft items and typed
+provider messages. Unknown provider outputs, history rows and tool arguments
+are narrowed. Malformed catalog, order and coupon facts are rejected rather
+than forwarded; duplicate tool IDs in one provider batch are refused. Valid
+customer links, stock/price, existing-order priority, sample coupon and
+fulfillment transitions, shared context and Bangla formatting are retained.
+
+Tests use synthetic data and mock providers: the earlier suite plus typed
+brain boundary cases, owner product/variant/order/coupon fixtures, net-order
+totals and Chromium owner approval with disposable local SQL. No direct
+database writer or external provider API was introduced by the brain.
+Controller web UI and native app migration are still incomplete. This branch
+is development only and has no production Wrangler configuration.

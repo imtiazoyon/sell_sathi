@@ -9,7 +9,7 @@ await build({absWorkingDir:root,entryPoints:['src/ui/home-sales-chart.tsx'],bund
 const entries=[
  ['.typed-build/worker/ai-usage.mjs','worker/ai-usage.mjs'],
  ['.typed-build/worker/ai-instructions.mjs','worker/ai-instructions.mjs'],
- ...['contracts','shared-context','voice-demo','gemini-text-pilot','gemini-fixture','index'].map(name=>['.typed-build/worker/'+name+'.mjs','worker/'+name+'.mjs']),
+ ...['contracts','shared-context','voice-demo','gemini-text-pilot','gemini-fixture','index','brain'].map(name=>['.typed-build/worker/'+name+'.mjs','worker/'+name+'.mjs']),
  ['.typed-build/home-sales-react.js','web/modules/controller/typed/home-sales-react.js']
 ];
 for(const [from,to] of entries){
