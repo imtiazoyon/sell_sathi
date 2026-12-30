@@ -7,6 +7,10 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 execFileSync(process.execPath,[path.join(root,'node_modules/typescript/bin/tsc'),'-p',path.join(root,'tsconfig.migration.json')],{cwd:root,stdio:'inherit'});
 for(const component of ['home-sales-chart','brain-agent','controller-inbox','controller-business','finance','restock','bulk-catalog','staff-management','staff-portal','backup-settings','ai-settings','market-products','standalone-catalog','market-orders','admin-coupons','website-settings','own-shop'])await build({absWorkingDir:root,entryPoints:['src/ui/'+component+'.tsx'],bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'inline',define:{'process.env.NODE_ENV':'"production"'},outfile:'.typed-build/'+(component==='home-sales-chart'?'home-sales':component)+'-react.js'});
 const entries=[
+ ['.typed-build/runtime/controller-state.js','web/modules/controller/typed/controller-state.js'],
+ ['.typed-build/runtime/controller-ui.js','web/modules/controller/typed/controller-ui-runtime.js'],
+ ['.typed-build/runtime/controller-dashboard.js','web/modules/controller/typed/controller-dashboard-runtime.js'],
+ ['.typed-build/runtime/controller-photos.js','web/modules/controller/typed/controller-photos-runtime.js'],
  ['.typed-build/runtime/connector-runtime.js','web/modules/controller/typed/connector-runtime.js'],
  ['.typed-build/runtime/main-owner.js','web/modules/controller/typed/main-owner-runtime.js'],
  ['.typed-build/runtime/scoped-market-api.js','web/modules/controller/typed/scoped-market-api.js'],

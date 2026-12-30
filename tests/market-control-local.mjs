@@ -261,6 +261,11 @@ try{
  localWindow=false;assert.equal(localWrites,6);
  const marketAfterLocal=await dbRpc('market','account_snapshot',{},marketOwner);assert.deepEqual(marketAfterLocal.products,marketBeforeLocal.products);assert.deepEqual(marketAfterLocal.orders,marketBeforeLocal.orders);
  console.log('PASS own-shop React create + JPEG upload under real SQL RLS, edit, order/confirm/payment/cancel and Market isolation');
+ const staffView=await makeContext();await mainLogin(staffView,staff);await click(staffView,'[data-page=settings]');await staffView.getByText('পুরোনো নিজস্ব দোকানের ডেটা',{exact:true}).click();await click(staffView,'[data-go=local-products]');
+ assert(await staffView.getByText('Synthetic own product',{exact:true}).isVisible());assert.equal(await staffView.locator('[data-form=product],[data-edit],[data-photo-upload]').count(),0);
+ await staffView.locator('.product-photo').waitFor();await staffView.close();
+ console.log('PASS staff read-only local product/authorized photo; owner-only edit and upload hidden');
+
  await productPage(s);await click(s,'[data-market-add]');
  for(const [k,v] of Object.entries({title:'Controller test product',category:'test',price:'654',stock:'4'}))await s.locator('#market-editor [name='+k+']').fill(v);
  await s.locator('#market-editor [name=photo]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7CYF4AAAAAElFTkSuQmCC','base64')});

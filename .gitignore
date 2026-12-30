@@ -60,3 +60,8 @@ web/modules/controller/typed/main-session.js
 web/modules/controller/typed/connector-runtime.js
 web/modules/controller/typed/main-owner-runtime.js
 web/modules/controller/typed/scoped-market-api.js
+
+web/modules/controller/typed/controller-state.js
+web/modules/controller/typed/controller-ui-runtime.js
+web/modules/controller/typed/controller-dashboard-runtime.js
+web/modules/controller/typed/controller-photos-runtime.js
