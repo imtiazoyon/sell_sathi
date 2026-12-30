@@ -6,8 +6,8 @@ import {state} from './state.js';
 import {ensureMain,bindOwner,matches,clearBinding} from './main-owner.js';
 import {session,signIn,logoutAccount,friendly} from './account-session.js';
 import {establish,refresh} from './api.js';
-import {adminView,handleAdminClick,handleAdminSubmit} from './admin.js';
-import {handleProductsClick,handleProductsSubmit} from './products.js';
+import {adminView,handleAdminClick,handleAdminSubmit,mountStandaloneCatalog,unmountStandaloneCatalog} from './admin.js';
+import {handleProductsClick,handleProductsSubmit,resetProductEditor} from './products.js';
 import {handleOrdersClick} from './orders.js';
 import {handleAgentClick,handleAgentSubmit} from './agent.js';
 import {handleSettingsSubmit} from './settings.js';
@@ -16,7 +16,7 @@ let mainOwner=null, error='', initialized=false;
 const startView=new URLSearchParams(location.search).get('view')==='agent'?'agent':'products';
 const returnPage=new URLSearchParams(location.search).get('return');
 const backLink='../#page='+(['settings','home','agent','orders','inbox'].includes(returnPage)?returnPage:'settings');
-function reset(){stopChat();clearCouponState();resetAnalytics();state.role=null;state.data={products:[],orders:[],audit:[]};state.pendingReq=null;state.chat=[];state.draft=null;state.page='admin';}
+function reset(){closeModal();resetProductEditor();unmountStandaloneCatalog();stopChat();clearCouponState();resetAnalytics();state.role=null;state.data={products:[],orders:[],audit:[]};state.pendingReq=null;state.chat=[];state.draft=null;state.page='admin';}
 async function disconnect(){await logoutAccount();clearBinding();reset();requestRender();}
 async function connect(email,password){
  try{
@@ -29,7 +29,8 @@ async function connect(email,password){
  }catch(e){await logoutAccount();clearBinding();reset();throw Error(friendly(e));}
 }
 function render(){
- unmountAnalytics();
+ unmountAnalytics();unmountStandaloneCatalog();
+ if(state.role!=='admin')closeModal();
  const chatting=state.role==='admin'&&state.page==='chat';
  document.body.classList.toggle('chat-active',chatting);
  if(!chatting)stopChat();
@@ -43,6 +44,7 @@ function render(){
  if(chatting){mountChat(app);activateChat();return;}
  app.innerHTML='<div class="control-context"><b>Market connected · '+esc(activeStore().label)+'</b><small>Live shared E-commerce catalog · Main shop: '+esc(mainOwner.name)+' · No data copy</small></div>'+adminView();
  if(state.adminTab==='analytics')mountAnalytics(app,state.data);
+ if(state.adminTab==='products')mountStandaloneCatalog(app);
 }
 registerRenderer(render);
 document.addEventListener('click',e=>{

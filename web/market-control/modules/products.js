@@ -1,187 +1,74 @@
-import { state } from './state.js';
-import { esc, money, showModal, pretty, run, closeModal, toast, requestRender } from './ui.js';
-import { doAction, mutate, refresh } from './api.js';
-import {variantLabel,variantOptions,variantEditor,saveVariant} from './variants.js';
-export {variantLabel,variantEditor,saveVariant} from './variants.js';
-export function product(id) {
-  return state.data.products.find((p) => Number(p.id) === Number(id));
+// Standalone admin product views use React and the shared strict catalog model.
+import {state} from './state.js';
+import {showModal,run,closeModal,toast,requestRender,modal} from './ui.js';
+import {mutate,refresh,rpc} from './api.js';
+import {activeStore,storeGeneration} from './config.js';
+import {session,accountGeneration} from './account-session.js';
+import {binding} from './main-owner.js';
+import {createStandaloneEditor,displayProduct,displayProducts,findProduct,sameRevision,photo,safeImg,variantLabel,paintStandaloneForm,paintStandaloneDetail,unmountProductModal} from '../../modules/controller/typed/standalone-catalog-react.js';
+export {safeImg,photo,variantLabel};
+export function product(id){return state.data.products.find(p=>Number(p.id)===Number(id))}
+function context(){
+ if(state.role!=='admin'||!session)return null;
+ const owner=binding();if(!owner?.uid||!owner.shop)return null;
+ return JSON.stringify([activeStore().id,storeGeneration(),accountGeneration,owner.uid,owner.shop,owner.store_fingerprint,state.data.email]);
 }
-
-import {safeImg,photo} from '../../modules/controller/typed/catalog-product-model.js';
-export {safeImg,photo};
-
-export function pic(p) {
-  const s = safeImg(p.image);
-  return s
-    ? '<img loading="lazy" referrerpolicy="no-referrer" src="' +
-        esc(s) +
-        '" alt="' +
-        esc(p.title) +
-        '">'
-    : '<span class="placeholder">📦</span>';
+const editor=createStandaloneEditor({context,products:()=>state.data.products,modalOpen:()=>!!modal?.open});
+function cleanup(){editor.reset();unmountProductModal()}
+export function resetProductEditor(){cleanup()}
+export function detail(raw){
+ const p=displayProduct(raw),all=displayProducts(state.data.products);
+ if(!p||!all)return;
+ showModal('<div data-standalone-product-modal></div>',host=>{
+  paintStandaloneDetail(host.querySelector('[data-standalone-product-modal]'),p,all,state.role==='buyer');return cleanup;
+ });
 }
-
-export function card(p) {
-  return (
-    '<article class="card"><button class="imagebtn" data-product="' +
-    p.id +
-    '" aria-label="' +
-    esc(p.title) +
-    '">' +
-    pic(p) +
-    (p.discount ? '<span class="badge">-' + p.discount + '%</span>' : '') +
-    '</button><div class="cardbody"><a class="title" href="#product-' +
-    p.id +
-    '" data-product="' +
-    p.id +
-    '">' +
-    esc(p.title) +
-    '</a>' + (variantLabel(p)?'<small class="muted">'+esc(variantLabel(p))+'</small>':'') + '<div class="price">' +
-    money(p.price) +
-    '</div><div class="rate">★ ' +
-    Number(p.rating).toFixed(1) +
-    ' <span>• Demo</span></div><div class="cardfooter"><small>' +
-    (p.stock > 0 ? 'In stock: ' + p.stock : 'Sold out') +
-    '</small><button class="add" data-add="' +
-    p.id +
-    '" ' +
-    (p.stock <= 0 || state.role !== 'buyer' ? 'disabled' : '') +
-    '>+ Cart</button></div></div></article>'
-  );
+export function productForm(p=null){
+ const all=displayProducts(state.data.products);if(!all)throw Error('Product data could not be verified.');
+ if(!context())throw Error('Market administrator required.');
+ showModal('<div data-standalone-product-modal></div>',host=>{
+  const selected=editor.open(p?.id??null);
+  paintStandaloneForm(host.querySelector('[data-standalone-product-modal]'),selected.product,all);return cleanup;
+ });
 }
-
-export function detail(p) {
-  const rel = state.data.products
-    .filter((x) => x.active && x.id !== p.id && x.category === p.category)
-    .sort((a, b) => b.rating - a.rating)
-    .slice(0, 4);
-  showModal(
-    '<div class="detail-grid"><div style="min-height:200px">' +
-      pic(p) +
-      '</div><div><span class="pill">' +
-      esc(pretty(p.category)) +
-      '</span><h2>' +
-      esc(p.title) +
-      '</h2><p class="price">' +
-      money(p.price) +
-      '</p><p>★ ' +
-      Number(p.rating).toFixed(1) +
-      ' • ' +
-      p.stock +
-      ' in stock</p><p>' +
-      esc(p.description) +
-      '</p>'+variantOptions(p)+'<div class="row"><input id="detailQty" type="number" min="1" max="' +
-      Math.min(p.stock, 99) +
-      '" value="1" aria-label="Quantity"><button class="primary" data-add-detail="' +
-      p.id +
-      '" ' +
-      (p.stock === 0 || state.role !== 'buyer' ? 'disabled' : '') +
-      '>Add to cart</button></div><p class="muted">Test product only. No real order or delivery.</p></div></div><section data-product-engagement="' + esc(p.id) + '"></section><h3>Related products</h3><div class="grid related">' +
-      (rel.map(card).join('') || '<p>No related items.</p>') +
-      '</div>',
-  );
+async function after(status,source){
+ if(context()!==source)return;
+ closeModal();toast(status);
+ try{await refresh();}catch{if(context()===source)toast('Change saved. Refresh to view it.');}
+ if(context()===source)requestRender();
 }
-
-export function productForm(p) {
-  showModal(
-    '<h2>' +
-      (p ? 'Edit product' : 'Upload product') +
-      '</h2><form class="form" data-form="product" data-id="' +
-      (p ? p.id : '') +
-      '"><label>Product name<input name="title" required maxlength="120" value="' +
-      esc(p?.title || '') +
-      '"></label><label>Category<input name="category" required maxlength="60" value="' +
-      esc(p?.category || '') +
-      '"></label><div class="row"><label>Price (৳)<input type="number" required name="price" min="1" max="100000000" value="' +
-      (p?.price || '') +
-      '"></label><label>Stock<input type="number" required name="stock" min="0" max="100000" value="' +
-      (p?.stock ?? 0) +
-      '"></label></div><label>Description<textarea name="description" maxlength="500">' +
-      esc(p?.description || '') +
-      '</textarea></label><label>Product image (optional)<input type="file" name="photo" accept="image/*"><small>Compressed to JPEG below 80 KB; ten demo uploads per workspace.</small></label><button class="primary">Save product</button></form>'+variantEditor(p),
-  );
+export function handleProductsClick(e,d){
+ if(d.variantSku){const p=product(d.variantSku);if(p?.active===true&&p.variant_family)detail(p);return true}
+ if(d.newProduct!==undefined){productForm();return true}
+ if(d.edit){const p=findProduct(state.data.products,d.edit);if(p)productForm(p);return true}
+ if(d.visibility||d.delete){
+  const p=findProduct(state.data.products,d.visibility||d.delete),source=context(),del=!!d.delete;
+  if(!p||!source)return true;
+  if(!confirm(del?'Delete '+p.title+' from the store and admin catalog? Existing order history will be preserved.':(p.active?'Hide ':'Show ')+p.title+' in this test store?'))return true;
+  const guard=()=>context()===source&&sameRevision(findProduct(state.data.products,p.id),p);
+  run(async()=>{if(!guard())throw Error('Product changed; refresh and review.');await mutate(del?'product_delete':'product_hide',{id:p.id,revision:p.revision,...(del?{}:{active:!p.active})},null,guard);await after('Market updated. The storefront and both admin views use this same data.',source)});
+  return true;
+ }
+ return false;
 }
-
-export function handleProductsClick(e, d) {
-  if (d.variantSku) {const p=product(d.variantSku);if(p?.active===true && p.variant_family)detail(p);return true;}
-  if (d.newProduct !== undefined) {
-    productForm();
-    return true;
+export function handleProductsSubmit(f,d){
+ if(f.dataset.form!=='product'&&f.dataset.form!=='product-variant')return false;
+ run(async()=>{
+  const source=context(),request=editor.prepare(f.dataset.id,f.dataset.revision,d,f.dataset.form==='product-variant');
+  if(!source||!request.guard())throw Error('Product changed; refresh and review.');
+  if(request.kind==='variant'){
+   const finger=JSON.stringify(['product_variant',request.args]);
+   if(state.pendingReq?.finger!==finger)state.pendingReq={finger,key:crypto.randomUUID()};
+   const key=state.pendingReq.key;
+   await rpc('account_product_variant',{...request.args,p_key:key},true,request.guard);
+   if(state.pendingReq?.key===key)state.pendingReq=null;
+   await after('Variant details saved.',source);
+  }else{
+   const img=await photo(d.get('photo'));if(!request.guard())throw Error('Product changed; refresh and review.');
+   if(img)request.params.image=img;
+   await mutate(request.action,request.params,null,request.guard);
+   await after('Product saved.',source);
   }
-  if (d.edit) {
-    productForm(product(d.edit));
-    return true;
-  }
-  if (d.visibility) {
-    const p = product(d.visibility);
-    if (p && confirm((p.active ? 'Hide ' : 'Show ') + p.title + ' in this test store?'))
-      run(() =>
-        doAction('product_hide', {
-          id: p.id,
-          revision: p.revision,
-          active: !p.active,
-        }),
-      );
-    return true;
-  }
-  if (d.delete) {
-    const p = product(d.delete);
-    if (
-      p &&
-      confirm(
-        'Delete ' +
-          p.title +
-          ' from the store and admin catalog? Existing order history will be preserved.',
-      )
-    )
-      run(() =>
-        doAction('product_delete', {
-          id: p.id,
-          revision: p.revision,
-        }),
-      );
-    return true;
-  }
-  return false;
-}
-
-export function handleProductsSubmit(f, d) {
-  if(f.dataset.form==='product-variant'){
-    run(async()=>{
-      await saveVariant({id:Number(f.dataset.id),revision:Number(f.dataset.revision)},d);
-      closeModal();toast('Variant details saved.');
-      try{await refresh();}catch{toast('Variant saved. Refresh to view it.');}
-      requestRender();
-    });
-    return true;
-  }
-  if (f.dataset.form === 'product') {
-    run(async () => {
-      const p = product(f.dataset.id),
-        params = {
-          title: String(d.get('title')).trim(),
-          category: String(d.get('category')).trim(),
-          description: String(d.get('description')),
-          price: Number(d.get('price')),
-          stock: Number(d.get('stock')),
-        };
-      const img = await photo(d.get('photo'));
-      if (img) params.image = img;
-      if (p) {
-        params.id = p.id;
-        params.revision = p.revision;
-      }
-      await mutate(p ? 'product_edit' : 'product_add', params);
-      closeModal();
-      toast('Product saved.');
-      try {
-        await refresh();
-      } catch {
-        toast('Product saved. Refresh to view it.');
-      }
-      requestRender();
-    });
-    return true;
-  }
-  return false;
+ });
+ return true;
 }

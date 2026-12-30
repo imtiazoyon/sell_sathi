@@ -49,14 +49,20 @@ export function run(fn) {
     });
 }
 
-export function showModal(content) {
-  modalBody.innerHTML = content;
-  if (!modal.open) modal.showModal();
+let modalCleanup=null;
+function disposeModalContent(){const cleanup=modalCleanup;modalCleanup=null;if(cleanup)cleanup();}
+export function showModal(content,mount) {
+  disposeModalContent();
+  modalBody.innerHTML=content;
+  if(!modal.open)modal.showModal();
+  if(mount)modalCleanup=mount(modalBody)||null;
 }
+export function closeModal(){
+  disposeModalContent();
+  if(modal?.open)modal.close();
+}
+modal?.addEventListener('close',()=>{if(!modal.open)disposeModalContent()});
 
-export function closeModal() {
-  modal.close();
-}
 
 // The entry point registers the renderer once; feature modules need no circular imports.
 let renderPage;

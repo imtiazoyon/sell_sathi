@@ -160,7 +160,15 @@ try{
  const m=await makeContext();await marketLogin(m,'admin',owner);await m.locator('[data-new-product]').waitFor();
  await click(m,'[data-edit="1"]');assert.equal(await m.locator('[name=stock]').inputValue(),'17');
  await m.locator('[name=stock]').fill('12');await click(m,'[data-form=product] button.primary');
- await click(s,'[data-control-refresh]');await click(s,'[data-edit="1"]');assert.equal(await s.locator('[name=stock]').inputValue(),'12');await click(s,'[data-close]');
+ await click(s,'[data-control-refresh]');await click(s,'[data-edit="1"]');assert.equal(await s.locator('[name=stock]').inputValue(),'12');
+ assert.equal(await s.locator('[data-standalone-catalog-react] [data-edit]').count(),20);
+ assert.equal(await s.locator('[data-standalone-product-modal] [data-form=product]').count(),1);
+ await s.locator('[name=stock]').fill('99');
+ await edit(m,1,13);await click(s,'[data-form=product] button.primary');
+ assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,13);
+ await s.locator('#toast').getByText(/Product changed/).waitFor();
+ await click(s,'[data-close]');assert.equal(await s.locator('[data-standalone-product-modal] [data-form=product]').count(),0);
+ await edit(m,1,12);await click(s,'[data-control-refresh]');
  // Standalone owner Market Control uses the exact same React analytics adapter.
  await click(s,'[data-admin=analytics]');await s.locator('.analytics-panel').waitFor();
  assert.equal(await s.locator('.analytics-bar').count(),30);
