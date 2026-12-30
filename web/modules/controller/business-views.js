@@ -17,8 +17,8 @@ import { couponAdminView as marketCouponView } from '../../market-control/module
 import { analyticsView as marketAnalyticsView,mountAnalytics,unmountAnalytics } from '../../market-control/modules/analytics.js';
 import { MarketProducts } from '../../market-products.js?v=controller-phase4';
 import { state as MarketState } from '../../market-control/modules/state.js';
-import { orderList as marketOrderList } from '../../market-control/modules/orders.js';
-import { ORDER_TABS, partitionOrders, setOrderScope, activeOrderTab } from './order-tabs.js';
+import { paintMarketOrders,unmountMarketOrders,orderScope } from '../../market-control/modules/orders.js';
+import { setOrderScope } from './order-tabs.js';
 
 export function websites() {
   return controllerState.dash.role === 'owner'
@@ -104,14 +104,16 @@ export function orders() {
         : '') +
       '</section>'
     );
-  const rows=Array.isArray(MarketState.data.orders)?MarketState.data.orders:[];
-  setOrderScope(String(controllerState.shop.id)+':'+activeStore().id+':'+String(MarketState.data.email||''));
-  const groups=partitionOrders(rows), selected=activeOrderTab(rows);
-  const tabs=ORDER_TABS.map(([key,label])=>'<button type="button" data-order-tab="'+key+'" aria-pressed="'+String(selected===key)+'">'+label+' <span>'+nf.format(groups[key].length)+'</span></button>').join('');
-  return '<section class="panel market-order-tabs" aria-label="অর্ডারের অবস্থা"><div class="order-status-header">'+tabs+'</div></section>'+
-    '<section class="panel"><h2>Market অর্ডার</h2><p class="muted">E-commerce-এর একই অর্ডার; Preview payment ও delivery।'+(selected==='confirmed'?' Confirmed, packed, shipped, delivered ও return requested-এর প্রকৃত status দেখানো হয়।':selected==='cancelled'?' Cancelled ও returned অর্ডার আলাদা status-সহ।':'')+'</p>'+
-    marketOrderList(true,groups[selected])+'</section>';
+  return '<div data-market-orders-react></div>';
 }
+
+export function mountBusinessOrders(host){
+ const node=host?.querySelector('[data-market-orders-react]'),scope=orderScope();
+ if(node&&scope&&controllerState.dash?.role==='owner'&&MarketProducts.connected()){
+  setOrderScope(scope);paintMarketOrders(node,MarketState.data.orders,true);
+ }
+}
+export {unmountMarketOrders};
 
 export function settings() {
   return (

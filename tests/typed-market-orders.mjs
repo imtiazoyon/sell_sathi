@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {parseOrder,parseOrders,orderId,orderAction,orderRevision,invoiceMarkup,orderGroup,partitionOrders,activeOrderTab,setOrderScope,selectOrderTab,focusOrder} from '../web/modules/controller/typed/market-orders-react.js';
+const raw={id:42,status:'confirmed',fulfillment_version:1,fulfillment_status:'shipped',paid:false,total:500,discount_amount:50,delivery_fee:60,coupon_code:'<script>BAD</script>',refund_status:'none',payment_method:'cod_preview',tracking_number:'<img src=x onerror=alert(1)>',buyer_name:'PRIVATE BUYER',delivery_address:{name:'PRIVATE NAME',street:'PRIVATE STREET',phone:'PRIVATE PHONE'},items:[{title:'<svg onload=alert(1)>',product_id:5,variant_family:'Sample shirt',variant_size:'M',quantity:2,price:250}],fulfillment_events:[{event:'shipped',at:'2026-12-29T12:00:00Z'}]};
+const o=parseOrder(raw);assert.equal(o.due,510);assert.equal(o.items[0].variant_family,'Sample shirt');assert.equal(o.id,42);
+assert.deepEqual(orderAction(o,'receive_return_damaged',true),{action:'receive_return',params:{order_id:42,restock:false}});
+assert.deepEqual(orderAction(o,'receive_return',true),{action:'receive_return',params:{order_id:42,restock:true}});
+assert.equal(orderAction(o,'receive_return',false),null);assert.equal(orderAction(o,'pay',true),null);assert.equal(orderAction(o,'delete',true),null);
+assert.equal(orderAction(parseOrder({...raw,fulfillment_status:'delivered'}),'request_return',false).action,'request_return');
+assert.equal(orderAction(parseOrder({...raw,fulfillment_status:'delivered',paid:true}),'pay',true),null);
+assert.equal(orderAction(parseOrder({...raw,fulfillment_status:'returned',refund_status:'pending_preview'}),'refund_preview',true).action,'refund_preview');
+assert.notEqual(orderRevision(o),orderRevision(parseOrder({...raw,fulfillment_status:'delivered'})));
+for(const bad of [null,'01','1e2',-1,1.4,'NaN',true,Number.MAX_SAFE_INTEGER+1])assert.equal(orderId(bad),null);
+assert.equal(parseOrders([null,[],{},raw]).length,1);
+const html=invoiceMarkup(o);
+assert(!html.includes('<script>'));assert(!html.includes('<svg'));assert(!html.includes('<img'));assert(!html.includes('PRIVATE'));assert(html.includes('&lt;svg'));assert(html.includes('Sample shirt · Size: M'));assert(html.includes('৳510'));assert(html.includes('No real payment or shipment'));
+assert.equal(orderGroup(raw),'confirmed');assert.equal(partitionOrders([raw,{...raw,id:43,fulfillment_status:'returned'}, {id:44,status:'unknown'}]).pending.length,1);
+setOrderScope('a');assert.equal(activeOrderTab([raw]),'confirmed');assert(selectOrderTab('cancelled'));focusOrder(42);assert.equal(activeOrderTab([raw]),'confirmed');setOrderScope('b');assert.equal(activeOrderTab([]),'pending');
+console.log('PASS typed order parsing, lifecycle eligibility, return restock, stale revision, scope and private inert invoice');

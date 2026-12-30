@@ -5,7 +5,9 @@ import { money, pretty, esc, requestRender } from './ui.js';
 import {paintStandaloneCatalog,unmountStandaloneCatalog} from '../../modules/controller/typed/standalone-catalog-react.js';
 export {unmountStandaloneCatalog};
 export function mountStandaloneCatalog(host){const node=host?.querySelector('[data-standalone-catalog-react]');if(node&&state.role==='admin')paintStandaloneCatalog(node,state.data.products,state.adminQ,state.adminLimit);}
-import { orderList } from './orders.js';
+import {paintMarketOrders,unmountMarketOrders,orderScope} from './orders.js';
+export {unmountMarketOrders};
+export function mountStandaloneOrders(host){const node=host?.querySelector('[data-standalone-orders-react]');if(node&&orderScope())paintMarketOrders(node,state.data.orders,false);}
 import { agentView } from './agent.js';
 import { maintenanceView } from './settings.js';
 export function metrics() {
@@ -56,7 +58,7 @@ export function adminView() {
     (state.adminTab === 'products'
       ? '<div data-standalone-catalog-react></div>'
       : state.adminTab === 'orders'
-        ? '<div class="panel"><h2>Orders</h2>' + orderList(true) + '</div>'
+        ? '<div data-standalone-orders-react></div>'
         : state.adminTab === 'analytics' ? analyticsView(state.data) : state.adminTab === 'coupons' ? couponAdminView() : state.adminTab === 'agent'
           ? agentView()
           : maintenanceView())

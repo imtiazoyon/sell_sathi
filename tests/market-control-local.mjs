@@ -275,10 +275,23 @@ try{
  assert(await s.getByText('Synthetic street 1, Sample area, Dhaka').isVisible());
  assert.equal(snapshot.orders[0].payment_method,'cod_preview');assert.equal(snapshot.orders[0].discount_amount,50);assert.equal(snapshot.orders[0].coupon_code,'PHASE2DEMO');assert.equal(snapshot.orders[0].items[0].variant_size,'M');
  assert.equal(snapshot.orders[0].paid,false);
+ // React owner order controls reject a stale rendered revision and disallowed action.
+ const confirmButton=s.locator('[data-order="'+oid+'"][data-action=confirm]');
+ const revision=await confirmButton.getAttribute('data-order-revision');assert(revision);
+ await confirmButton.evaluate(el=>el.dataset.orderRevision='stale');
+ await click(s,'[data-order="'+oid+'"][data-action=confirm]');
+ assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].status,'pending');
+ await confirmButton.evaluate((el,v)=>el.dataset.orderRevision=v,revision);
  await click(s,'[data-order="'+oid+'"][data-action="confirm"]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].status,'confirmed');await click(s,'[data-page=home]');assert.equal(await s.locator('[data-market-home=pending]').innerText(),'০');
  await click(s,'[data-page=orders]');
  assert.equal(snapshot.orders[0].fulfillment_version,1);assert.equal(snapshot.orders[0].delivery_fee,60);
- for(const [action,status] of [['pack','packed'],['ship','shipped'],['deliver','delivered']]){
+ // Standalone Market Control uses the same React order list and authoritative actions.
+ await s.goto(root+'/market-control/?shop='+shop);await idle(s);await click(s,'[data-admin=orders]');
+ await s.locator('[data-standalone-orders-react] .fulfillment-order').waitFor();
+ await click(s,'[data-order="'+oid+'"][data-action=pack]');
+ assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].fulfillment_status,'packed');
+ await s.goto(root+'/');await idle(s);await click(s,'[data-page=orders]');await click(s,'[data-order-tab=confirmed]');
+ for(const [action,status] of [['ship','shipped'],['deliver','delivered']]){
   await click(s,'[data-order="'+oid+'"][data-action="'+action+'"]');
   assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders[0].fulfillment_status,status);
  }
