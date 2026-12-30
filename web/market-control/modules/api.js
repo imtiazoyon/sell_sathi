@@ -55,11 +55,12 @@ export async function refresh(){
  if(!sameStore(source,epoch)||next.email?.toLowerCase()!==main.email)throw Error('Market owner mismatch.');
  state.role='admin';state.data=next;return next;
 }
-export async function mutate(action,params,key=null){
+export async function mutate(action,params,key=null,guard=null){
+ if(guard&&!guard())throw Error('Website connection changed.');
  const source=activeStore().id,epoch=storeGeneration(),finger=JSON.stringify([source,state.role,action,params]);
  if(!key){if(state.pendingReq?.finger!==finger)state.pendingReq={finger,key:crypto.randomUUID()};key=state.pendingReq.key;}
- const result=await rpc('account_action',{p_action:action,p_data:params,p_key:key});
- if(sameStore(source,epoch))state.pendingReq=null;return result;
+ const result=await rpc('account_action',{p_action:action,p_data:params,p_key:key},true,guard);
+ if(sameStore(source,epoch)&&(!guard||guard())&&state.pendingReq?.key===key)state.pendingReq=null;return result;
 }
 export async function doAction(action,params,key=null){
  const result=await mutate(action,params,key);

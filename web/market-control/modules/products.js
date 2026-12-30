@@ -7,25 +7,8 @@ export function product(id) {
   return state.data.products.find((p) => Number(p.id) === Number(id));
 }
 
-export function safeImg(src) {
-  src = String(src || '');
-  if (/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src) && src.length <= 110000)
-    return src;
-  try {
-    const u = new URL(src);
-    if (
-      u.origin === 'https://cdn.dummyjson.com' &&
-      u.pathname.startsWith('/product-images/') &&
-      u.pathname.endsWith('.webp') &&
-      !u.username &&
-      !u.password &&
-      !u.search &&
-      !u.hash
-    )
-      return u.href;
-  } catch {}
-  return '';
-}
+import {safeImg,photo} from '../../modules/controller/typed/catalog-product-model.js';
+export {safeImg,photo};
 
 export function pic(p) {
   const s = safeImg(p.image);
@@ -117,32 +100,6 @@ export function productForm(p) {
       esc(p?.description || '') +
       '</textarea></label><label>Product image (optional)<input type="file" name="photo" accept="image/*"><small>Compressed to JPEG below 80 KB; ten demo uploads per workspace.</small></label><button class="primary">Save product</button></form>'+variantEditor(p),
   );
-}
-
-export async function photo(file) {
-  if (!file || !file.size) return null;
-  if (file.size > 10 * 1024 * 1024) throw new Error('Choose an image smaller than 10 MB.');
-  const img = new Image(),
-    url = URL.createObjectURL(file);
-  try {
-    img.src = url;
-    await img.decode();
-    const canvas = document.createElement('canvas'),
-      ratio = Math.min(1, 640 / Math.max(img.naturalWidth, img.naturalHeight));
-    canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
-    canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    for (const quality of [0.75, 0.6, 0.45, 0.3]) {
-      const u = canvas.toDataURL('image/jpeg', quality);
-      if (u.startsWith('data:image/jpeg;base64,') && u.length <= 108000) return u;
-    }
-    throw new Error('Image is too large; choose a smaller one.');
-  } finally {
-    URL.revokeObjectURL(url);
-  }
 }
 
 export function handleProductsClick(e, d) {

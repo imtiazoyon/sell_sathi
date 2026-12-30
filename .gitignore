@@ -36,3 +36,5 @@ web/modules/controller/typed/staff-portal-react.js
 web/modules/controller/typed/backup-settings-react.js
 web/modules/controller/typed/backup-crypto-model.js
 web/modules/controller/typed/ai-settings-react.js
+web/modules/controller/typed/market-products-react.js
+web/modules/controller/typed/catalog-product-model.js

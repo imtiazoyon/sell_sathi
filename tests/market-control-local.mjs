@@ -175,7 +175,7 @@ try{
  await click(s,'#reload');assert.equal(await s.locator('[data-market-home=products]').innerText(),'৫০০');
  assert(await s.evaluate(()=>JSON.parse(localStorage.getItem('ss-cloud-session-v1')||sessionStorage.getItem('ss-cloud-session-v1')).expires_at>Date.now()/1000));
 
- await productPage(s);await s.locator('[data-market-edit="1"]').waitFor();
+ await productPage(s);await s.locator('[data-market-edit="1"]').waitFor();assert.equal(await s.locator('[data-market-products-react] .market-product-row').count(),20);
  assert.equal(await s.locator('.controller-market').innerText().then(t=>t.includes('৫০০')),true);
  assert.equal(await s.locator('.market-product-row').first().innerText().then(t=>t.includes('স্টক ১২')),true);
  await click(s,'[data-market-edit="1"]');await s.locator('#market-editor [name=stock]').fill('19');await click(s,'[data-form=market-product] button.primary');

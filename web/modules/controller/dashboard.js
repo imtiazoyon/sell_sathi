@@ -117,7 +117,7 @@ export const titles = {
 };
 
 export function disposeDashboardViews(){
- unmountHomeSales();unmountHome();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();disposeStaffSettings();disposeBackupSettings();unmountAiSettings();resetAiInstructions();
+ unmountHomeSales();unmountHome();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();disposeStaffSettings();disposeBackupSettings();unmountAiSettings();resetAiInstructions();MarketProducts.unmount();
  unmountOwnerAgent();unmountInboxViews();
 }
 export function render() {
@@ -183,6 +183,7 @@ export function render() {
   }[controllerState.page]();
   if(controllerState.page==='home'){mountBusinessHome($('content'));mountHomeSales(MarketState.data);}
   if(controllerState.page==='analytics')mountBusinessAnalytics($('content'));
+  if(controllerState.page==='products')MarketProducts.mount($('content'));
   if(controllerState.page==='bulk-catalog')mountBulkCatalog($('content'));
   if(controllerState.page==='restock')mountBusinessRestock($('content'));
   if(controllerState.page==='ai-usage')mountAiUsage($('content'));
