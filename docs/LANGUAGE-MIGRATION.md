@@ -80,3 +80,8 @@ real integration, installation or production deployment is changed.
 - Kotlin implements NativeAudioRoute, retaining the Java-facing API, confirmed earpiece gating for proximity, foreground active-call restrictions, modern device routing, honest legacy selection and cleanup.
 - Controller additionally migrates bounded JPEG photo compression; Market migrates local fixed-code call diagnostics. Existing WebRTC call state machine and XML remain unchanged; native AI remains disabled.
 - Fresh unsigned SDK35 APK, JVM tests including direct Kotlin route classification, original nonprivate JVM descriptor comparison, DEX, microphone/network permissions, four ABIs and zip alignment pass. Physical microphone, speaker/earpiece, proximity and image capture still require handset QA. No signing, installation or production change.
+
+## Stage 50 — native Controller view controls and login
+- NativeDesign, NativeViews and LoginScreen are Kotlin implementations with unchanged XML semantic colors, password masks, verified owner shop selection, Market connect, restore and browser recovery actions.
+- Original Java-facing nonprivate field and method descriptors match. Full unsigned SDK35 build, existing JVM suites, focused pure view helper interop, DEX, four ABI and alignment verification pass. UI behavior on a physical Android handset still requires QA.
+- No signing, install, provider, hosted authentication, production or resource layout changes.
