@@ -1,3 +1,4 @@
+import {localScope,idOf,findLocalProduct,prepareLocalProduct,prepareLocalOrder,prepareLocalOrderAction} from './local-data-views.js';
 // DOM event delegation. Order of matching action branches preserves existing behavior.
 import { note, $ } from './ui.js';
 import { rpc } from './session.js';
@@ -326,21 +327,19 @@ export function bindActions() {
       });
       return;
     }
-    if (d.edit) {
-      controllerState.editing = Number(d.edit) || null;
-      render();
-      return;
+    if (d.edit&&controllerState.page==='local-products') {
+      if(!localScope(true))return;
+      const p=findLocalProduct(d.edit);if(d.edit!=='0'&&!p)return;
+      controllerState.editing=p?.id??null;render();return;
     }
-    if (d.order && controllerState.page === 'local-orders')
-      run(async () => {
-        await rpc('ss_change_order', {
-          p_shop: controllerState.shop.id,
-          p_order: Number(d.order),
-          p_action: d.action
-        });
-        await refresh();
-        note('অর্ডার আপডেট হয়েছে। পেমেন্ট নথিভুক্ত করা শুধু হিসাবের জন্য।');
+    if(d.order&&controllerState.page==='local-orders'){
+      const request=prepareLocalOrderAction(d);if(!request)return;
+      run(async()=>{
+        await rpc('ss_change_order',request.params,request.guard);
+        if(localScope()!==request.source)return;
+        await refresh();note('অর্ডার আপডেট হয়েছে। পেমেন্ট নথিভুক্ত করা শুধু হিসাবের জন্য।');
       });
+    }
   };
   $('content').addEventListener('input', handleChatInput);
   $('content').onchange = (ev) => {
@@ -351,13 +350,10 @@ export function bindActions() {
     }
     if (!input.matches('[data-photo-upload]') || !input.files?.length || controllerState.busy)
       return;
-    const id = Number(input.dataset.photoUpload),
-      file = input.files[0];
-    run(async () => {
-      await uploadPhoto(id, file);
-      await refresh();
-      note('পণ্যের ছবি সেভ হয়েছে।');
-    });
+    const source=localScope(true),p=findLocalProduct(input.dataset.photoUpload),file=input.files[0];
+    if(!source||!p||controllerState.page!=='local-products')return;
+    const guard=()=>localScope(true)===source&&controllerState.page==='local-products'&&!!findLocalProduct(p.id);
+    run(async()=>{await uploadPhoto(p.id,file,guard);if(!guard())return;await refresh();note('পণ্যের ছবি সেভ হয়েছে।');});
   };
   $('content').onsubmit = (ev) => {
     ev.preventDefault();
@@ -488,50 +484,32 @@ export function bindActions() {
       });
       return;
     }
-    if (f.dataset.form === 'product' && controllerState.page === 'local-products')
-      run(async () => {
-        const id = await rpc('ss_save_product', {
-          p_shop: controllerState.shop.id,
-          p_name: String(d.get('name')).trim(),
-          p_price_paisa: Math.round(Number(d.get('price')) * 100),
-          p_stock: Number(d.get('stock')),
-          p_product: controllerState.editing
-        });
-        const file = d.get('photo');
-        controllerState.editing = null;
-        let error = '';
-        if (file?.size) {
-          try {
-            await uploadPhoto(id, file);
-          } catch (e) {
-            error = 'পণ্য সেভ হয়েছে, কিন্তু ছবি আপলোড হয়নি। তালিকা থেকে আবার ছবি যোগ করুন।';
-          }
-        }
-        await refresh();
-        note(error || 'পণ্য সেভ হয়েছে।');
+    if (f.dataset.form==='product'&&controllerState.page==='local-products'){
+      if(controllerState.busy)return;
+      run(async()=>{
+        const request=prepareLocalProduct(f,d);
+        const result=await rpc('ss_save_product',request.params,request.guard),id=idOf(result);
+        if(!id||request.params.p_product!==null&&id!==request.params.p_product)throw Error('পণ্য সেভের ফল যাচাই করা যায়নি।');
+        if(localScope(true)!==request.source)return;
+        const file=d.get('photo');controllerState.editing=null;
+        let error='';
+        if(file?.size){try{await uploadPhoto(id,file,()=>localScope(true)===request.source&&controllerState.page==='local-products')}catch{error='পণ্য সেভ হয়েছে, কিন্তু ছবি আপলোড হয়নি। তালিকা থেকে আবার ছবি যোগ করুন।';}}
+        if(localScope(true)!==request.source)return;
+        await refresh();note(error||'পণ্য সেভ হয়েছে।');
+      });return;
+    }
+    if (f.dataset.form==='order'&&controllerState.page==='local-orders'){
+      run(async()=>{
+        const request=prepareLocalOrder(d);
+        const finger=JSON.stringify([request.source,request.params]);
+        if(controllerState.requestFingerprint!==finger){controllerState.requestFingerprint=finger;controllerState.requestKey=crypto.randomUUID();}
+        const key=controllerState.requestKey;
+        const result=await rpc('ss_create_order',{...request.params,p_request_key:key},request.guard);
+        if(!idOf(result))throw Error('অর্ডার সেভের ফল যাচাই করা যায়নি।');
+        if(localScope()!==request.source)return;
+        if(controllerState.requestKey===key){controllerState.requestKey=null;controllerState.requestFingerprint=null;}
+        await refresh();note('অর্ডার যোগ হয়েছে।');
       });
-    if (f.dataset.form === 'order' && controllerState.page === 'local-orders')
-      run(async () => {
-        const finger = JSON.stringify([
-          controllerState.shop.id,
-          d.get('name'),
-          d.get('product'),
-          d.get('qty')
-        ]);
-        if (controllerState.requestFingerprint !== finger) {
-          controllerState.requestFingerprint = finger;
-          controllerState.requestKey = crypto.randomUUID();
-        }
-        await rpc('ss_create_order', {
-          p_shop: controllerState.shop.id,
-          p_customer: String(d.get('name')).trim(),
-          p_items: [{ product_id: Number(d.get('product')), quantity: Number(d.get('qty')) }],
-          p_request_key: controllerState.requestKey
-        });
-        controllerState.requestKey = null;
-        controllerState.requestFingerprint = null;
-        await refresh();
-        note('অর্ডার যোগ হয়েছে।');
-      });
+    }
   };
 }

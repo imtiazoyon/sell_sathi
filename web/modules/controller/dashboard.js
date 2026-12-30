@@ -6,7 +6,7 @@ import {mountHomeSales,unmountHomeSales} from './home-sales-chart.js';
 import { esc, note, show, $ } from './ui.js';
 import { access, rpc } from './session.js';
 import { clearPhotos, loadPhotos } from './photos.js';
-import { localProducts, localOrders } from './local-data-views.js';
+import { localProducts, localOrders,mountOwnShop,unmountOwnShop } from './local-data-views.js';
 import {
   home, mountBusinessHome, unmountHome, mountBusinessAnalytics, unmountAnalytics,
   restock,mountBusinessRestock,unmountRestock,
@@ -119,7 +119,7 @@ export const titles = {
 };
 
 export function disposeDashboardViews(){
- unmountWebsiteSettings();unmountHomeSales();unmountHome();unmountMarketOrders();unmountCouponAdmin();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();disposeStaffSettings();disposeBackupSettings();unmountAiSettings();resetAiInstructions();MarketProducts.unmount();
+ unmountOwnShop();unmountWebsiteSettings();unmountHomeSales();unmountHome();unmountMarketOrders();unmountCouponAdmin();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();disposeStaffSettings();disposeBackupSettings();unmountAiSettings();resetAiInstructions();MarketProducts.unmount();
  unmountOwnerAgent();unmountInboxViews();
 }
 export function render() {
@@ -182,6 +182,7 @@ export function render() {
   }[controllerState.page]();
   if(controllerState.page==='home'){mountBusinessHome($('content'));mountHomeSales(MarketState.data);}
   if(controllerState.page==='analytics')mountBusinessAnalytics($('content'));
+  if(controllerState.page==='local-products'||controllerState.page==='local-orders')mountOwnShop($('content'));
   if(controllerState.page==='websites')mountBusinessWebsites($('content'));
   if(controllerState.page==='coupons')mountCouponAdmin($('content'));
   if(controllerState.page==='orders')mountBusinessOrders($('content'));

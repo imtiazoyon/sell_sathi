@@ -17,7 +17,9 @@ const mainBase=root+'/mainapi',marketBase=root+'/marketapi';
 const mainDb=new PGlite(),marketDb=new PGlite();
 const baseSetup="create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,aud text,role text,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;";
 await Promise.all([mainDb.exec(baseSetup),marketDb.exec(baseSetup)]);
-for(const f of ['001_initial.sql','001b_private_schema.sql','002_authenticated_pilot_api.sql','004_business_agent.sql']){
+await mainDb.exec("create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(bucket_id text,name text,primary key(bucket_id,name));alter table storage.objects enable row level security;grant usage on schema storage to authenticated;grant select,insert,update,delete on storage.objects to authenticated;");
+
+for(const f of ['001_initial.sql','001b_private_schema.sql','002_authenticated_pilot_api.sql','003_product_photos.sql','004_business_agent.sql']){
  await mainDb.exec((f.startsWith('001b')?'begin;':'')+readMain('backend/migrations/'+f)+(f.startsWith('001b')?'commit;':''));
 }
 await marketDb.exec(readMarket('backend/schema.sql'));await marketDb.exec(readMarket('backend/public_catalog.sql'));
@@ -40,12 +42,15 @@ const shop=(await mainDb.query("select public.ss_create_shop('Main shop') as v")
 await mainDb.exec('reset role');await mainDb.query("insert into salessathi.shop_members(shop_id,user_id,role) values($1,$2,'staff')",[shop,mainStaff]);
 const names={main:{ss_shops:[],ss_dashboard:['p_shop'],ss_agent_snapshot:['p_shop']},market:{market_text_reply_context:['p_thread','p_message','p_secret'],market_shared_text_save:['p_thread','p_message','p_reply','p_ids','p_topic','p_secret'],market_voice_call_records:['p_thread'],market_human_call_history:['p_thread'],market_human_call_poll:['p_id','p_device'],account_product_variant:['p_id','p_revision','p_family','p_size','p_color','p_key'],account_coupons:[],account_coupon_save:['p_data','p_key'],account_coupon_quote:['p_code','p_items'],market_demo_reviews:['p_product_id'],market_engagement_state:['p_product_id'],market_wishlist_set:['p_product_id','p_saved'],market_wishlist_list:[],market_demo_review_submit:['p_order_id','p_product_id','p_rating','p_feedback'],account_saved_addresses:[],account_saved_address_change:['p_action','p_id','p_revision','p_label','p_address'],account_snapshot:[],account_orders:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_history:['p_thread','p_before'],market_chat_send:['p_thread','p_text','p_key'],lab_public_catalog:[],market_ai_claim:['p_thread','p_message','p_secret'],market_ai_complete:['p_thread','p_message','p_reply','p_secret'],market_ai_complete_order:['p_thread','p_message','p_reply','p_secret','p_items'],market_chat_order_confirm:['p_draft','p_form','p_key'],account_agent_order:['p_action','p_data','p_expected','p_key'],market_ai_instructions_save:['p_revision','p_owner','p_customer'],market_chat_mark_read:['p_thread','p_through'],market_chat_customer_history:['p_thread'],market_notification_feed:[]}};
 const queue={main:Promise.resolve(),market:Promise.resolve()};let issuedCross=0,mainWrites=0,errors=[],mainTransientFailure=false,transientRefreshFailure=false;
+const localNames={ss_save_product:['p_shop','p_name','p_price_paisa','p_stock','p_product'],ss_create_order:['p_shop','p_customer','p_items','p_request_key'],ss_change_order:['p_shop','p_order','p_action']};
+let localWindow=false,localWrites=0,photoWrites=0;const photos=new Map();
+
 async function dbRpc(which,n,p,id){
- if(!Object.hasOwn(names[which],n)){if(which==='main')mainWrites++;throw Error('Unexpected RPC '+n);}
+ const local=which==='main'&&Object.hasOwn(localNames,n);if(local&&localWindow)localWrites++;else if(!Object.hasOwn(names[which],n)){if(which==='main')mainWrites++;throw Error('Unexpected RPC '+n);}
  const db=which==='main'?mainDb:marketDb;
  const task=queue[which].then(async()=>{
   await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.exec('set role '+(id?'authenticated':'anon'));
-  try{const values=names[which][n].map(k=>['p_data','p_items','p_address','p_form','p_expected','p_owner','p_customer'].includes(k)?JSON.stringify(p[k]):p[k]);return(await db.query('select public.'+n+'('+values.map((_,i)=>'$'+(i+1)).join(',')+') as v',values)).rows[0].v;}finally{await db.exec('reset role');}
+  try{const values=(local?localNames[n]:names[which][n]).map(k=>['p_data','p_items','p_address','p_form','p_expected','p_owner'].includes(k)||which==='market'&&k==='p_customer'?JSON.stringify(p[k]):p[k]);return(await db.query('select public.'+n+'('+values.map((_,i)=>'$'+(i+1)).join(',')+') as v',values)).rows[0].v;}finally{await db.exec('reset role');}
  });
  queue[which]=task.catch(()=>{});return task;
 }
@@ -111,6 +116,20 @@ async function makeContext(){
     return response(route,200,{id:identity.id,email:identity.email,email_confirmed_at:'2026-01-01T00:00:00Z'});
    }
    if(endpoint==='auth/v1/logout'){tokens.delete(token);return route.fulfill({status:204,body:''});}
+   if(which==='main'&&endpoint.startsWith('storage/v1/object/')){
+    const found=/^storage\/v1\/object\/(authenticated\/)?salessathi-product-photos\/(\d+\/\d+\.jpg)$/.exec(endpoint);
+    if(!found||!identity?.id)return response(route,403,{message:'Denied photo'});
+    const path=found[2],write=req.method()==='POST';
+    const job=queue.main.then(async()=>{
+     await mainDb.exec('reset role');await mainDb.query("select set_config('request.jwt.claim.sub',$1,false)",[identity.id]);await mainDb.exec('set role authenticated');
+     try{
+      if(write){if(!localWindow)throw Error('Unexpected photo write');const bytes=req.postDataBuffer();assert.equal(req.headers()['content-type'],'image/jpeg');assert(bytes&&bytes.length<=1048576&&bytes[0]===255&&bytes[1]===216);
+       await mainDb.query("insert into storage.objects(bucket_id,name) values('salessathi-product-photos',$1) on conflict(bucket_id,name) do update set name=excluded.name",[path]);photos.set(path,bytes);photoWrites++;return response(route,200,{Key:path});}
+      const allowed=(await mainDb.query("select name from storage.objects where bucket_id='salessathi-product-photos' and name=$1",[path])).rows.length;
+      if(!allowed||!photos.has(path))return response(route,403,{message:'Denied photo'});return route.fulfill({status:200,body:photos.get(path),contentType:'image/jpeg'});
+     }finally{await mainDb.exec('reset role')}
+    });queue.main=job.catch(()=>{});return job;
+   }
    if(endpoint.startsWith('rest/v1/rpc/')){
     const n=endpoint.split('/').at(-1);
     if(which==='main'&&n==='ss_dashboard'&&mainTransientFailure){mainTransientFailure=false;return response(route,503,{message:'Synthetic temporary network failure'});}
@@ -202,6 +221,26 @@ try{
  await click(s,'[data-market-reload]');
 
  await click(s,'[data-page=settings]');await s.getByText('পুরোনো নিজস্ব দোকানের ডেটা',{exact:true}).click();await click(s,'[data-go=local-products]');assert.equal(await s.locator('[data-form=product]').count(),1);assert.equal(await s.locator('.market-product-row').count(),0);
+ // Isolated own-shop write window: real SQL/RLS and real browser JPEG, no Market writes.
+ const marketBeforeLocal=await dbRpc('market','account_snapshot',{},marketOwner);
+ localWindow=true;
+ const localForm=s.locator('[data-form=product]');
+ await localForm.locator('[name=name]').fill('Synthetic own product');await localForm.locator('[name=price]').fill('123.45');await localForm.locator('[name=stock]').fill('6');
+ await localForm.locator('[name=photo]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7CYF4AAAAAElFTkSuQmCC','base64')});
+ await click(s,'[data-form=product] button.primary');
+ let own=await dbRpc('main','ss_dashboard',{p_shop:shop},mainOwner);const ownId=own.products.find(p=>p.name==='Synthetic own product').id;
+ assert.equal(own.products[0].price_paisa,12345);assert.equal(own.products[0].photo_path,shop+'/'+ownId+'.jpg');assert.equal(photoWrites,1);
+ await s.locator('.product-photo').waitFor();
+ await click(s,'[data-edit="'+ownId+'"]');await localForm.locator('[name=stock]').fill('7');await click(s,'[data-form=product] button.primary');
+ await click(s,'[data-page=settings]');await s.getByText('পুরোনো নিজস্ব দোকানের ডেটা',{exact:true}).click();await click(s,'[data-go=local-orders]');
+ const orderForm=s.locator('[data-form=order]');await orderForm.locator('[name=name]').fill('Synthetic own buyer');await orderForm.locator('[name=product]').selectOption(String(ownId));await orderForm.locator('[name=qty]').fill('2');await click(s,'[data-form=order] button.primary');
+ own=await dbRpc('main','ss_dashboard',{p_shop:shop},mainOwner);const ownOrder=own.orders[0].id;assert.equal(own.orders[0].items[0].unit_price_paisa,12345);
+ await click(s,'[data-order="'+ownOrder+'"][data-action=confirm]');own=await dbRpc('main','ss_dashboard',{p_shop:shop},mainOwner);assert.equal(own.products[0].stock,5);
+ await click(s,'[data-order="'+ownOrder+'"][data-action=record_payment]');own=await dbRpc('main','ss_dashboard',{p_shop:shop},mainOwner);assert.equal(own.orders[0].paid,true);
+ await click(s,'[data-order="'+ownOrder+'"][data-action=cancel]');own=await dbRpc('main','ss_dashboard',{p_shop:shop},mainOwner);assert.equal(own.products[0].stock,7);assert.equal(own.orders[0].status,'cancelled');
+ localWindow=false;assert.equal(localWrites,6);
+ const marketAfterLocal=await dbRpc('market','account_snapshot',{},marketOwner);assert.deepEqual(marketAfterLocal.products,marketBeforeLocal.products);assert.deepEqual(marketAfterLocal.orders,marketBeforeLocal.orders);
+ console.log('PASS own-shop React create + JPEG upload under real SQL RLS, edit, order/confirm/payment/cancel and Market isolation');
  await productPage(s);await click(s,'[data-market-add]');
  for(const [k,v] of Object.entries({title:'Controller test product',category:'test',price:'654',stock:'4'}))await s.locator('#market-editor [name='+k+']').fill(v);
  await s.locator('#market-editor [name=photo]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7CYF4AAAAAElFTkSuQmCC','base64')});

@@ -1,6 +1,6 @@
 // Private Main product image lifecycle: prepare, upload, authenticated render, revoke.
 import { BASE, KEY } from './config.js';
-import { esc, $ } from './ui.js';
+import { $ } from './ui.js';
 import { access } from './session.js';
 import { controllerState } from './state.js';
 
@@ -51,13 +51,16 @@ export async function jpegPhoto(file) {
   }
 }
 
-export async function uploadPhoto(productId, file) {
+export async function uploadPhoto(productId, file, guard = ()=>true) {
+  const shop=controllerState.shop.id;
   const body = await jpegPhoto(file);
-  const r = await fetch(photoEndpoint(photoPath(controllerState.shop.id, productId)), {
+  const token=await access();
+  if(!guard()||controllerState.shop?.id!==shop)throw Error('দোকান সংযোগ পরিবর্তন হয়েছে।');
+  const r = await fetch(photoEndpoint(photoPath(shop, productId)), {
     method: 'POST',
     headers: {
       apikey: KEY,
-      Authorization: 'Bearer ' + (await access()),
+      Authorization: 'Bearer ' + token,
       'Content-Type': 'image/jpeg',
       'x-upsert': 'true',
       'cache-control': '0'
@@ -89,12 +92,4 @@ export async function loadPhotos() {
       el.replaceChildren(img);
     } catch {}
   }
-}
-
-export function photoBadge(p) {
-  return (
-    '<span class="emoji"' +
-    (p.photo_path ? ' data-photo="' + esc(p.photo_path) + '"' : '') +
-    '>📦</span>'
-  );
 }

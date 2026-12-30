@@ -162,13 +162,15 @@ export async function access(force = false) {
   return refreshing;
 }
 
-export async function rpc(name, args = {}) {
+export async function rpc(name, args = {}, guard = null) {
   const token = await access();
+  if(guard&&!guard())throw Error("দোকান সংযোগ পরিবর্তন হয়েছে।");
   try {
     return await http('/rest/v1/rpc/' + name, args, token);
   } catch (err) {
     if (err.status !== 401 || err.code === '42501') throw err;
     const refreshed = await access(true);
+    if(guard&&!guard())throw Error('দোকান সংযোগ পরিবর্তন হয়েছে।');
     return http('/rest/v1/rpc/' + name, args, refreshed);
   }
 }
