@@ -8,9 +8,10 @@ execFileSync(process.execPath,[path.join(root,'node_modules/typescript/bin/tsc')
 for(const component of ['home-sales-chart','brain-agent','controller-inbox','controller-business','finance','restock','bulk-catalog','staff-management','staff-portal','backup-settings','ai-settings','market-products','standalone-catalog','market-orders','admin-coupons','website-settings','own-shop'])await build({absWorkingDir:root,entryPoints:['src/ui/'+component+'.tsx'],bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'inline',define:{'process.env.NODE_ENV':'"production"'},outfile:'.typed-build/'+(component==='home-sales-chart'?'home-sales':component)+'-react.js'});
 await build({absWorkingDir:root,entryPoints:['src/runtime/rule-agent.ts'],bundle:true,format:'iife',globalName:'SalesAgent',platform:'browser',target:'es2022',footer:{js:"if(typeof module!=='undefined')module.exports=SalesAgent;"},outfile:'.typed-build/rule-agent-global.js'});
 const entries=[
+ ['.typed-build/runtime/password-eye.js','web/password-eye.js'],
  ['.typed-build/rule-agent-global.js','web/agent.js'],
  ['.typed-build/runtime/rule-agent.js','web/modules/controller/typed/rule-agent.js'],
- ...['standalone-orders','standalone-products','standalone-settings','standalone-agent'].map(name=>['.typed-build/runtime/'+name+'.js','web/modules/controller/typed/'+name+'-runtime.js']),
+ ...['standalone-orders','standalone-products','standalone-settings','standalone-agent','standalone-state','standalone-ui','standalone-analytics','standalone-admin','standalone-main','standalone-coupons'].map(name=>['.typed-build/runtime/'+name+'.js','web/modules/controller/typed/'+name+'-runtime.js']),
  ...['messenger-inbox','notification-center','controller-chat','market-products','owner-agent'].map(name=>['.typed-build/runtime/'+name+'.js','web/modules/controller/typed/'+name+'-runtime.js']),
  ...['human-call','audio-output'].map(name=>['.typed-build/voice/'+name+'.js','web/market-control/modules/voice/'+name+'.js']),
  ['.typed-build/runtime/controller-actions.js','web/modules/controller/typed/controller-actions-runtime.js'],

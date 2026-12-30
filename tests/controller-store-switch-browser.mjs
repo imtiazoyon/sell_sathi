@@ -36,7 +36,7 @@ await validAuth('main',mainOwner);await db.main.exec('set role authenticated');
 const shop=(await db.main.query("select public.ss_create_shop('Main sample shop') as v")).rows[0].v;
 await db.main.exec('reset role');await db.main.query("insert into salessathi.shop_members(shop_id,user_id,role) values($1,$2,'staff')",[shop,mainStaff]);
 await db.b.exec("update commerce_lab.products set stock=2 where id=1;update commerce_lab.products set deleted_at=now() where id>498");
-const names={controller_connector_identity:[],ss_shops:[],ss_dashboard:['p_shop'],account_snapshot:[],account_coupons:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_send:['p_thread','p_text','p_key'],market_notification_feed:[]};
+const names={controller_connector_identity:[],ss_shops:[],ss_dashboard:['p_shop'],account_snapshot:[],account_coupons:[],account_coupon_save:['p_data','p_key'],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_send:['p_thread','p_text','p_key'],market_notification_feed:[]};
 const queue={main:Promise.resolve(),a:Promise.resolve(),b:Promise.resolve()};
 async function rpc(which,n,args,id){
  if(!Object.hasOwn(names,n))throw Error('Unexpected RPC '+n);
@@ -162,7 +162,7 @@ try{
  await p.setViewportSize({width:390,height:844});await click(p,'[data-analytics-days="90"]');assert.equal(await p.locator('.analytics-bar').count(),90);
  await click(p,'[data-page=home]');assert.equal(await p.locator('.analytics-panel').count(),0);assert.equal(await p.locator('[data-home-sales-days="90"]').getAttribute('aria-pressed'),'true');
 
- await click(p,'[data-go=restock]');await p.locator('.restock-panel').waitFor();
+ await click(p,'[data-go=restock]');await p.locator('.restock-panel').waitFor().catch(async e=>{console.error('Restock diagnostic',(await p.locator('#content').innerText()).slice(0,800),await p.locator('body').getAttribute('aria-busy'),errors);throw e;});
  await click(p,'[data-restock-days="7"]');
  await p.locator('[data-form=restock-search] [name=q]').fill('First independent 1');
  await click(p,'[data-form=restock-search] button');
@@ -240,6 +240,14 @@ try{
  assert.equal((await rpc('b','account_snapshot',{},ownerB)).products.find(x=>x.id===2).stock,10);
  console.log('PASS actual standalone typed catalog update, website settings receipt and exact order transition; separate store unaffected.');
  console.log('PASS actual standalone rules-only Quick Actions: proposal, cancel, explicit approved stock and selected-store isolation.');
+ await click(p,'[data-admin=coupons]');await p.getByText('No coupons yet.').waitFor();
+ await p.locator('[data-form=coupon-save] [name=code]').fill('SAMPLE10');await p.locator('[data-form=coupon-save] [name=value]').fill('10');
+ await click(p,'[data-form=coupon-save] button[type=submit]');await p.getByText('SAMPLE10 · 10%',{exact:true}).waitFor();
+ assert.equal((await rpc('a','account_coupons',{},ownerA)).find(x=>x.code==='SAMPLE10').revision,1);assert.equal((await rpc('b','account_coupons',{},ownerB)).length,0);
+ await click(p,'[data-edit-coupon=SAMPLE10]');await p.locator('[data-form=coupon-save] [name=value]').fill('12');await click(p,'[data-form=coupon-save] button[type=submit]');
+ assert.equal((await rpc('a','account_coupons',{},ownerA)).find(x=>x.code==='SAMPLE10').value,12);
+ console.log('PASS actual standalone coupon create/edit with server revision and selected-store isolation.');
+
  await p.goto(origin+'/');await idle(p);
  await click(p,'[data-page=settings]');await click(p,'.settings-logout');await login(p,staffEmail);await click(p,'[data-page=settings]');
  assert.equal(await p.locator('[data-store-entry]').count(),0);
