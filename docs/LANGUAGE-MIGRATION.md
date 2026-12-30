@@ -75,3 +75,8 @@ real integration, installation or production deployment is changed.
 - The actual HttpsTransport and SessionVault implement the original Java contracts in Kotlin. Fixed verified project origins, explicit route/token checks, no redirects, bounded JSON and Android Keystore AES-GCM storage are unchanged.
 - The former JVM method descriptors, static fields and checked exceptions remain callable from Java. Direct transport rejection is tested before any network request. Device Keystore behavior still needs a physical QA handset test.
 - Unsigned manual validation only: fresh build, existing 14 JVM suites, new transport deny suite, DEX and four ABI checks. No signing, installation, hosted data or production change.
+
+## Stage 47 — actual Android audio routing
+- Kotlin implements NativeAudioRoute, retaining the Java-facing API, confirmed earpiece gating for proximity, foreground active-call restrictions, modern device routing, honest legacy selection and cleanup.
+- Controller additionally migrates bounded JPEG photo compression; Market migrates local fixed-code call diagnostics. Existing WebRTC call state machine and XML remain unchanged; native AI remains disabled.
+- Fresh unsigned SDK35 APK, JVM tests including direct Kotlin route classification, original nonprivate JVM descriptor comparison, DEX, microphone/network permissions, four ABIs and zip alignment pass. Physical microphone, speaker/earpiece, proximity and image capture still require handset QA. No signing, installation or production change.
