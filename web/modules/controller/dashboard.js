@@ -22,7 +22,8 @@ import { inbox, mountInboxViews, unmountInboxViews } from './inbox-views.js';
 import { initAgent, agent, mountOwnerAgent, unmountOwnerAgent } from './owner-agent.js';
 import { writeRoute, drainRoute } from './router.js';
 import { controllerState } from './state.js';
-import { loadAiUsage } from '../../ai-usage.js';
+import { mountAiInstructions,resetAiInstructions } from '../../ai-instructions.js';
+import { loadAiUsage,mountAiUsage,unmountAiSettings } from '../../ai-usage.js';
 import { bindBackupSettings,disposeBackupSettings } from '../../backup-settings.js';
 import { bindStaffSettings,disposeStaffSettings } from '../../staff-management.js';
 import { bulkCatalogView,mountBulkCatalog,unmountBulk } from '../../bulk-catalog.js';
@@ -116,7 +117,7 @@ export const titles = {
 };
 
 export function disposeDashboardViews(){
- unmountHomeSales();unmountHome();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();disposeStaffSettings();disposeBackupSettings();
+ unmountHomeSales();unmountHome();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();disposeStaffSettings();disposeBackupSettings();unmountAiSettings();resetAiInstructions();
  unmountOwnerAgent();unmountInboxViews();
 }
 export function render() {
@@ -184,6 +185,8 @@ export function render() {
   if(controllerState.page==='analytics')mountBusinessAnalytics($('content'));
   if(controllerState.page==='bulk-catalog')mountBulkCatalog($('content'));
   if(controllerState.page==='restock')mountBusinessRestock($('content'));
+  if(controllerState.page==='ai-usage')mountAiUsage($('content'));
+  if(controllerState.page==='ai-instructions')mountAiInstructions($('content'));
   if(controllerState.page==='finance')mountBusinessFinance($('content'));
   if (controllerState.page === 'inbox' || controllerState.page === 'settings') mountInboxViews();
   if (controllerState.page === 'agent') mountOwnerAgent();

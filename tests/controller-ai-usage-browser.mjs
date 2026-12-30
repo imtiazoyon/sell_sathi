@@ -148,8 +148,8 @@ try {
  await write('customer_immediate','not_saved',1,1,2000);
  await write('customer_scheduled','succeeded',0,0,1,false,true);
  await click(p,'[data-ai-usage-refresh]');
- const body=p.locator('#content');await body.getByText('২ কাজ · ৪ মডেল কল · ১ কল response ছাড়া',{exact:true}).first().waitFor();
- assert((await body.innerText()).includes('Cloudflare Free quota'));assert((await body.innerText()).includes('১০,০০০ Neurons'));assert(!(await body.innerText()).includes(aiSecret));assert(!(await body.innerText()).includes(owner));
+ assert.equal(await p.locator('[data-ai-usage-react]').count(),1);const body=p.locator('#content');await body.getByText('২ কাজ · ৪ মডেল কল · ১ কল response ছাড়া',{exact:true}).first().waitFor();
+ assert((await body.innerText()).includes('Cloudflare Free quota'));assert((await body.innerText()).includes('১০,০০০ Neurons'));assert(!(await body.innerText()).includes(aiSecret));assert(!(await body.innerText()).includes(owner));assert((await body.innerText()).includes('Neuron ব্যবহার, বাকি quota বা বিল এই অ্যাপ দেখছে না'));
  await click(p,'[data-ai-usage-days="30"]');assert.equal(await p.locator('[data-ai-usage-days="30"]').getAttribute('aria-pressed'),'true');
  for(const width of [320,390,1280]){await p.setViewportSize({width,height:844});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
  await click(p,'[data-page=settings]');await click(p,'[data-go=ai-usage]');assert.equal(await p.locator('[data-ai-usage-days="7"]').getAttribute('aria-pressed'),'true');

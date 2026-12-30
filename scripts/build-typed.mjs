@@ -5,7 +5,7 @@ import path from 'node:path';
 import {build} from 'esbuild';
 const root=fileURLToPath(new URL('../',import.meta.url));
 execFileSync(process.execPath,[path.join(root,'node_modules/typescript/bin/tsc'),'-p',path.join(root,'tsconfig.migration.json')],{cwd:root,stdio:'inherit'});
-for(const component of ['home-sales-chart','brain-agent','controller-inbox','controller-business','finance','restock','bulk-catalog','staff-management','staff-portal','backup-settings'])await build({absWorkingDir:root,entryPoints:['src/ui/'+component+'.tsx'],bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'inline',define:{'process.env.NODE_ENV':'"production"'},outfile:'.typed-build/'+(component==='home-sales-chart'?'home-sales':component)+'-react.js'});
+for(const component of ['home-sales-chart','brain-agent','controller-inbox','controller-business','finance','restock','bulk-catalog','staff-management','staff-portal','backup-settings','ai-settings'])await build({absWorkingDir:root,entryPoints:['src/ui/'+component+'.tsx'],bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'inline',define:{'process.env.NODE_ENV':'"production"'},outfile:'.typed-build/'+(component==='home-sales-chart'?'home-sales':component)+'-react.js'});
 const entries=[
  ['.typed-build/worker/ai-usage.mjs','worker/ai-usage.mjs'],
  ['.typed-build/worker/ai-instructions.mjs','worker/ai-instructions.mjs'],
@@ -22,7 +22,8 @@ const entries=[
  ['.typed-build/staff-management-react.js','web/modules/controller/typed/staff-management-react.js'],
  ['.typed-build/staff-portal-react.js','web/modules/controller/typed/staff-portal-react.js'],
  ['.typed-build/backup-settings-react.js','web/modules/controller/typed/backup-settings-react.js'],
- ['.typed-build/security/backup-crypto.js','web/modules/controller/typed/backup-crypto-model.js']
+ ['.typed-build/security/backup-crypto.js','web/modules/controller/typed/backup-crypto-model.js'],
+ ['.typed-build/ai-settings-react.js','web/modules/controller/typed/ai-settings-react.js']
 ];
 for(const [from,to] of entries){
  const generated=path.join(root,from),target=path.join(root,to);
