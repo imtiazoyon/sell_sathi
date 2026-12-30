@@ -158,6 +158,12 @@ try{
  await site.locator('[name=hero_subtitle]').fill('Synthetic subtitle only');
  await site.locator('[name=announcement]').fill('Synthetic announcement only');
  await site.locator('[name=maintenance]').check();
+ // A stale painted form cannot mutate the current store snapshot.
+ const oldSiteRevision=await site.getAttribute('data-site-revision');assert(oldSiteRevision);
+ const priorBanner=(await snapshot()).settings.hero_title;
+ await site.evaluate(f=>f.dataset.siteRevision='stale');
+ await click(s,'[data-form=site-settings] button');assert.equal((await snapshot()).settings.hero_title,priorBanner);
+ await site.evaluate((f,v)=>f.dataset.siteRevision=v,oldSiteRevision);
  await click(s,'[data-form=site-settings] button');
  assert.equal((await snapshot()).settings.hero_title,'Synthetic banner only');assert.equal((await snapshot()).settings.maintenance,true);
  await site.locator('[name=maintenance]').uncheck();await click(s,'[data-form=site-settings] button');

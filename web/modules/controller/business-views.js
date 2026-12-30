@@ -8,10 +8,11 @@ import { backupSettings } from '../../backup-settings.js';
 import { staffSettings } from '../../staff-management.js';
 import { restockView,mountRestockView,unmountRestock } from '../../restock-analysis.js';
 import { financeView,mountFinanceView,unmountFinanceView } from '../../controller-finance.js';
-import { storeSettingsView } from '../../market-control/modules/store-connections.js';
-import { maintenanceView } from '../../market-control/modules/settings.js';
+import { storeSettingsView,mountStoreSettings } from '../../market-control/modules/store-connections.js';
+import { maintenanceView,mountMaintenance } from '../../market-control/modules/settings.js';
 import {subject} from '../../market-control/modules/auth-storage.js';
 import { activeStore,storeGeneration } from '../../market-control/modules/config.js';
+import {paintSettingsShell} from './typed/website-settings-react.js';
 import { aiInstructionsView } from '../../ai-instructions.js';
 import { couponAdminView as marketCouponView } from '../../market-control/modules/coupons.js';
 import { analyticsView as marketAnalyticsView,mountAnalytics,unmountAnalytics } from '../../market-control/modules/analytics.js';
@@ -115,26 +116,20 @@ export function mountBusinessOrders(host){
 }
 export {unmountMarketOrders};
 
-export function settings() {
-  return (
-    '<div class="stack"><section class="panel"><h2>অ্যাকাউন্ট ও দোকান</h2><p>' +
-    esc(controllerState.shop.name) +
-    ' · ' +
-    (controllerState.dash.role === 'owner' ? 'মালিক' : 'কর্মী') +
-    '</p></section>' +
-    (controllerState.dash.role === 'owner' ? '<section class="panel"><h2>Website Connections</h2><button data-go="websites">ওয়েবসাইট সংযোগ</button></section>' : '') +
-    '<section class="panel"><details class="channel-details"><summary>পুরোনো নিজস্ব দোকানের ডেটা</summary><p class="muted">Market থেকে আলাদা। কোনো ডেটা মোছা হয়নি।</p><div class="actions"><button data-go="local-products">নিজস্ব পণ্য</button><button data-go="local-orders">নিজস্ব অর্ডার</button></div></details></section>' +
-    (controllerState.dash.role === 'owner'
-      ? activeStore().id === 'market'
-        ? staffSettings(MarketProducts.connected())
-        : '<section class="panel"><h2>কর্মী ও Activity Log</h2><p>এই Website-এর Staff Portal সংযোগ বাকি।</p></section>'
-      : '<section class="panel"><h2>Market Staff Portal</h2><p><a class="link" href="./staff-portal.html" target="_blank" rel="noopener noreferrer">নিজস্ব Market staff account দিয়ে খুলুন ↗</a></p></section>') +
-    (controllerState.dash.role === 'owner' ? '<section class="panel"><h2>AI Instructions</h2><button data-go="ai-instructions">AI-এর উত্তর দেওয়ার নিয়ম</button></section>' : '') +
-    (controllerState.dash.role === 'owner' && activeStore().id === 'market'
-      ? '<section class="panel"><h2>AI ব্যবহারের হিসাব</h2><button data-go="ai-usage">AI Usage</button></section>'
-      : '') +
-    (controllerState.dash.role === 'owner' ? backupSettings(MarketProducts.connected()) : '') +
-    channels() +
-    '<section class="panel"><button class="danger settings-logout" data-logout>লগআউট</button></section></div>'
-  );
+export function mountBusinessWebsites(host){
+ if(controllerState.dash?.role==='owner'){mountStoreSettings(host,MarketProducts.connected());if(MarketProducts.connected())mountMaintenance(host);}
+}
+export function settings(){
+ const owner=controllerState.dash.role==='owner';
+ return '<div class="stack"><div data-settings-shell="head" style="display:contents"></div>'+
+  (owner&&activeStore().id==='market'?staffSettings(MarketProducts.connected()):'')+
+  '<div data-settings-shell="middle" style="display:contents"></div>'+
+  (owner?backupSettings(MarketProducts.connected()):'')+channels()+
+  '<div data-settings-shell="footer" style="display:contents"></div></div>';
+}
+export function mountBusinessSettings(host){
+ for(const part of ['head','middle','footer']){
+  const node=host?.querySelector('[data-settings-shell="'+part+'"]');
+  if(node)paintSettingsShell(node,part,controllerState.shop.name,controllerState.dash.role==='owner',activeStore().id==='market');
+ }
 }

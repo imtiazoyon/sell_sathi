@@ -259,6 +259,14 @@ try{
  await inline.close();
  await s.goto(root+'/market-control/?shop='+shop);await idle(s);await s.locator('[data-new-product]').waitFor();
  console.log('PASS: native Products auto display after connect; independent source; CRUD both directions; inline connect/disconnect; 390px');
+ // The standalone owner maintenance screen uses the shared React form.
+ await click(s,'[data-admin=maintenance]');const maintenance=s.locator('[data-form=site-settings]');await maintenance.waitFor();
+ const oldSettings=(await dbRpc('market','account_snapshot',{},marketOwner)).settings;
+ await maintenance.locator('[name=hero_title]').fill('Synthetic standalone banner');
+ await click(s,'[data-form=site-settings] button');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).settings.hero_title,'Synthetic standalone banner');
+ await maintenance.locator('[name=hero_title]').fill(oldSettings.hero_title);
+ await click(s,'[data-form=site-settings] button');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).settings.hero_title,oldSettings.hero_title);
+ assert(await s.getByText('Recent audit',{exact:true}).isVisible());
  // Agent from SalesSathi changes the same stock after human approval.
  await click(s,'[data-admin=agent]');await s.locator('[data-form=agent] input').fill('stock #1 15');await click(s,'[data-form=agent] button');
  assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,12);await click(s,'[data-approve]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products[0].stock,15);

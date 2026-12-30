@@ -10,13 +10,13 @@ import {adminView,handleAdminClick,handleAdminSubmit,mountStandaloneCatalog,unmo
 import {handleProductsClick,handleProductsSubmit,resetProductEditor} from './products.js';
 import {handleOrdersClick} from './orders.js';
 import {handleAgentClick,handleAgentSubmit} from './agent.js';
-import {handleSettingsSubmit} from './settings.js';
+import {handleSettingsSubmit,mountMaintenance,unmountWebsiteSettings} from './settings.js';
 import {mountChat,activateChat,stopChat,handleChatClick,handleChatInput,handleChatSubmit} from './chat.js';
 let mainOwner=null, error='', initialized=false;
 const startView=new URLSearchParams(location.search).get('view')==='agent'?'agent':'products';
 const returnPage=new URLSearchParams(location.search).get('return');
 const backLink='../#page='+(['settings','home','agent','orders','inbox'].includes(returnPage)?returnPage:'settings');
-function reset(){closeModal();resetProductEditor();unmountStandaloneCatalog();unmountMarketOrders();stopChat();clearCouponState();resetAnalytics();state.role=null;state.data={products:[],orders:[],audit:[]};state.pendingReq=null;state.chat=[];state.draft=null;state.page='admin';}
+function reset(){closeModal();resetProductEditor();unmountStandaloneCatalog();unmountMarketOrders();unmountWebsiteSettings();stopChat();clearCouponState();resetAnalytics();state.role=null;state.data={products:[],orders:[],audit:[]};state.pendingReq=null;state.chat=[];state.draft=null;state.page='admin';}
 async function disconnect(){await logoutAccount();clearBinding();reset();requestRender();}
 async function connect(email,password){
  try{
@@ -29,7 +29,7 @@ async function connect(email,password){
  }catch(e){await logoutAccount();clearBinding();reset();throw Error(friendly(e));}
 }
 function render(){
- unmountAnalytics();unmountStandaloneCatalog();unmountMarketOrders();unmountCouponAdmin();
+ unmountAnalytics();unmountStandaloneCatalog();unmountMarketOrders();unmountWebsiteSettings();unmountCouponAdmin();
  if(state.role!=='admin')closeModal();
  const chatting=state.role==='admin'&&state.page==='chat';
  document.body.classList.toggle('chat-active',chatting);
@@ -47,6 +47,7 @@ function render(){
  if(state.adminTab==='products')mountStandaloneCatalog(app);
  if(state.adminTab==='orders')mountStandaloneOrders(app);
  if(state.adminTab==='coupons')mountCouponAdmin(app);
+ if(state.adminTab==='maintenance')mountMaintenance(app);
 }
 registerRenderer(render);
 document.addEventListener('click',e=>{

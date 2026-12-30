@@ -1,3 +1,4 @@
+import {unmountWebsiteSettings} from '../../market-control/modules/settings.js';
 import {mountCouponAdmin,unmountCouponAdmin} from '../../market-control/modules/coupons.js';
 import {calls} from '../../market-control/modules/voice/calling.js';
 import {mountHomeSales,unmountHomeSales} from './home-sales-chart.js';
@@ -15,8 +16,8 @@ import {
   coupons,
   products,
   orders,mountBusinessOrders,unmountMarketOrders,
-  settings,
-  websites,
+  settings,mountBusinessSettings,
+  websites,mountBusinessWebsites,
   aiInstructions
 } from './business-views.js';
 import { inbox, mountInboxViews, unmountInboxViews } from './inbox-views.js';
@@ -29,7 +30,7 @@ import { bindBackupSettings,disposeBackupSettings } from '../../backup-settings.
 import { bindStaffSettings,disposeStaffSettings } from '../../staff-management.js';
 import { bulkCatalogView,mountBulkCatalog,unmountBulk } from '../../bulk-catalog.js';
 import { loadFinance } from '../../controller-finance.js';
-import { storeContextView } from '../../market-control/modules/store-connections.js';
+import { mountStoreContext } from '../../market-control/modules/store-connections.js';
 import { MarketProducts } from '../../market-products.js?v=controller-phase4';
 import { activateChat, stopChat } from '../../market-control/modules/chat.js';
 import { state as MarketState } from '../../market-control/modules/state.js';
@@ -118,19 +119,12 @@ export const titles = {
 };
 
 export function disposeDashboardViews(){
- unmountHomeSales();unmountHome();unmountMarketOrders();unmountCouponAdmin();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();disposeStaffSettings();disposeBackupSettings();unmountAiSettings();resetAiInstructions();MarketProducts.unmount();
+ unmountWebsiteSettings();unmountHomeSales();unmountHome();unmountMarketOrders();unmountCouponAdmin();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();disposeStaffSettings();disposeBackupSettings();unmountAiSettings();resetAiInstructions();MarketProducts.unmount();
  unmountOwnerAgent();unmountInboxViews();
 }
 export function render() {
   calls.listen();
   const storeContext = $('active-store-context');
-  if (storeContext)
-    storeContext.innerHTML =
-      controllerState.dash.role === 'owner' &&
-      !controllerState.page.startsWith('local-') &&
-      (controllerState.page !== 'inbox' || controllerState.channel === 'website')
-        ? storeContextView(MarketProducts.connected())
-        : '';
   const chatting =
     controllerState.page === 'inbox' &&
     controllerState.channel === 'website' &&
@@ -163,6 +157,10 @@ export function render() {
       )
     );
   disposeDashboardViews();
+  if(storeContext){
+   if(controllerState.dash.role==='owner'&&!controllerState.page.startsWith('local-')&&(controllerState.page!=='inbox'||controllerState.channel==='website'))mountStoreContext(storeContext,MarketProducts.connected());
+   else storeContext.replaceChildren();
+  }
   $('content').innerHTML = {
     home,
     agent,
@@ -184,6 +182,7 @@ export function render() {
   }[controllerState.page]();
   if(controllerState.page==='home'){mountBusinessHome($('content'));mountHomeSales(MarketState.data);}
   if(controllerState.page==='analytics')mountBusinessAnalytics($('content'));
+  if(controllerState.page==='websites')mountBusinessWebsites($('content'));
   if(controllerState.page==='coupons')mountCouponAdmin($('content'));
   if(controllerState.page==='orders')mountBusinessOrders($('content'));
   if(controllerState.page==='products')MarketProducts.mount($('content'));
@@ -195,6 +194,7 @@ export function render() {
   if (controllerState.page === 'inbox' || controllerState.page === 'settings') mountInboxViews();
   if (controllerState.page === 'agent') mountOwnerAgent();
   if (controllerState.page === 'settings') {
+    mountBusinessSettings($('content'));
     bindStaffSettings();
     bindBackupSettings(() => controllerState.dash?.role === 'owner' && MarketProducts.connected());
   }

@@ -43,3 +43,5 @@ web/modules/controller/typed/standalone-catalog-react.js
 web/modules/controller/typed/market-orders-react.js
 
 web/modules/controller/typed/admin-coupons-react.js
+
+web/modules/controller/typed/website-settings-react.js

@@ -24,7 +24,8 @@ import {
   financeSubmit
 } from '../../controller-finance.js';
 import { availableStores, activeStore } from '../../market-control/modules/config.js';
-import { mutate as marketMutate } from '../../market-control/modules/api.js';
+import { prepareMaintenanceRequest,saveMaintenance } from '../../market-control/modules/settings.js';
+import {orderScope} from '../../market-control/modules/orders.js';
 import {
   makeStoreSetup,
   downloadStoreSetup,
@@ -375,18 +376,11 @@ export function bindActions() {
     }
     if (controllerState.page === 'websites' && f.dataset.form === 'site-settings') {
       if (controllerState.dash.role !== 'owner' || !MarketProducts.connected()) return;
-      const params = {
-        hero_title: String(d.get('hero_title') || '').trim(),
-        hero_subtitle: String(d.get('hero_subtitle') || '').trim(),
-        announcement: String(d.get('announcement') || '').trim(),
-        maintenance: d.has('maintenance')
-      };
-      if (!params.hero_title || !params.hero_subtitle || !params.announcement ||
-          params.hero_title.length > 80 || params.hero_subtitle.length > 160 ||
-          params.announcement.length > 100) { note('Website-এর তথ্য সঠিকভাবে পূরণ করুন।'); return; }
+      let request;try{request=prepareMaintenanceRequest(f,d)}catch(e){note(e.message);return;}
       if (!confirm('Website banner, announcement এবং checkout setting সেভ করবেন?')) return;
       run(async () => {
-        await marketMutate('site_update', params);
+        await saveMaintenance(request);
+        if(orderScope()!==request.source)return;
         await MarketProducts.load();
         render();
         note(MarketProducts.connected() ? 'Website settings সেভ হয়েছে।' : 'পরিবর্তন সেভ হয়েছে। নতুন তথ্য দেখতে আবার Connect করুন।');
