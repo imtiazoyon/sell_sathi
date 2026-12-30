@@ -31,3 +31,22 @@ This is the second Controller Web slice and a descendant of Controller stage 1
 - Controller Home's fixture now includes disposable dated sample-paid orders for a connected synthetic store, with a returned, unpaid, undated and out-of-window example. The React chart is checked at 7/30/90 days, keyboard selection, visible bar widths and store isolation; the disconnected/empty state remains in the test. No changes to actual revenue, labels or payment-date semantics.
 
 The remaining `worker/index.mjs` and `worker/brain.mjs`, other screens, and much of the old browser/native source remain to be migrated. A provider fixture is not actual Gemini service availability or handset audio verification.
+
+## Stage 5 — Worker HTTP and schedule entrypoint
+
+`src/worker/index.mts` now owns the strict TypeScript HTTP and scheduled
+entrypoint. The emitted `worker/index.mjs` retains the existing runtime import
+path. The interface declares bindings, limiter, FetchLike, and execution
+context; unknown JSON returned by authentication/RPCs is narrowed before role,
+scope, claim, or receipt checks. Native routes still default off, and the
+synthetic-only Gemini test, independent project credentials, CORS, rate
+limits, consent and routed voice lookup are retained. Malformed claims or
+receipts cannot count as successes; only internally created route errors are
+public. No provider, database, payment, deployment or feature-flag changes
+are performed by these tests.
+
+`brain.d.mts` is a temporary typed boundary to the **unchanged** JavaScript
+business brain; `worker/brain.mjs` is the next conversion target.
+`tests/typed-worker-routes.mjs` exercises native default-off, exact credential
+routes, mocked pilot consent, malformed server responses and scheduler/owner
+behavior in addition to the previous regression suites.

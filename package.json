@@ -6,7 +6,7 @@
     "typecheck": "tsc -p tsconfig.migration.json --noEmit",
     "build:typed": "node scripts/build-typed.mjs",
     "check:typed": "node scripts/build-typed.mjs --check",
-    "test:migration": "npm run typecheck && npm run check:typed && node tests/controller-home-sales-chart.mjs && node tests/controller-ai-usage-worker.mjs && node tests/controller-ai-instructions-worker.mjs && node tests/typed-provider-boundaries.mjs && node tests/brain-pilot.mjs && node tests/gemini-text-route.mjs && node tests/gemini-verified-pilot.mjs && node tests/shared-context-worker.mjs && node tests/voice-demo-worker.mjs && node tests/human-voice-route-worker.mjs && node tests/voice-catalog-worker.mjs && node tests/chat-order-draft-worker.mjs && node tests/customer-ai-timer.mjs && node tests/product-links.mjs && node tests/reply-format.mjs",
+    "test:migration": "npm run typecheck && npm run check:typed && node tests/controller-home-sales-chart.mjs && node tests/controller-ai-usage-worker.mjs && node tests/controller-ai-instructions-worker.mjs && node tests/typed-provider-boundaries.mjs && node tests/typed-worker-routes.mjs && node tests/brain-pilot.mjs && node tests/gemini-text-route.mjs && node tests/gemini-verified-pilot.mjs && node tests/shared-context-worker.mjs && node tests/voice-demo-worker.mjs && node tests/human-voice-route-worker.mjs && node tests/voice-catalog-worker.mjs && node tests/chat-order-draft-worker.mjs && node tests/customer-ai-timer.mjs && node tests/product-links.mjs && node tests/reply-format.mjs",
     "test:migration:browser": "node tests/controller-store-switch-browser.mjs && node tests/gemini-text-browser.mjs"
   },
   "dependencies": {

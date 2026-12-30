@@ -1,14 +1,21 @@
-import type {PilotProvider} from './gemini-text-pilot.mjs';
-import type {SharedContext} from './shared-context.mjs';
-interface FixtureProduct{id:number;title:string;category:string;price:number;stock:number;active:boolean}
-interface FixtureConversation{
- provider:PilotProvider;
- mode:'customer';
+// Transitional boundary for the legacy JavaScript brain; its implementation
+// is migrated independently. Only validated record arrays and typed messages
+// cross the route adapter.
+import type {JsonRecord} from './contracts.mjs';
+export interface BrainSnapshot extends JsonRecord{products:JsonRecord[]}
+export interface BrainConversation{
+ provider(input:unknown):Promise<unknown>;
+ mode:'owner'|'customer';
  message:string;
- history?:{role:'user'|'assistant';text:string}[];
- market:{products:FixtureProduct[]};
- main:{products:FixtureProduct[]};
- sharedContext?:SharedContext;
+ history?:unknown[];
+ market:BrainSnapshot;
+ main:BrainSnapshot;
+ instructions?:unknown;
+ sharedContext?:unknown;
 }
-interface FixtureResult{reply:string;proposal:unknown;orderDraft?:unknown;sharedContext?:SharedContext;tools:string[];model:string;mode:string}
-export function converse(args:FixtureConversation):Promise<FixtureResult>;
+export interface BrainResult{
+ reply:string;proposal:unknown;orderDraft?:unknown;sharedContext?:unknown;
+ tools:string[];model:string;mode:string;
+}
+export const MODEL:string;
+export function converse(args:BrainConversation):Promise<BrainResult>;

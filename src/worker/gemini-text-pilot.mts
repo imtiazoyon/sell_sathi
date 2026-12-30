@@ -3,6 +3,10 @@ import {record,type JsonRecord,type FetchLike} from './contracts.mjs';
 // product tools and proposals; this adapter never sends real conversation data.
 export const TEXT_MODEL='gemini-3.5-flash-lite';
 const URL='https://generativelanguage.googleapis.com/v1beta/models/'+TEXT_MODEL+':generateContent';
+export class GeminiQuotaError extends Error {
+ readonly status=429;
+ constructor(){super('Gemini pilot quota exhausted');}
+}
 function fail():never{throw Error('Gemini pilot response unavailable')}
 interface PilotOptions {apiKey:unknown;syntheticOnly:unknown;fetcher:FetchLike}
 interface RecordedCall{id:string;name:string;arguments:string;providerId:string|null}
@@ -63,7 +67,7 @@ export function makePilot({apiKey,syntheticOnly,fetcher}:PilotOptions):PilotProv
    toolConfig:{functionCallingConfig:{mode:'AUTO'}},
    generationConfig:{temperature:Math.max(0,Math.min(1,t)),maxOutputTokens:Math.min(600,max),thinkingConfig:{thinkingLevel:'MINIMAL'}}};
   const response=await fetcher(URL,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});
-  if(response.status===429)throw Object.assign(Error('Gemini pilot quota exhausted'),{status:429});
+  if(response.status===429)throw new GeminiQuotaError();
   if(!response.ok)fail();
   const data=record(await response.json()),candidates=data?.candidates;
   const candidate=Array.isArray(candidates)?record(candidates[0]):null;
