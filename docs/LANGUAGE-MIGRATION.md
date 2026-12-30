@@ -17,3 +17,17 @@ For the fixture browser test install compatible Playwright and PGlite tooling an
 
 ## Next gates
 Migrate source modules by feature, not bulk renames: shared state/session/auth, transport and RPC contracts; catalog/inventory and financial/order tools; remaining Controller Worker AI logic with mock-provider tests; Inbox, call lifecycle; then routes/screens into React with existing visual design and acceptance checks. Preserve account isolation, consent and no-payment/no-courier boundaries. Compare desktop and phone widths, test physical devices and real providers separately, and require explicit release approval.
+
+## Stage 3 (overall) — typed Controller provider boundaries
+This is the second Controller Web slice and a descendant of Controller stage 1
+(`e3080f0e3820d7e67eaa4aa9db21bfdbe2c58e6f`). Development only, no hosting deploy.
+
+- `src/worker/contracts.mts` defines JSON narrowing, checked safe integers/UUIDs, and the typed JSON fetch contract shared by the Worker modules.
+- `src/worker/shared-context.mts` strictly narrows the opt-in, same-customer structured context, allowed topic and public product IDs, Bengali product-query validation, and catalog field allowlist. No new memory fields or databases; existing searches, limits and redaction remain.
+- `src/worker/voice-demo.mts` types the private/verified pilot, consent, route claim, provider token mint and public context; malformed shapes or unconfirmed claims fail closed. Presentation preferences use a closed enum lookup. Voice model, duration, provider token binding and public catalog behavior remain unchanged for valid requests.
+- `src/worker/gemini-text-pilot.mts` and `gemini-fixture.mts` type the synthetic text-only pilot, validate tool turns and responses, retain opaque provider parts/thought signatures on replay, bound calls and restrict provider tool declarations. Legacy Brain has a narrow declaration for its fixture boundary; the actual remaining Brain implementation and router are not converted yet.
+- Emitted modules remain at their existing `worker/*.mjs` paths, recompiled by the existing strict build. No real provider or data access used by tests.
+- `tests/typed-provider-boundaries.mjs` exercises thought-signature replay, closed tool list, invalid responses, public context fields, private-query rejection and atomic voice-claim guard. Existing Worker route regressions and the actual Chromium synthetic Gemini fixture remain gates.
+- Controller Home's fixture now includes disposable dated sample-paid orders for a connected synthetic store, with a returned, unpaid, undated and out-of-window example. The React chart is checked at 7/30/90 days, keyboard selection, visible bar widths and store isolation; the disconnected/empty state remains in the test. No changes to actual revenue, labels or payment-date semantics.
+
+The remaining `worker/index.mjs` and `worker/brain.mjs`, other screens, and much of the old browser/native source remain to be migrated. A provider fixture is not actual Gemini service availability or handset audio verification.

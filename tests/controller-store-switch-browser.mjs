@@ -59,6 +59,17 @@ await db.b.exec('grant execute on function public.account_snapshot() to anon');
 await assert.rejects(rpc('b','controller_connector_identity',{},ownerB),/incomplete or unsafe/);
 await db.b.exec('revoke execute on function public.account_snapshot() from anon');
 assert.equal((await rpc('b','controller_connector_identity',{},ownerB)).workspace_id,bIdentity.workspace_id);
+// Pinned fixture clock-relative orders: add only to the authorized sample A
+// snapshot response, never to project data. These are display test records.
+const daysAgo=n=>new Date(Date.now()-n*86400000).toISOString();
+const sale=(id,sku,qty,age,{paid=true,stage='delivered'}={})=>({
+ id,status:'confirmed',paid,created_at:daysAgo(age??2),fulfillment_version:1,fulfillment_status:stage,
+ fulfillment_events:age===null?[]:[{event:'cod_recorded_preview',at:daysAgo(age)}],
+ total:qty*100,items:[{product_id:sku,title:'First independent '+sku,quantity:qty,price:100}]
+});
+const datedFixtures=[sale(900001,1,10,2),sale(900002,2,7,15),sale(900003,3,20,45),
+ sale(900004,4,50,2,{stage:'returned'}),sale(900005,5,30,2,{paid:false}),sale(900006,6,20,null),
+ sale(900007,7,100,100)];
 const browser=await chromium.launch({executablePath:process.env.COMMERCE_CHROMIUM||await bundled.executablePath(),args:[...(bundled?.args||['--no-sandbox']),'--no-proxy-server'],headless:true});
 let cross=0,aiCalls=0,errors=[],wrongIdentity=false,external=0;
 const json=(r,status,value)=>r.fulfill({status,json:value});
@@ -77,7 +88,7 @@ async function makePage(twoStores){
    }
    if(endpoint==='auth/v1/logout'){tokens.delete(token);return r.fulfill({status:204,body:''})}
    if(endpoint==='auth/v1/user')return identity?json(r,200,{id:identity.id,email:identity.email,email_confirmed_at:'2026-01-01T00:00:00Z'}):json(r,401,{message:'Invalid login'});
-   if(endpoint.startsWith('rest/v1/rpc/'))try{const data=await rpc(which,endpoint.split('/').at(-1),req.postDataJSON()||{},identity?.id);if(wrongIdentity&&which==='b'&&endpoint.endsWith('/controller_connector_identity'))data.workspace_id=aIdentity.workspace_id;return json(r,200,data)}catch(e){return json(r,403,{message:e.message})}
+   if(endpoint.startsWith('rest/v1/rpc/'))try{const data=await rpc(which,endpoint.split('/').at(-1),req.postDataJSON()||{},identity?.id);if(wrongIdentity&&which==='b'&&endpoint.endsWith('/controller_connector_identity'))data.workspace_id=aIdentity.workspace_id;if(which==='a'&&endpoint.endsWith('/account_snapshot')&&identity?.id===ownerA)data.orders=[...(data.orders||[]),...datedFixtures];return json(r,200,data)}catch(e){return json(r,403,{message:e.message})}
    return json(r,404,{message:'Unknown endpoint'});
   }
   if(url.pathname.startsWith('/api/agent/')){aiCalls++;return json(r,403,{error:'not configured in fixture'});}
@@ -120,7 +131,11 @@ try{
  // The actual dashboard integrates the React chart with legacy delegated navigation.
  await p.locator('.home-sales-chart').waitFor();
  assert.equal(await p.locator('[data-home-sales-days="30"]').getAttribute('aria-pressed'),'true');
- await click(p,'[data-home-sales-days="7"]');
+ const chartIds=async()=>await p.locator('.home-sales-chart [data-sales-sku]').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.salesSku)).sort((a,b)=>a-b));
+ const barWidth=async sku=>await p.locator('.home-sales-chart [data-sales-sku="'+sku+'"] .sales-chart-track span').evaluate(node=>node.style.width);
+ assert.deepEqual(await chartIds(),[1,2]);assert.equal(await barWidth(1),'100%');assert.equal(await barWidth(2),'70%');
+ await p.locator('[data-home-sales-days="7"]').press('Enter');await idle(p);
+ assert.deepEqual(await chartIds(),[1]);
  assert.equal(await p.locator('[data-home-sales-days="7"]').getAttribute('aria-pressed'),'true');
  assert.equal(await p.locator('[data-home-sales-days="30"]').getAttribute('aria-pressed'),'false');
  assert.equal(await p.locator('.home-sales-chart').count(),1);
@@ -128,6 +143,7 @@ try{
  await p.setViewportSize({width:390,height:844});
  await click(p,'[data-home-sales-days="90"]');
  assert.equal(await p.locator('[data-home-sales-days="90"]').getAttribute('aria-pressed'),'true');
+ assert.deepEqual(await chartIds(),[1,2,3]);assert.equal(await barWidth(3),'100%');assert.equal(await barWidth(1),'50%');
 
  // Navigation entry differs by app version; backend chat must remain scoped.
  assert((await rpc('a','market_chat_list',{},ownerA)).some(x=>x.preview==='First-only sample conversation'));
@@ -145,7 +161,7 @@ try{
  await click(p,'[data-market-edit="1"]');await p.locator('[name=stock]').fill('7');await click(p,'[data-form=market-product] button.primary');
  const a=(await rpc('a','account_snapshot',{},ownerA)).products.find(x=>x.id===1),b=(await rpc('b','account_snapshot',{},ownerB)).products.find(x=>x.id===1);
  assert.equal(a.stock,10);assert.equal(b.stock,7);
- await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').innerText(),'৪৯৮');
+ await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').innerText(),'৪৯৮');assert.equal(await p.locator('.sales-chart-empty').count(),1);assert.equal((await chartIds()).length,0);
  await click(p,'[data-page=agent]');assert.equal(await p.locator('[data-form=brain-query]').count(),0);
  assert.equal(aiCalls,0);
  await p.reload();await p.locator('[data-active-store=sample-b]').waitFor();assert.equal(await p.locator('[data-form=brain-query]').count(),0);
