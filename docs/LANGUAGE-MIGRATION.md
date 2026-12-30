@@ -166,3 +166,22 @@ Its mock AI fixture also loads the already-existing shared-context and text
 reply context schema and recognizes the exact two secret-guarded anonymous
 Worker RPCs, just as the current chat-order integration fixture does. This is
 test harness maintenance only, not a new permission or route.
+
+### Stage 22 — Private Controller Finance
+
+The owner-only purchase-cost, expense and preview profit/loss screen now mounts
+actual React forms, cards, warnings, selects and expense rows. Strict TypeScript
+projects only the documented private finance fields from the existing SQL report.
+Monetary fields are not defaulted to zero; a known zero cost is distinct from
+unknown null, and an incomplete report cannot display a complete net result.
+The displayed net result remains the server's record, with a cents consistency
+check; no new finance computation, ledger, tax invoice or real payment is created.
+
+Cost forms validate exact selected SKU and revision, two decimal precision, and
+the expected receipt including unchanged-value revisions. Clearing known cost
+and voiding an expense retain the explicit confirmation. Expense dates remain
+within the current Dhaka report interval; exact request fingerprints and receipt
+IDs preserve the existing retry/idempotency behavior. Account/store/generation
+guards apply before and after RPCs. Private state/root is cleared on reset,
+logout or store changes, and no expense or cost fields are added to customer,
+general catalog, or AI context. Existing SQL and production permissions remain unchanged.

@@ -7,7 +7,7 @@ import { aiUsageView } from '../../ai-usage.js';
 import { backupSettings } from '../../backup-settings.js';
 import { staffSettings } from '../../staff-management.js';
 import { restockView } from '../../restock-analysis.js';
-import { financeView } from '../../controller-finance.js';
+import { financeView,mountFinanceView,unmountFinanceView } from '../../controller-finance.js';
 import { storeSettingsView } from '../../market-control/modules/store-connections.js';
 import { maintenanceView } from '../../market-control/modules/settings.js';
 import { activeStore } from '../../market-control/modules/config.js';
@@ -53,11 +53,12 @@ export function aiUsage() {
     : '<section class="panel">এই হিসাব শুধু মালিকের জন্য।</section>';
 }
 
-export function finance() {
-  return controllerState.dash.role === 'owner'
-    ? financeView(MarketProducts.connected())
-    : '<section class="panel">এই হিসাব শুধু মালিকের জন্য।</section>';
+export function finance(){return financeView();}
+export function mountBusinessFinance(host){
+ const owner=controllerState.dash?.role==='owner';
+ mountFinanceView(host,owner&&MarketProducts.connected(),owner);
 }
+export {unmountFinanceView};
 
 export function analytics(){return marketAnalyticsView();}
 export function mountBusinessAnalytics(host){

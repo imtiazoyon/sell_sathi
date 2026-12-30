@@ -27,3 +27,4 @@ web/modules/controller/typed/brain-agent-react.js
 web/modules/controller/typed/controller-inbox-react.js
 web/modules/controller/typed/controller-business-react.js
 web/modules/controller/typed/market-analytics-model.js
+web/modules/controller/typed/finance-react.js

@@ -167,6 +167,13 @@ try{
  await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button:not(.password-eye)');
  await click(s,'[data-page=home]');await click(s,'[data-go=finance]');
  await s.locator('.finance-view').waitFor();
+ // Actual React editor: zero is a known cost; clearing is explicit and distinct.
+ await s.locator('#finance-product').selectOption('4');await s.locator('[name=cost]').fill('0');
+ await click(s,'[data-form=finance-cost] [value=save]');
+ assert.equal((await report()).products.find(p=>p.id===4).unit_cost,0);
+ await click(s,'[data-form=finance-cost] [value=clear]');
+ const cleared=(await report()).products.find(p=>p.id===4);
+ assert.equal(cleared.unit_cost,null);assert.equal(cleared.revision,2);
  await s.locator('#finance-product').selectOption('1');
  await s.locator('[name=cost]').fill('200.50');
  await click(s,'[data-form=finance-cost] [value=save]');
@@ -204,6 +211,8 @@ try{
  await cost(3,0,10);await paid(prior.order_id);assert.equal((await report()).missing_cost_lines,2,'pre-migration order cost remains unknown');
  const staffPage=await makeContext();await mainLogin(staffPage,staff);await click(staffPage,'[data-page=settings]');
  assert.equal(await staffPage.locator('[data-go=finance]').count(),0);
+ await click(s,'[data-page=settings]');await click(s,'[data-logout]');await s.locator('#auth').waitFor();
+ assert.equal(await s.locator('.finance-view').count(),0);assert(!((await s.locator('#content').innerText()).includes('Sample packing expense')));
  assert.equal(issuedCross,0);assert.equal(mainWrites,0);assert.deepEqual(errors,[]);
  console.log('PASS Controller finance: private role-protected cost and expense controls, cost freeze across checkout/edits, zero vs missing, paid revenue, expense retry/void, return guard, persisted responsive owner UI, staff denial, no customer/AI exposure.');
 }finally{await browser.close();await Promise.all(Object.values(queue));await mainDb.close();await marketDb.close();}

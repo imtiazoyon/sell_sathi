@@ -9,7 +9,7 @@ import {
   home, mountBusinessHome, unmountHome, mountBusinessAnalytics, unmountAnalytics,
   restock,
   aiUsage,
-  finance,
+  finance, mountBusinessFinance, unmountFinanceView,
   analytics,
   coupons,
   products,
@@ -116,7 +116,7 @@ export const titles = {
 };
 
 export function disposeDashboardViews(){
- unmountHomeSales();unmountHome();unmountAnalytics();
+ unmountHomeSales();unmountHome();unmountAnalytics();unmountFinanceView();
  unmountOwnerAgent();unmountInboxViews();
 }
 export function render() {
@@ -182,6 +182,7 @@ export function render() {
   }[controllerState.page]();
   if(controllerState.page==='home'){mountBusinessHome($('content'));mountHomeSales(MarketState.data);}
   if(controllerState.page==='analytics')mountBusinessAnalytics($('content'));
+  if(controllerState.page==='finance')mountBusinessFinance($('content'));
   if (controllerState.page === 'inbox' || controllerState.page === 'settings') mountInboxViews();
   if (controllerState.page === 'agent') mountOwnerAgent();
   if (controllerState.page === 'settings') {
