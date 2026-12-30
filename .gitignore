@@ -71,3 +71,6 @@ web/modules/controller/typed/controller-actions-runtime.js
 web/modules/controller/typed/messenger-inbox-runtime.js
 web/modules/controller/typed/notification-center-runtime.js
 web/modules/controller/typed/controller-chat-runtime.js
+web/modules/controller/typed/market-products-runtime.js
+web/modules/controller/typed/owner-agent-runtime.js
+web/modules/controller/typed/rule-agent.js
