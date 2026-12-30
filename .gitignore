@@ -65,3 +65,5 @@ web/modules/controller/typed/controller-state.js
 web/modules/controller/typed/controller-ui-runtime.js
 web/modules/controller/typed/controller-dashboard-runtime.js
 web/modules/controller/typed/controller-photos-runtime.js
+
+web/modules/controller/typed/controller-actions-runtime.js
