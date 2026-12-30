@@ -44,12 +44,12 @@ assert(calls.every(c=>c.url.endsWith('/auth/v1/user')||c.url.endsWith('/ss_shops
 const oldFetch=globalThis.fetch;
 try{
  BrainAgent.configure(1);
- assert(BrainAgent.view(true).includes('Gemini Text'));
+ assert.equal(BrainAgent.snapshot().pilotResult,null);
  let sent=[];
  globalThis.fetch=async(url,req)=>{sent.push({url,req});return Response.json({model:'gemini-3.5-flash-lite',synthetic:true,reply:'<img src=x>',elapsedMs:100,calls:2})};
  await BrainAgent.testGemini('product',false,async()=>{throw Error('must not reach')});assert.equal(sent.length,0);
  await BrainAgent.testGemini('product',true,async()=>({mainToken:'fixture.owner.token',marketToken:'never-send',shop:1}));
- assert.equal(sent.length,1);assert(!JSON.stringify(sent).includes('never-send'));assert(BrainAgent.view(true).includes('&lt;img src=x&gt;'));assert(!BrainAgent.view(true).includes('<img src=x>'));
- BrainAgent.reset();assert(!BrainAgent.view(true).includes('&lt;img src=x&gt;'));
+ assert.equal(sent.length,1);assert(!JSON.stringify(sent).includes('never-send'));assert(BrainAgent.snapshot().pilotResult.includes('<img src=x>'));
+ BrainAgent.reset();assert.equal(BrainAgent.snapshot().pilotResult,null);
 }finally{globalThis.fetch=oldFetch}
 console.log('PASS Gemini fixture route: default-off, same-origin, preset-only, verified allowlisted owner, owner role, quota, no real DB snapshot, masked synthetic links, UI consent, escaped result, session clear.');

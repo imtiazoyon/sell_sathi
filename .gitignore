@@ -23,3 +23,4 @@ node_modules/
 
 # Generated React bundle (run npm run build:typed)
 web/modules/controller/typed/home-sales-react.js
+web/modules/controller/typed/brain-agent-react.js

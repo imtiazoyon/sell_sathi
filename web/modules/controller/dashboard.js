@@ -19,7 +19,7 @@ import {
   aiInstructions
 } from './business-views.js';
 import { inbox } from './inbox-views.js';
-import { initAgent, agent } from './owner-agent.js';
+import { initAgent, agent, mountOwnerAgent, unmountOwnerAgent } from './owner-agent.js';
 import { writeRoute, drainRoute } from './router.js';
 import { controllerState } from './state.js';
 import { loadAiUsage } from '../../ai-usage.js';
@@ -157,6 +157,7 @@ export function render() {
       )
     );
   unmountHomeSales();
+  unmountOwnerAgent();
   $('content').innerHTML = {
     home,
     agent,
@@ -177,6 +178,7 @@ export function render() {
     'local-orders': localOrders
   }[controllerState.page]();
   if (controllerState.page === 'home') mountHomeSales(MarketState.data);
+  if (controllerState.page === 'agent') mountOwnerAgent();
   if (controllerState.page === 'settings') {
     bindStaffSettings();
     bindBackupSettings(() => controllerState.dash?.role === 'owner' && MarketProducts.connected());

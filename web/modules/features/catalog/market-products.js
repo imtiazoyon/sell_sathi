@@ -1,3 +1,4 @@
+import {BrainAgent} from '../../../brain-agent.js?v=controller-phase1';
 import {
   activeStore,
   availableStores,
@@ -52,6 +53,8 @@ let scope = null,
   limit = 20,
   draft = null;
 function clearData() {
+  BrainAgent.reset();
+  BrainAgent.unmount();
   clearCouponState();
   resetAnalytics();
   state.role = null;
@@ -493,7 +496,7 @@ async function agentCredential() {
     storeId: source
   };
 }
-async function approveAgent(proposal) {
+async function approveAgent(proposal,guard) {
   const before = await agentCredential();
   const allowed = [
     'product_add',
@@ -529,7 +532,8 @@ async function approveAgent(proposal) {
     current.ownerUid !== before.ownerUid ||
     current.ownerEmail !== before.ownerEmail ||
     current.storeId !== before.storeId ||
-    scope !== String(current.shop)
+    scope !== String(current.shop) ||
+    (guard && (!guard.isCurrent() || guard.identity.shop !== String(current.shop) || guard.identity.ownerUid !== current.ownerUid || guard.identity.ownerEmail !== current.ownerEmail || guard.identity.storeId !== current.storeId))
   )
     throw Error('Market owner connection changed.');
   const { action, key, data, old } = proposal;

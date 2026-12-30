@@ -71,3 +71,24 @@ totals and Chromium owner approval with disposable local SQL. No direct
 database writer or external provider API was introduced by the brain.
 Controller web UI and native app migration are still incomplete. This branch
 is development only and has no production Wrangler configuration.
+
+## Stage 10 — Controller Owner Agent screen and conversation state
+
+The live-rendered owner Agent markup is replaced by a React component in
+`src/ui/brain-agent.tsx`; the compatibility entry now exports the generated
+TypeScript/React module. The existing dashboard mounts/unmounts it and its
+delegated forms and buttons retain the same routes. One typed conversation
+state owns the message history, a validated approval-only proposal, the
+synthetic Gemini test, and connection transitions. Reset, shop changes and
+Market disconnect invalidate pending results even if the next shop ID is
+identical; approval also checks the original verified owner/store identity
+and current proposal before the existing guarded RPC executes. Separate
+project tokens and fixed adult-consented synthetic scenarios stay unchanged.
+React renders model replies and proposal descriptions as text, never HTML.
+
+The generated bundle is reproducible with `npm run build:typed` and is not
+checked into Git. Use `npm run test:migration` and
+`MARKET_SOURCE=/path/to/market-web COMMERCE_CHROMIUM=/path/to/chromium npm run test:migration:browser`
+with the local fixtures. No provider request, real customer record, production
+configuration, or APK was changed. Inbox and other browser views are still
+legacy; this milestone is not a complete migration.

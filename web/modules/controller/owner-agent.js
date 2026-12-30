@@ -9,6 +9,7 @@ import { MarketProducts } from '../../market-products.js?v=controller-phase4';
 
 export function resetAgent() {
   BrainAgent.reset();
+  BrainAgent.unmount();
   controllerState.agentMessages = [];
   controllerState.agentShop = null;
   controllerState.agentSnapshot = null;
@@ -32,17 +33,24 @@ export async function refreshAgent() {
 
 export function agent() {
   initAgent();
-  BrainAgent.configure(controllerState.shop.id);
+  if (controllerState.dash.role === 'owner' && activeStore().ownerAI && MarketProducts.connected()) BrainAgent.configure(controllerState.shop.id);
+  else BrainAgent.reset();
   return (
     '<div class="stack">' +
     (controllerState.dash.role === 'owner'
       ? activeStore().ownerAI
-        ? BrainAgent.view(MarketProducts.connected())
+        ? '<div data-brain-react></div>'
         : '<section class="panel"><h2>Owner Agent</h2><p>এই Website-এর AI এখনও সংযুক্ত নয়। অন্য Website-এর AI দিয়ে পরিবর্তন করা যাবে না।</p></section>'
       : '<section class="panel"><h2>Owner Agent</h2><p>এই Agent শুধু দোকানের মালিক ব্যবহার করতে পারবেন।</p></section>') +
     '</div>'
   );
 }
+
+export function mountOwnerAgent() {
+  const host=document.querySelector('[data-brain-react]');
+  if(host) BrainAgent.mount(host,MarketProducts.connected());
+}
+export const unmountOwnerAgent=BrainAgent.unmount;
 
 export async function askAgent(q) {
   initAgent();
