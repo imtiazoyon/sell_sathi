@@ -6,11 +6,12 @@ import { controllerState } from './state.js';
 import { aiUsageView } from '../../ai-usage.js';
 import { backupSettings } from '../../backup-settings.js';
 import { staffSettings } from '../../staff-management.js';
-import { restockView } from '../../restock-analysis.js';
+import { restockView,mountRestockView,unmountRestock } from '../../restock-analysis.js';
 import { financeView,mountFinanceView,unmountFinanceView } from '../../controller-finance.js';
 import { storeSettingsView } from '../../market-control/modules/store-connections.js';
 import { maintenanceView } from '../../market-control/modules/settings.js';
-import { activeStore } from '../../market-control/modules/config.js';
+import {subject} from '../../market-control/modules/auth-storage.js';
+import { activeStore,storeGeneration } from '../../market-control/modules/config.js';
 import { aiInstructionsView } from '../../ai-instructions.js';
 import { couponAdminView as marketCouponView } from '../../market-control/modules/coupons.js';
 import { analyticsView as marketAnalyticsView,mountAnalytics,unmountAnalytics } from '../../market-control/modules/analytics.js';
@@ -39,13 +40,20 @@ export {unmountHome,unmountAnalytics};
 
 export function restock() {
   return controllerState.dash.role === 'owner' && MarketProducts.connected()
-    ? restockView(MarketState.data, String(controllerState.shop.id) + ':' + MarketState.data.email)
+    ? restockView()
     : '<section class="panel"><h2>Restock বিশ্লেষণ</h2><p>সংযুক্ত Market পরিচালনার জন্য মালিকের যাচাইকৃত অ্যাকাউন্ট প্রয়োজন।</p>' +
         (controllerState.dash.role === 'owner'
           ? '<button data-market-open>Connect Market</button>'
           : '') +
         '</section>';
 }
+
+export function mountBusinessRestock(host){
+ if(controllerState.dash?.role==='owner'&&MarketProducts.connected()){
+  mountRestockView(host,MarketState.data,JSON.stringify([controllerState.shop.id,activeStore().id,storeGeneration(),MarketState.data.email,subject(controllerState.session?.access_token||'')]));
+ }
+}
+export {unmountRestock};
 
 export function aiUsage() {
   return controllerState.dash.role === 'owner'

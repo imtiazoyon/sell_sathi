@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {buildRestock,restockView,resetRestock,handleRestockClick,handleRestockSearch} from '../web/restock-analysis.js';
+import {buildRestock} from '../web/restock-analysis.js';
+import {initialRestock,scopeRestock,filterRestock,restockClick,restockSearch} from '../web/modules/controller/typed/restock-react.js';
 const now='2026-12-26T01:00:00Z';
 const products=[
  {id:1,title:'<Dangerous SKU>',category:'sample',stock:3,active:true},
@@ -44,11 +45,16 @@ assert.equal(a.series.length,7);assert.equal(a.series[0].units,18);assert.equal(
 assert.equal(buildRestock({products,orders,audit},30,now).totalUnits,53);
 assert.equal(buildRestock({},90,now).series.length,90);
 assert.equal(buildRestock({products:[],orders:[]},7,now).products.length,0);
-const snap={products,orders,audit};
-resetRestock();let html=restockView(snap,'first');
-assert(html.includes('&lt;Dangerous SKU&gt;'));assert(!html.includes('<Dangerous SKU>'));assert(html.includes('কোনো চাহিদার পূর্বাভাস'));assert(html.includes('অসম্পূর্ণ দিন'));
-let render=()=>{html=restockView(snap,'first')};
-assert(handleRestockClick({restockFilter:'low'},render));assert(html.includes('No history'));assert(!html.includes('High pace'));
-assert(handleRestockSearch({dataset:{form:'restock-search'}},new Map([['q','Nothing']]),render));assert(html.includes('কোনো পণ্য নেই'));
-assert(restockView(snap,'other').includes('High pace'));assert(restockView(null,'other').includes('পূর্ণ ডেটা পাওয়া যায়নি'));
-console.log('PASS restock: Dhaka closed days & partial today, prior window, true payment dates, legacy audit only, unknown/future/ambiguous, refunds/returns/unpaid, SKU scope, invalid units, review-only signals, safe rendering and scoped filters.');
+let ui=initialRestock('first');
+ui=restockClick(ui,{restockFilter:'low'});
+assert.deepEqual(filterRestock(a,ui).map(p=>p.id),[2]);
+ui=restockSearch(ui,'Nothing');assert.equal(filterRestock(a,ui).length,0);
+ui=scopeRestock(ui,'other');assert.equal(ui.query,'');assert.equal(ui.days,30);assert.equal(ui.selected,null);assert.equal(ui.limit,20);assert.equal(filterRestock(a,ui).length,5);
+assert.equal(restockClick(ui,{restockProduct:'-1'}),null);
+assert.equal(restockClick(ui,{restockDays:'15'}),null);
+ui=restockClick(ui,{restockProduct:'7'});assert.equal(ui.selected,7);
+ui=restockClick(ui,{restockMore:''});assert.equal(ui.limit,40);
+ui=restockClick(ui,{restockDays:'90'});assert.equal(ui.limit,20);assert.equal(ui.days,90);
+assert.equal(restockSearch(ui,'a'.repeat(200)).query.length,120);
+assert.throws(()=>buildRestock({},7,'invalid'),/Invalid analysis date/);
+console.log('PASS restock: Dhaka closed days & partial today, prior window, true payment dates, legacy audit only, unknown/future/ambiguous, refunds/returns/unpaid, SKU scope, invalid units, review-only signals, scoped filters. Actual React DOM covered in controller-restock-browser.');

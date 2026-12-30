@@ -7,7 +7,7 @@ import { clearPhotos, loadPhotos } from './photos.js';
 import { localProducts, localOrders } from './local-data-views.js';
 import {
   home, mountBusinessHome, unmountHome, mountBusinessAnalytics, unmountAnalytics,
-  restock,
+  restock,mountBusinessRestock,unmountRestock,
   aiUsage,
   finance, mountBusinessFinance, unmountFinanceView,
   analytics,
@@ -116,7 +116,7 @@ export const titles = {
 };
 
 export function disposeDashboardViews(){
- unmountHomeSales();unmountHome();unmountAnalytics();unmountFinanceView();
+ unmountHomeSales();unmountHome();unmountAnalytics();unmountFinanceView();unmountRestock();
  unmountOwnerAgent();unmountInboxViews();
 }
 export function render() {
@@ -182,6 +182,7 @@ export function render() {
   }[controllerState.page]();
   if(controllerState.page==='home'){mountBusinessHome($('content'));mountHomeSales(MarketState.data);}
   if(controllerState.page==='analytics')mountBusinessAnalytics($('content'));
+  if(controllerState.page==='restock')mountBusinessRestock($('content'));
   if(controllerState.page==='finance')mountBusinessFinance($('content'));
   if (controllerState.page === 'inbox' || controllerState.page === 'settings') mountInboxViews();
   if (controllerState.page === 'agent') mountOwnerAgent();

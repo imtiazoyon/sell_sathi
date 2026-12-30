@@ -162,6 +162,12 @@ try{
  await p.setViewportSize({width:390,height:844});await click(p,'[data-analytics-days="90"]');assert.equal(await p.locator('.analytics-bar').count(),90);
  await click(p,'[data-page=home]');assert.equal(await p.locator('.analytics-panel').count(),0);assert.equal(await p.locator('[data-home-sales-days="90"]').getAttribute('aria-pressed'),'true');
 
+ await click(p,'[data-go=restock]');await p.locator('.restock-panel').waitFor();
+ await click(p,'[data-restock-days="7"]');
+ await p.locator('[data-form=restock-search] [name=q]').fill('First independent 1');
+ await click(p,'[data-form=restock-search] button');
+ await click(p,'[data-restock-product="1"]');
+ assert(await p.locator('#restock-detail').isVisible());
  // Navigation entry differs by app version; backend chat must remain scoped.
  assert((await rpc('a','market_chat_list',{},ownerA)).some(x=>x.preview==='First-only sample conversation'));
  await click(p,'[data-page=settings]');await click(p,'[data-go=websites]');await click(p,'[data-store-select=sample-b]');
@@ -180,6 +186,12 @@ try{
  assert.equal(a.stock,10);assert.equal(b.stock,7);
  await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').innerText(),'৪৯৮');assert.equal(await p.locator('.sales-chart-empty').count(),1);assert.equal((await chartIds()).length,0);
  await click(p,'[data-go=analytics]');await p.getByText('No dated, paid product sales in this period.').waitFor();assert.equal(await p.locator('.analytics-bar').count(),30);
+ await click(p,'[data-page=home]');await click(p,'[data-go=restock]');
+ assert.equal(await p.locator('[data-restock-days="30"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await p.locator('[data-form=restock-search] [name=q]').inputValue(),'');
+ assert.equal(await p.locator('#restock-detail').count(),0);
+ assert(!(await p.locator('.restock-panel').innerText()).includes('First independent'));
+ assert((await p.locator('.restock-panel').innerText()).includes('Second independent'));
  await click(p,'[data-page=agent]');assert.equal(await p.locator('[data-form=brain-query]').count(),0);
  assert.equal(aiCalls,0);
  await p.reload();await p.locator('[data-active-store=sample-b]').waitFor();assert.equal(await p.locator('[data-form=brain-query]').count(),0);

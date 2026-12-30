@@ -157,6 +157,8 @@ try{
  await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button:not(.password-eye)');
  await click(s,'[data-page=home]');await click(s,'[data-go=restock]');await s.locator('.restock-panel').waitFor();
  assert.equal(await s.locator('#nav [data-page]').count(),5);
+ assert(await s.getByText('কোনো চাহিদার পূর্বাভাস',{exact:false}).isVisible());
+ assert(await s.getByText('আজ (অসম্পূর্ণ দিন)',{exact:true}).isVisible());
  assert(!(await s.locator('.restock-panel').innerText()).includes('Private sample recipient'));
  assert(!(await s.locator('.restock-panel').innerText()).includes('01700000000'));
  assert(!(await s.locator('.restock-panel').innerText()).includes('Isolated private SKU'));

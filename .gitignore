@@ -28,3 +28,4 @@ web/modules/controller/typed/controller-inbox-react.js
 web/modules/controller/typed/controller-business-react.js
 web/modules/controller/typed/market-analytics-model.js
 web/modules/controller/typed/finance-react.js
+web/modules/controller/typed/restock-react.js
