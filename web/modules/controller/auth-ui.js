@@ -6,18 +6,8 @@ import { routeFromHash, writeRoute } from './router.js';
 import { controllerState } from './state.js';
 import { resetAnalytics } from '../../market-control/modules/analytics.js';
 
-export function authMessage(err, mode) {
-  if (err.status === 429 || err.code === 'over_email_send_rate_limit')
-    return 'অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।';
-  if (err.code === 'email_not_confirmed')
-    return 'ইমেইল এখনো যাচাই হয়নি। ইনবক্সে যাচাই লিংক দেখুন।';
-  if (err.code === 'email_address_not_authorized')
-    return 'এই ফ্রি পরীক্ষায় শুধু অনুমোদিত প্রজেক্ট ইমেইলে বার্তা পাঠানো যায়।';
-  if (mode === 'signin' && (err.status === 400 || err.status === 401))
-    return 'ইমেইল বা পাসওয়ার্ড সঠিক নয়। আবার চেষ্টা করুন।';
-  if (err.code === 'weak_password') return 'আরও শক্তিশালী পাসওয়ার্ড দিন।';
-  return 'কাজটি করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।';
-}
+import {authMessage,parseAuthCallback} from './typed/main-session-runtime.js';
+export {authMessage};
 
 export function switchMode(signingUp) {
   const submit = $('auth-submit'),
@@ -188,18 +178,14 @@ export function bindAuthUI() {
 }
 
 export function bootstrapAuth() {
-  const hash = new URLSearchParams(location.hash.slice(1));
-  if (hash.get('error')) {
+  const callback=parseAuthCallback(location.hash);
+  if (callback.kind==='error') {
     if (controllerState.recoveryMode || !controllerState.session) clearAuth();
     history.replaceState(null, '', location.pathname + location.search);
     note('লিংকটি মেয়াদোত্তীর্ণ বা ব্যবহার করা হয়েছে। আবার অনুরোধ করুন।');
-  } else if (hash.get('access_token') && hash.get('refresh_token')) {
-    markRecovery(hash.get('type') === 'recovery');
-    setSession({
-      access_token: hash.get('access_token'),
-      refresh_token: hash.get('refresh_token'),
-      expires_in: Number(hash.get('expires_in')) || 3600
-    });
+  } else if(callback.kind==='session') {
+    markRecovery(callback.recovery);
+    setSession(callback.data);
     controllerState.page = 'home';
     controllerState.channel = 'website';
     history.replaceState(null, '', location.pathname + location.search);

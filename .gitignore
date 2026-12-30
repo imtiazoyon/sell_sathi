@@ -47,3 +47,8 @@ web/modules/controller/typed/admin-coupons-react.js
 web/modules/controller/typed/website-settings-react.js
 
 web/modules/controller/typed/own-shop-react.js
+
+web/modules/controller/typed/auth-storage.js
+web/modules/controller/typed/main-session-runtime.js
+
+web/modules/controller/typed/controller-router-runtime.js
