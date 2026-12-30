@@ -89,3 +89,7 @@ real integration, installation or production deployment is changed.
 ## Stage 53 — native Agent, Notifications and Restock screens
 - Kotlin controls the actual native XML screen lifecycle, text, filters, selected date intervals, owner proposal confirmation, notification navigation, and bounded verified API read/write callbacks. Existing views, role boundaries and service endpoints remain unchanged.
 - Complete unsigned SDK35 build, all existing JVM suites, exact nonprivate Java ABI comparison, DEX, four ABI, microphone/network permissions and alignment checks pass. No hardware UI, signed installation, real AI request or hosted data test has occurred.
+
+## Stage 58 — native Home, Orders and Automation
+- Kotlin owns the actual native Home dashboard/date range chart, Orders list and masked details/confirmed transitions, and original-shop Automation screen and guarded rule actions. Existing XML, data boundaries, owner authorization, request keys and sample-only behavior remain.
+- Full unsigned SDK35 build, existing JVM suites, nonprivate JVM descriptors, DEX, four ABIs, permissions and alignment checks pass. Real handset UI, signed APK installation, actual transactions and hosted actions remain outside this QA build.
