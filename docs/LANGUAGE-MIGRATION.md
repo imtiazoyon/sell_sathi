@@ -40,3 +40,33 @@ existing twelve JVM suites and exact transport route check. Manual build
 compiles Kotlin first with the existing Java API/analytics source signatures,
 then the Java screens. No signed APK, physical device/audio validation,
 service activation or production mutation is part of this stage.
+
+## Stage 14 — Controller native business policies
+
+Six more Java implementations are actual Kotlin source:
+`AutomationSnapshot`, `FinancePolicy`, `RestockAnalysis`,
+`CatalogDraft`, `NativeAnalytics`, and `RequestKey`. Their existing Java
+static/instance methods, exposed constants, checked exceptions and nested
+data fields retain their JVM contracts. Java callers and the XML screens
+remain the same. The build resolves the Java ControllerApi and CatalogSheet
+signatures before emitting Kotlin/Java classes.
+
+Original-shop automation retains the verified owner-only rule and bounded
+Bangla threshold; Market finance retains exact decimal validation and
+unknown-cost handling. Closed Bangladesh date windows do not treat today's
+partial orders, ambiguous or future payment times, refund or undated orders
+as closed sales. Analytics retains the previous paid-sample chart and tie
+ordering. Bulk preview keeps exact current SKU/revision/expected stock,
+read-only preview lists, detached payload, field/row limits and formula-like
+text rejection. Existing operation fingerprints reuse their UUID on an
+uncertain response and generate a new one on change or clear.
+
+`ControllerBusinessInteropTest.java` exercises the same Java caller against
+the Stage 9 compiled classes and the new Kotlin implementation. JVM
+non-private methods/fields and constructor descriptors were checked across
+the six classes and their nested data/enum classes. The full existing
+policy tests and unsigned SDK35 build are required acceptance checks.
+The bounded CatalogSheet parser, authenticated RecoveryBackup format,
+SessionVault, HTTP transport, ControllerApi, Android screens and voice
+runtime are not converted in this slice. No key, signer, hosted record,
+real integration, installation or production deployment is changed.
