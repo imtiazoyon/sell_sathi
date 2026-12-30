@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {createBackupRuntime} from '../web/modules/controller/typed/backup-settings-react.js';
+import {validateSnapshot,encryptSnapshot,decryptSnapshot,maxBackupFileBytes} from '../web/backup-crypto.js';
+const profile={language:'bn',tone:'natural',detail:'balanced',layout:'spacious',next_step:'as_needed'},at='2026-12-30T00:00:00Z';
+const product={id:1,title:'বাংলা sample',category:'Sample',price:100,stock:3,rating:0,discount:0,description:'sample only',active:true,deleted_at:null,revision:1,variant_family:null,variant_size:null,variant_color:null};
+const order={id:'1',status:'confirmed',paid:true,total:200,created_at:at,payment_method:'cod_preview',fulfillment_version:1,fulfillment_status:'delivered',delivery_fee:60,refund_status:'none',coupon_code:null,discount_amount:0,source_channel:'website'};
+const item={order_id:'1',product_id:1,title:product.title,quantity:2,price:100,variant_family:null,variant_size:null,variant_color:null};
+const fixture={format:'salessathi.market.recovery',version:1,exported_at:at,workspace:'00000000-0000-4000-8000-000000000001',products:[product],orders:[order],items:[item],costs:[{product_id:1,unit_cost:20.5,revision:1,updated_at:at}],order_costs:[{order_id:'1',product_id:1,unit_cost:20.5,captured_at:at}],expenses:[{expense_date:at,category:'other',amount:10,created_at:at,voided_at:null}],coupons:[],ai_instructions:{owner:profile,customer:profile,revision:1}};
+assert.deepEqual(validateSnapshot(fixture),{exportedAt:at,products:1,activeProducts:1,stock:3,orders:1,items:1,expenses:1,coupons:0});
+for(const bad of [{...fixture,owner_email:'private'},{...fixture,workspace:'invalid'},{...fixture,products:[{...product,image:'private'}]},{...fixture,products:[product,product]},{...fixture,items:[{...item,product_id:9}]},{...fixture,orders:[{...order,total:201}]},{...fixture,expenses:[{...fixture.expenses[0],description:'private'}]},{...fixture,ai_instructions:{...fixture.ai_instructions,owner:{...profile,prompt:'private'}}}])assert.throws(()=>validateSnapshot(bad));
+const pass='synthetic-passphrase-only';
+if(process.env.BACKUP_BASELINE){
+ const legacy=await import(process.env.BACKUP_BASELINE);
+ assert.deepEqual(legacy.validateSnapshot(fixture),validateSnapshot(fixture));
+ assert.deepEqual(await decryptSnapshot(await legacy.encryptSnapshot(fixture,pass),pass),fixture);
+ assert.deepEqual(await legacy.decryptSnapshot(await encryptSnapshot(fixture,pass),pass),fixture);
+ console.log('PASS original v1 and strict TypeScript backup bidirectional interoperability.');
+}
+const encrypted=await encryptSnapshot(fixture,pass);assert.deepEqual(await decryptSnapshot(encrypted,pass),fixture);
+assert(!encrypted.includes(pass));assert(!encrypted.includes(product.title));
+const header=JSON.parse(encrypted);assert.equal(header.iterations,600000);assert.equal(header.cipher,'AES-256-GCM');
+await assert.rejects(()=>decryptSnapshot(encrypted,'wrong-passphrase-test'));
+await assert.rejects(()=>decryptSnapshot(JSON.stringify({...header,iterations:1}),pass));
+await assert.rejects(()=>decryptSnapshot(JSON.stringify({...header,data:(header.data[0]==='A'?'B':'A')+header.data.slice(1)}),pass));
+await assert.rejects(()=>decryptSnapshot('x'.repeat(maxBackupFileBytes+1),pass));
+let scope='A',visible=true,calls=0,downloads=[],updates=[],gate=null;
+const runtime=createBackupRuntime({context:()=>scope,visible:()=>visible,cryptoAvailable:()=>true,update:v=>updates.push(v),snapshot:async guard=>{if(gate)await gate;if(!guard())throw Error('stale');calls++;return fixture},download:(data,name)=>downloads.push({data,name})});
+const form=(data)=>{const d=new FormData();for(const [k,v] of Object.entries(data))d.set(k,v);return d};
+await runtime.submit('export',form({passphrase:pass,confirm:'different',ack:'on'}));assert.equal(calls,0);
+await runtime.submit('export',form({passphrase:pass,confirm:pass,ack:'on'}));assert.equal(calls,1);assert.equal(downloads.length,1);assert.deepEqual(await decryptSnapshot(downloads[0].data,pass),fixture);
+await runtime.submit('verify',form({file:new File([encrypted],'test.ssbackup'),passphrase:pass}));assert.equal(calls,1);assert(runtime.view().status.includes('যাচাই সফল'));assert(!JSON.stringify(updates).includes(pass));
+let resume;gate=new Promise(r=>resume=r);const stale=runtime.submit('export',form({passphrase:pass,confirm:pass,ack:'on'}));visible=false;runtime.hidden();visible=true;resume();await stale;assert.equal(downloads.length,1);
+gate=new Promise(r=>resume=r);const changed=runtime.submit('export',form({passphrase:pass,confirm:pass,ack:'on'}));scope='B';runtime.invalidate();resume();await changed;assert.equal(downloads.length,1);
+console.log('PASS typed recovery: exact privacy allowlist, relationship checks, encrypted roundtrip, wrong password/header/tamper/size, confirmation, local-only verify, hidden/store request invalidation.');

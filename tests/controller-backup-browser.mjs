@@ -40,7 +40,7 @@ await mainDb.exec('set role authenticated');await mainDb.query("select set_confi
 const shop=(await mainDb.query("select public.ss_create_shop('Main shop') as v")).rows[0].v;
 await mainDb.exec('reset role');await mainDb.query("insert into salessathi.shop_members(shop_id,user_id,role) values($1,$2,'staff')",[shop,mainStaff]);
 const names={main:{ss_shops:[],ss_dashboard:['p_shop'],ss_agent_snapshot:['p_shop']},market:{controller_backup_snapshot:[],controller_finance_report:['p_days'],controller_cost_save:['p_product','p_revision','p_cost'],controller_expense_add:['p_key','p_date','p_category','p_description','p_amount'],controller_expense_void:['p_id'],market_ai_instructions_save:['p_revision','p_owner','p_customer'],market_ai_due_claim:['p_secret'],market_ai_due_complete:['p_thread','p_message','p_reply','p_secret'],account_product_variant:['p_id','p_revision','p_family','p_size','p_color','p_key'],account_coupons:[],account_coupon_save:['p_data','p_key'],account_coupon_quote:['p_code','p_items'],market_demo_reviews:['p_product_id'],market_engagement_state:['p_product_id'],market_wishlist_set:['p_product_id','p_saved'],market_wishlist_list:[],market_demo_review_submit:['p_order_id','p_product_id','p_rating','p_feedback'],account_saved_addresses:[],account_saved_address_change:['p_action','p_id','p_revision','p_label','p_address'],account_snapshot:[],account_orders:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_history:['p_thread','p_before'],market_chat_send:['p_thread','p_text','p_key'],lab_public_catalog:[],market_ai_claim:['p_thread','p_message','p_secret'],market_ai_complete:['p_thread','p_message','p_reply','p_secret'],market_ai_complete_order:['p_thread','p_message','p_reply','p_secret','p_items'],account_agent_order:['p_action','p_data','p_expected','p_key'],market_chat_mark_read:['p_thread','p_through'],market_chat_customer_history:['p_thread'],market_notification_feed:[],market_chat_order_confirm:['p_draft','p_form','p_key']}};
-const queue={main:Promise.resolve(),market:Promise.resolve()};let issuedCross=0,mainWrites=0,errors=[],mainTransientFailure=false,transientRefreshFailure=false;
+const queue={main:Promise.resolve(),market:Promise.resolve()};let heldBackup=null,issuedCross=0,mainWrites=0,errors=[],mainTransientFailure=false,transientRefreshFailure=false;
 async function dbRpc(which,n,p,id){
  if(!Object.hasOwn(names[which],n)){if(which==='main')mainWrites++;throw Error('Unexpected RPC '+n);}
  const db=which==='main'?mainDb:marketDb;
@@ -108,7 +108,7 @@ async function makeContext(){
    if(endpoint.startsWith('rest/v1/rpc/')){
     const n=endpoint.split('/').at(-1);
     if(which==='main'&&n==='ss_dashboard'&&mainTransientFailure){mainTransientFailure=false;return response(route,503,{message:'Synthetic temporary network failure'});}
-    try{return response(route,200,await dbRpc(which,n,req.postDataJSON()||{},identity?.id));}
+    try{if(n==='controller_backup_snapshot'&&heldBackup){const h=heldBackup;heldBackup=null;h.enter();await h.gate;}return response(route,200,await dbRpc(which,n,req.postDataJSON()||{},identity?.id));}
     catch(e){return response(route,403,{message:e.message});}
    }
    return response(route,404,{message:'Unknown endpoint'});
@@ -193,7 +193,7 @@ try{
  // passphrase. Route interception ensures no credentials or backup secrets
  // leave the synthetic host and no private fields enter the downloaded file.
  const p=await makeContext();await mainLogin(p,owner);await click(p,'[data-market-open]');await p.locator('[data-form=market-connect] [name=password]').fill(pass);await click(p,'[data-form=market-connect] button:not(.password-eye)');await click(p,'[data-page=settings]');
- const f=p.locator('[data-backup-form=export]');await f.locator('[name=passphrase]').fill(secret);await f.locator('[name=confirm]').fill(secret);await f.locator('[name=ack]').check();
+ const f=p.locator('[data-backup-form=export]');assert.equal(await p.locator('[data-backup-react] #controller-backup').count(),1);await f.locator('[name=passphrase]').fill(secret);await f.locator('[name=confirm]').fill(secret);await f.locator('[name=ack]').check();
  const downloadPromise=p.waitForEvent('download');await f.locator('button:not(.password-eye)').click();const download=await downloadPromise;
  const filename=await download.path();const payload=fs.readFileSync(filename,'utf8');
  assert(!payload.includes(secret));assert(!payload.includes('Synthetic product'));assert(!payload.includes('PRIVATE'));
@@ -205,6 +205,19 @@ try{
  await v.locator('[name=file]').setInputFiles(filename);await v.locator('[name=passphrase]').fill(secret);await v.locator('button:not(.password-eye)').click();
  await p.locator('[data-backup-status]').getByText(/যাচাই সফল/).waitFor();
  for(const width of [320,390,1280]){await p.setViewportSize({width,height:860});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),String(width))}
+ // A response held until after hide/foreground must not create a stale download.
+ await p.setViewportSize({width:390,height:844});
+ let enter,release;const reached=new Promise(r=>enter=r),gate=new Promise(r=>release=r);
+ heldBackup={enter,gate};
+ await f.locator('[name=passphrase]').fill(secret);await f.locator('[name=confirm]').fill(secret);await f.locator('[name=ack]').check();
+ await f.locator('button[type=submit]').click();await reached;
+ await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});
+ await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'))});
+ const responseDone=p.waitForResponse(r=>r.url().includes('/controller_backup_snapshot'));
+ const noDownload=p.waitForEvent('download',{timeout:3000}).catch(()=>null);
+ release();await responseDone;assert.equal(await noDownload,null);
+ assert.equal(await f.locator('[name=passphrase]').inputValue(),'');
+ assert(!(await p.locator('[data-backup-status]').innerText()).includes('Encrypted file তৈরি হয়েছে'));
  const staffPage=await makeContext();await mainLogin(staffPage,staff);await click(staffPage,'[data-page=settings]');assert.equal(await staffPage.locator('#controller-backup').count(),0);
  const after=await snapshot();delete data.exported_at;delete after.exported_at;assert.deepEqual(after,data,'backup read only');
  assert.equal(issuedCross,0);assert.equal(mainWrites,0);assert.deepEqual(errors,[]);

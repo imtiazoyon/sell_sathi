@@ -23,7 +23,7 @@ import { initAgent, agent, mountOwnerAgent, unmountOwnerAgent } from './owner-ag
 import { writeRoute, drainRoute } from './router.js';
 import { controllerState } from './state.js';
 import { loadAiUsage } from '../../ai-usage.js';
-import { bindBackupSettings } from '../../backup-settings.js';
+import { bindBackupSettings,disposeBackupSettings } from '../../backup-settings.js';
 import { bindStaffSettings,disposeStaffSettings } from '../../staff-management.js';
 import { bulkCatalogView,mountBulkCatalog,unmountBulk } from '../../bulk-catalog.js';
 import { loadFinance } from '../../controller-finance.js';
@@ -116,7 +116,7 @@ export const titles = {
 };
 
 export function disposeDashboardViews(){
- unmountHomeSales();unmountHome();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();disposeStaffSettings();
+ unmountHomeSales();unmountHome();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();disposeStaffSettings();disposeBackupSettings();
  unmountOwnerAgent();unmountInboxViews();
 }
 export function render() {

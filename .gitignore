@@ -33,3 +33,5 @@ web/modules/controller/typed/bulk-catalog-react.js
 web/modules/controller/typed/catalog-sheet-model.js
 web/modules/controller/typed/staff-management-react.js
 web/modules/controller/typed/staff-portal-react.js
+web/modules/controller/typed/backup-settings-react.js
+web/modules/controller/typed/backup-crypto-model.js
