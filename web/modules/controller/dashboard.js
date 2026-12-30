@@ -24,7 +24,7 @@ import { writeRoute, drainRoute } from './router.js';
 import { controllerState } from './state.js';
 import { loadAiUsage } from '../../ai-usage.js';
 import { bindBackupSettings } from '../../backup-settings.js';
-import { bindStaffSettings } from '../../staff-management.js';
+import { bindStaffSettings,disposeStaffSettings } from '../../staff-management.js';
 import { bulkCatalogView,mountBulkCatalog,unmountBulk } from '../../bulk-catalog.js';
 import { loadFinance } from '../../controller-finance.js';
 import { storeContextView } from '../../market-control/modules/store-connections.js';
@@ -116,7 +116,7 @@ export const titles = {
 };
 
 export function disposeDashboardViews(){
- unmountHomeSales();unmountHome();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();
+ unmountHomeSales();unmountHome();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();disposeStaffSettings();
  unmountOwnerAgent();unmountInboxViews();
 }
 export function render() {

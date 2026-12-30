@@ -39,7 +39,7 @@ await mainDb.exec('set role authenticated');await mainDb.query("select set_confi
 const shop=(await mainDb.query("select public.ss_create_shop('Main shop') as v")).rows[0].v;
 await mainDb.exec('reset role');await mainDb.query("insert into salessathi.shop_members(shop_id,user_id,role) values($1,$2,'staff')",[shop,mainStaff]);
 const names={main:{ss_shops:[],ss_dashboard:['p_shop'],ss_agent_snapshot:['p_shop']},market:{account_product_variant:['p_id','p_revision','p_family','p_size','p_color','p_key'],account_coupons:[],account_coupon_save:['p_data','p_key'],account_coupon_quote:['p_code','p_items'],market_demo_reviews:['p_product_id'],market_engagement_state:['p_product_id'],market_wishlist_set:['p_product_id','p_saved'],market_wishlist_list:[],market_demo_review_submit:['p_order_id','p_product_id','p_rating','p_feedback'],account_saved_addresses:[],account_saved_address_change:['p_action','p_id','p_revision','p_label','p_address'],account_snapshot:[],account_orders:[],account_action:['p_action','p_data','p_key'],market_chat_list:[],market_chat_history:['p_thread','p_before'],market_chat_send:['p_thread','p_text','p_key'],market_chat_mark_read:['p_thread','p_through'],market_chat_customer_history:['p_thread'],lab_public_catalog:[],market_ai_claim:['p_thread','p_message','p_secret'],market_ai_complete:['p_thread','p_message','p_reply','p_secret'],market_ai_complete_order:['p_thread','p_message','p_reply','p_secret','p_items'],account_agent_order:['p_action','p_data','p_expected','p_key'],market_ai_instructions_save:['p_revision','p_owner','p_customer'],market_notification_feed:[],market_chat_order_confirm:['p_draft','p_form','p_key'],controller_staff_owner_list:[],controller_staff_save:['p_email','p_inventory','p_orders','p_revision','p_user'],controller_staff_revoke:['p_user','p_revision'],controller_staff_portal:[]}};
-const queue={main:Promise.resolve(),market:Promise.resolve()};let issuedCross=0,mainWrites=0,errors=[],mainTransientFailure=false,transientRefreshFailure=false;
+const queue={main:Promise.resolve(),market:Promise.resolve()};let cancelNextStaffConfirm=false,issuedCross=0,mainWrites=0,errors=[],mainTransientFailure=false,transientRefreshFailure=false;
 async function dbRpc(which,n,p,id){
  if(!Object.hasOwn(names[which],n)){if(which==='main')mainWrites++;throw Error('Unexpected RPC '+n);}
  const db=which==='main'?mainDb:marketDb;
@@ -121,7 +121,7 @@ async function makeContext(){
   const contentType=file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html';
   return route.fulfill({status:200,body:data,contentType});
  });
- const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());return p;
+ const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>{if(cancelNextStaffConfirm&&d.type()==='confirm'){cancelNextStaffConfirm=false;return d.dismiss()}return d.accept()});return p;
 }
 const idle=p=>p.locator('body[aria-busy=true]').waitFor({state:'hidden'});
 async function click(p,s){await p.locator(s+':visible').first().click();await idle(p)}
@@ -145,13 +145,19 @@ try{
  await click(p,'[data-page=settings]');await p.locator('#staff-management').waitFor();
  await click(p,'[data-staff-load]');await p.locator('#staff-management [data-staff-form]').first().waitFor();
  const fresh=p.locator('#staff-management form[data-staff-form]').first();
- await fresh.locator('[name=email]').fill(staff);await fresh.locator('[name=inventory]').check();
+ await fresh.locator('[name=email]').fill(staff);
+ await fresh.locator('button.primary').click();
+ await p.locator('[data-staff-status]').getByText('অন্তত একটি অনুমতি নির্বাচন করুন।').waitFor();
+ assert.equal((await dbRpc('market','controller_staff_owner_list',{},marketOwner)).members.length,0);
+ await fresh.locator('[name=inventory]').check();
+ cancelNextStaffConfirm=true;await fresh.locator('button.primary').click();
+ assert.equal((await dbRpc('market','controller_staff_owner_list',{},marketOwner)).members.length,0);
  await fresh.locator('button.primary').click();
  await p.locator('#staff-management details summary').filter({hasText:staff}).waitFor();
  const member=p.locator('#staff-management details').filter({has:p.locator('summary').filter({hasText:staff})}).first();await member.locator('summary').click();
  assert.equal((await dbRpc('market','controller_staff_owner_list',{},marketOwner)).members[0].inventory_read,true);
  const s=await makeContext();await s.goto(root+'/staff-portal.html');
- await s.locator('#staff-login [name=email]').fill(staff);await s.locator('#staff-login [name=password]').fill(pass);await click(s,'#staff-login button');
+ await s.locator('#staff-login [name=email]').fill(staff);await s.locator('#staff-login [name=password]').fill(pass);await click(s,'#staff-login button[type=submit]');
  await s.locator('#staff-products').waitFor();assert.equal(await s.locator('#staff-products .row').count(),30);
  assert.equal(await s.getByText('অর্ডারের অবস্থা (সর্বশেষ ১০০)',{exact:true}).count(),0);
  await s.locator('#staff-query').fill('42');assert(await s.locator('#staff-products').getByText('#42 · Synthetic product 42',{exact:true}).isVisible());
@@ -164,8 +170,15 @@ try{
  await p.locator('#staff-management [data-staff-status]').filter({hasText:'সর্বশেষ তথ্য দেখাচ্ছে।'}).waitFor();
  await click(s,'#staff-refresh');await s.locator('#staff-login').waitFor();assert.equal(await s.locator('#staff-portal-data').innerText(),'');
  const audit=await dbRpc('market','controller_staff_owner_list',{},marketOwner);
+ await p.locator('#staff-management').getByText('Staff Activity Log (শেষ ১০০)',{exact:true}).click();
+ assert(await p.locator('#staff-management').getByText('অ্যাক্সেস বন্ধ',{exact:true}).isVisible());
+ await p.locator('#staff-management').getByText('Market action log (শেষ ১০০)',{exact:true}).click();
+ assert(!(await p.locator('#staff-management').innerText()).includes(addr.street));assert(!(await p.locator('#staff-management').innerText()).includes(addr.phone));
+ await p.evaluate(()=>window.dispatchEvent(new Event('market-store-change')));
+ assert.equal(await p.locator('#staff-management [data-staff-form]').count(),0);
+ assert(await p.locator('[data-staff-status]').getByText('Market সংযোগ বদলেছে। Settings আবার খুলুন।').isVisible());
  assert(audit.staff_events.some(a=>a.kind==='grant'));assert(audit.staff_events.some(a=>a.kind==='portal_read'));assert(audit.staff_events.some(a=>a.kind==='update'));assert(audit.staff_events.some(a=>a.kind==='revoke'));
- const b=await makeContext();await b.goto(root+'/staff-portal.html');await b.locator('#staff-login [name=email]').fill(buyer);await b.locator('#staff-login [name=password]').fill(pass);await click(b,'#staff-login button');assert.equal(await b.locator('#staff-portal-data').innerText(),'');
+ const b=await makeContext();await b.goto(root+'/staff-portal.html');await b.locator('#staff-login [name=email]').fill(buyer);await b.locator('#staff-login [name=password]').fill(pass);await click(b,'#staff-login button[type=submit]');assert.equal(await b.locator('#staff-portal-data').innerText(),'');
  assert.equal(issuedCross,0);assert.equal(mainWrites,0);assert.deepEqual(errors,[]);
  console.log('PASS Controller Staff browser: actual owner Settings grant/edit/revoke; independent verified staff portal; scopes and access refresh; nonstaff rejected; 320/390/1280 responsive; no cross-project tokens or main writes.');
 }finally{await browser.close();await mainDb.close();await marketDb.close();}

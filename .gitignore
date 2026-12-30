@@ -31,3 +31,4 @@ web/modules/controller/typed/finance-react.js
 web/modules/controller/typed/restock-react.js
 web/modules/controller/typed/bulk-catalog-react.js
 web/modules/controller/typed/catalog-sheet-model.js
+web/modules/controller/typed/staff-management-react.js
