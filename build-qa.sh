@@ -26,8 +26,9 @@ cd "$ROOT"
 unzip -q "$WEBRTC_AAR" -d "$OUT/webrtc"
 cp -r "$OUT/webrtc/jni/"* "$OUT/pack/lib/"
 NATIVE=app/src/main/java/com/salessathi/frontend/nativeapp/data
-"$KOTLIN_HOME/bin/kotlinc" -jvm-target 1.8 -classpath "$JSON_JAR" -d "$OUT/jvm" "$NATIVE/AudioRoutePolicy.kt" "$NATIVE/HumanCallPolicy.kt" "$NATIVE/InboxPolicy.java"
-java -jar "$ECJ_JAR" -source 1.8 -target 1.8 -proc:none -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" -encoding UTF-8 -d "$OUT/jvm" "$NATIVE/ControllerApi.java" "$NATIVE/SessionRecord.java" "$NATIVE/TransportPolicy.java" "$NATIVE/NativeAnalytics.java" "$NATIVE/MarketNotices.java" "$NATIVE/AutomationSnapshot.java" "$NATIVE/DashboardMetrics.java" "$NATIVE/CatalogSheet.java" "$NATIVE/CatalogDraft.java" "$NATIVE/OrderPolicy.java" "$NATIVE/CouponPolicy.java" "$NATIVE/FinancePolicy.java" "$NATIVE/RestockAnalysis.java" "$NATIVE/InboxPolicy.java" "$NATIVE/RecoveryBackup.java" "$NATIVE/StaffPolicy.java" tests/android/NativeControllerApiTest.java tests/android/NativeAnalyticsTest.java app/src/main/java/com/salessathi/frontend/nativeapp/ui/ControllerNavigation.java tests/android/ControllerNavigationTest.java tests/android/SessionSecurityTest.java tests/android/Phase4DashboardTest.java tests/android/CatalogSheetTest.java tests/android/OrderCouponTest.java tests/android/FinanceRestockTest.java tests/android/InboxPolicyTest.java tests/android/ControllerCallPolicyTest.java tests/android/SecurityBackupTest.java tests/android/IntegrationTransportTest.java
+mapfile -d '' -t KOTLIN_SOURCES < <(find app/src/main/java -name '*.kt' -print0)
+"$KOTLIN_HOME/bin/kotlinc" -jvm-target 1.8 -classpath "$JSON_JAR" -d "$OUT/jvm" "${KOTLIN_SOURCES[@]}" "$NATIVE/ControllerApi.java" "$NATIVE/NativeAnalytics.java"
+java -jar "$ECJ_JAR" -source 1.8 -target 1.8 -proc:none -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" -encoding UTF-8 -d "$OUT/jvm" "$NATIVE/ControllerApi.java" "$NATIVE/NativeAnalytics.java" "$NATIVE/AutomationSnapshot.java" "$NATIVE/CatalogSheet.java" "$NATIVE/CatalogDraft.java" "$NATIVE/FinancePolicy.java" "$NATIVE/RestockAnalysis.java" "$NATIVE/RecoveryBackup.java" tests/android/NativeControllerApiTest.java tests/android/NativeAnalyticsTest.java tests/android/ControllerNavigationTest.java tests/android/SessionSecurityTest.java tests/android/Phase4DashboardTest.java tests/android/CatalogSheetTest.java tests/android/OrderCouponTest.java tests/android/FinanceRestockTest.java tests/android/InboxPolicyTest.java tests/android/ControllerCallPolicyTest.java tests/android/SecurityBackupTest.java tests/android/IntegrationTransportTest.java tests/android/ControllerPolicyInteropTest.java
 java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" NativeControllerApiTest
 java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" NativeAnalyticsTest
 java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" ControllerNavigationTest
@@ -40,12 +41,13 @@ java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" InboxPolicyTest
 java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" ControllerCallPolicyTest
 java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" SecurityBackupTest "$OUT/recovery-test.encrypted.json"
 java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" IntegrationTransportTest
+java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" ControllerPolicyInteropTest
 python tests/check_transport_routes.py
 sed 's/<manifest /<manifest package="com.salessathi.frontend" /' app/src/main/AndroidManifest.xml > "$OUT/AndroidManifest.xml"
 "$TOOLS/aapt2" compile --dir app/src/main/res -o "$OUT/resources.zip"
 "$TOOLS/aapt2" link -I "$PLATFORM" --manifest "$OUT/AndroidManifest.xml" --java "$OUT/gen" -A app/src/main/assets --min-sdk-version 26 --target-sdk-version 34 --version-code 100 --version-name 1.0.0-controller-qa --rename-manifest-package "$PACKAGE" -o "$OUT/resources.apk" "$OUT/resources.zip"
 mapfile -d '' -t SOURCES < <(find app/src/main/java "$OUT/gen" -name '*.java' -print0)
-"$KOTLIN_HOME/bin/kotlinc" -jvm-target 1.8 -classpath "$PLATFORM:$OUT/webrtc/classes.jar" -d "$OUT/classes" "$NATIVE/AudioRoutePolicy.kt" "$NATIVE/HumanCallPolicy.kt" "$NATIVE/InboxPolicy.java"
+"$KOTLIN_HOME/bin/kotlinc" -jvm-target 1.8 -classpath "$PLATFORM:$OUT/webrtc/classes.jar" -d "$OUT/classes" "${KOTLIN_SOURCES[@]}" "$NATIVE/ControllerApi.java" "$NATIVE/NativeAnalytics.java"
 java -jar "$ECJ_JAR" -source 1.8 -target 1.8 -proc:none -bootclasspath "$TOOLS/core-lambda-stubs.jar:$PLATFORM" -classpath "$OUT/classes:$KOTLIN_STDLIB:$OUT/webrtc/classes.jar" -encoding UTF-8 -d "$OUT/classes" "${SOURCES[@]}"
 (cd "$OUT/classes" && zip -qr ../classes.jar .)
 java -cp "$R8_JAR" com.android.tools.r8.D8 --lib "$PLATFORM" --min-api 26 --output "$OUT/dex" "$OUT/classes.jar" "$KOTLIN_STDLIB" "$OUT/webrtc/classes.jar"

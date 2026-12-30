@@ -3,9 +3,9 @@ from pathlib import Path
 import re
 root=Path('app/src/main/java/com/salessathi/frontend/nativeapp/data')
 api=(root/'ControllerApi.java').read_text()
-pol=(root/'TransportPolicy.java').read_text()
-market=set(re.findall(r'"([a-z][a-z0-9_]+)"',re.search(r'Set<String> MARKET=.*?Arrays.asList\((.*?)\)\);',pol,re.S).group(1)))
-main=set(re.findall(r'"([a-z][a-z0-9_]+)"',re.search(r'Set<String> MAIN=.*?Arrays.asList\((.*?)\)\);',pol,re.S).group(1)))
+pol=(root/'TransportPolicy.kt').read_text()
+market=set(re.findall(r'"([a-z][a-z0-9_]+)"',re.search(r'private val MARKET\s*=\s*setOf\((.*?)\)',pol,re.S).group(1)))
+main=set(re.findall(r'"([a-z][a-z0-9_]+)"',re.search(r'private val MAIN\s*=\s*setOf\((.*?)\)',pol,re.S).group(1)))
 used_market=set(re.findall(r'marketCall\("([a-z][a-z0-9_]+)"',api))
 used_market |= set(re.findall(r'"([a-z][a-z0-9_]+)"',re.search(r'Set<String> READS=.*?Arrays.asList\((.*?)\)\);',api,re.S).group(1)))
 used_main=set(re.findall(r'originalShopRule\("([a-z][a-z0-9_]+)"',api))

@@ -17,3 +17,26 @@ Download the standalone compiler from the official JetBrains release and set `KO
 
 ## Next gates
 Convert pure policies and data classes first, then transport/session/repository, navigation, XML-backed screens, lifecycle and WebRTC audio with hardware tests. Native AI remains disabled until its separate safety/backend review. An unsigned build is not the installable, delivered QA app. Keep the existing package and signing compatibility until the final coordinated release.
+
+## Stage 9 — Controller native identity, routing and business policies
+
+Nine additional pure data/navigation classes now use Kotlin while retaining
+the Java method/field contracts: SessionRecord, TransportPolicy,
+ControllerNavigation, InboxPolicy, MarketNotices, DashboardMetrics,
+StaffPolicy, OrderPolicy and CouponPolicy. The encrypted vault, HTTPS
+transport, ControllerApi, Android activity/XML and real device integration
+are still the existing implementations. Kotlin SessionRecord preserves
+the bounded v1/v2 schema, strips extraneous data, and rejects invalid
+tokens and shop identity. Both original exact RPC allowlist sets remain
+unchanged (4 Main, 30 Market), including the native writer exclusions.
+Back/navigation is still independent of logout.
+
+The scoped inbox receipts/cursors, privacy-minimal grouped notices, exact
+monthly totals, optimistic order state checks, explicit return choice,
+Bengali coupon input and read-only staff payload keep their existing
+contracts. The Java interoperability regression runs against the previous
+Stage 4 Java implementations and the new Kotlin classes, in addition to the
+existing twelve JVM suites and exact transport route check. Manual build
+compiles Kotlin first with the existing Java API/analytics source signatures,
+then the Java screens. No signed APK, physical device/audio validation,
+service activation or production mutation is part of this stage.
