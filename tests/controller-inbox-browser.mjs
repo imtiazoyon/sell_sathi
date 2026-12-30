@@ -154,7 +154,12 @@ try{
  const oa=await checkout(marketBuyer,42,2),ob=await checkout(buyer2,43,1);
  assert.equal((await list(marketOwner)).find(t=>t.id===a1.thread_id).unread_count,2);
  const s=await makeContext();await mainLogin(s,owner);await click(s,'[data-market-open]');await s.locator('[data-form=market-connect] [name=password]').fill(pass);await click(s,'[data-form=market-connect] button:not(.password-eye)');
+ await click(s,'[data-page=settings]');await s.getByText('চ্যানেল সেটআপ',{exact:true}).waitFor();assert.equal(await s.locator('[data-channel-setup] details').count(),3);
  await click(s,'[data-page=inbox]');await s.locator('.chat-thread').first().waitFor();
+ assert.equal(await s.locator('[data-inbox-channel]').count(),4);
+ await click(s,'[data-inbox-channel=whatsapp]');await s.getByText('WhatsApp Inbox',{exact:true}).waitFor();assert.equal(await s.locator('.chat-shell').count(),0);assert.equal(await s.locator('[data-inbox-channel=whatsapp]').getAttribute('aria-selected'),'true');
+ await click(s,'[data-inbox-channel=website]');await s.locator('.chat-thread').first().waitFor();
+ assert.equal(await s.locator('[data-inbox-channel=website]').getAttribute('aria-selected'),'true');
  assert.equal(await s.locator('.chat-thread').count(),3);
  assert.equal(await s.locator('#chat-unread-total').innerText(),'3');
  assert.equal(await s.locator('[data-chat-thread="'+a1.thread_id+'"] .chat-unread-badge').innerText(),'2');
@@ -182,6 +187,9 @@ try{
  assert(!(await s.locator('#chat-history').innerText()).includes('01700000000'));
  for(const width of [320,390,1280]){await s.setViewportSize({width,height:844});assert(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert(await s.locator('#chat-stream').isVisible());assert(await s.locator('.chat-send').isVisible());}
  await s.setViewportSize({width:390,height:844});
+ const composer=s.locator('#chat-message');await composer.fill('Unsent fixture draft');await composer.focus();await s.evaluate(()=>{window.fixtureComposer=document.getElementById('chat-message')});
+ await s.waitForTimeout(4600);
+ assert.equal(await composer.inputValue(),'Unsent fixture draft');assert(await s.evaluate(()=>document.activeElement===window.fixtureComposer&&document.getElementById('chat-message')===window.fixtureComposer));
  await message(s,'Human reply from controller');
  assert(await s.locator('.chat-attribution').getByText('Human',{exact:true}).isVisible());
  await click(s,'[data-chat-back]');await s.locator('[data-chat-thread="'+b1.thread_id+'"]').waitFor();
@@ -227,5 +235,5 @@ try{
  await customer.locator('.chat-line.incoming .chat-call-record').filter({hasText:'Human voice call'}).waitFor({timeout:10000});
  console.log('PASS actual Market to Controller and Controller to Market WebRTC, persisted call summaries on both sites.');
  assert.equal(issuedCross,0);assert.equal(mainWrites,0);assert.deepEqual(errors,[]);
- console.log('PASS Controller Inbox actual browser: search by name/latest text/ref; five filters; backend unread persists on reload, separate admin, new unread after reply; selected same-name customer bounded order history, no address/phone; Human/AI labels and single composer; 320/390/1280 no overflow, no hosted traffic.');
+ console.log('PASS Controller Inbox actual browser: React channels/setup; search by name/latest text/ref; focused draft survives poll; five filters; backend unread persists on reload, separate admin, new unread after reply; selected same-name customer bounded order history, no address/phone; Human/AI labels and single composer; 320/390/1280 no overflow, no hosted traffic.');
 }finally{await browser.close();await Promise.all(Object.values(queue));await mainDb.close();await marketDb.close();}

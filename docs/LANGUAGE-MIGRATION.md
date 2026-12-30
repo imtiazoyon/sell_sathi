@@ -92,3 +92,49 @@ checked into Git. Use `npm run test:migration` and
 with the local fixtures. No provider request, real customer record, production
 configuration, or APK was changed. Inbox and other browser views are still
 legacy; this milestone is not a complete migration.
+
+## Stage 12 — Website Inbox and channel navigation
+
+The actual Controller Website Inbox and the standalone Market Control Inbox
+now share the same React renderer in `src/ui/controller-inbox.tsx`. The
+dashboard mounts and unmounts the Website root and separate channel slots.
+React owns channel tabs, the Website connection prompt, other-channel
+placeholders and channel setup. The Messenger receive-only pilot view remains
+legacy and unchanged; neither its permissions nor the other channels are
+activated. The existing delegated buttons, search and form handlers and the
+guarded Market RPC routes remain in place.
+
+`src/inbox/model.ts` narrows private thread and message data, validates
+matching thread receipts, recognizes only trusted Market product anchors in
+AI messages and sanitizes the call timeline and structured draft card. The
+five search/unread filters retain normalization and counts. The read watermark
+uses only inbound messages returned and painted in the selected thread,
+and the receipt must match that lower bound. The order-history model retains
+only the bounded totals, IDs, dates, status, quantities and sample amounts;
+addresses, contacts and unrecognized fields are not copied. No additional
+buyer checkout control is exposed in this owner-only pane. Caller-aligned
+call summaries remain independent from text history.
+
+The same React root is updated on polling, without replacing the focused
+search or composer element. The selected conversation is keyed, with the
+existing local per-thread draft and older-message scroll handling. Before
+the dashboard replaces content the root is unmounted. An epoch includes the
+explicit Market account generation, bound main owner and shop, and approved
+store generation. The Inbox adapter rechecks that scope and mounted view
+after credential acquisition and before a guarded RPC; these checks supplement
+rather than replace the existing server authorization. No main/Market token
+crossing or new write route is introduced.
+
+The generated bundle is reproducible via `npm run build:typed`, not committed.
+`npm run test:migration` and the local database/Chromium Inbox, owner, store
+switch and sample-order browser checks cover isolated fixtures only. No
+actual provider, hosted records, real payment, deployment or APK is changed.
+Other Controller screens and orchestration are still legacy and require later
+migration.
+
+The older sample-order browser fixture predates the claimed-job catalog
+route used by the current Worker. Its isolated database now applies the
+existing voice/shared-context/catalog migrations and permits the two exact
+secret-guarded anonymous RPCs, without weakening its per-project bearer
+checks. The actual Worker and hosted schemas are unchanged by this fixture
+maintenance.

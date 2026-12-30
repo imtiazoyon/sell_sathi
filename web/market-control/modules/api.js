@@ -6,20 +6,20 @@ import {toast,requestRender} from './ui.js';
 const allowed=new Set(['market_human_call_create','market_human_call_poll','market_human_call_action','market_human_call_history','market_voice_call_records','account_snapshot','account_action','market_chat_list','market_chat_history','market_chat_send','account_product_variant','account_coupons','account_coupon_save','account_agent_order','market_ai_instructions_save','market_chat_mark_read','market_chat_customer_history','market_notification_feed','controller_finance_report','controller_ai_usage_report','controller_backup_snapshot','controller_cost_save','controller_expense_add','controller_expense_void','account_bulk_catalog','controller_staff_owner_list','controller_staff_save','controller_staff_revoke']);
 // Source of truth is always Market. The two Supabase projects never receive
 // each other's tokens. SalesSathi owner and verified Market admin must match.
-export async function rpc(n,args={}){
+export async function rpc(n,args={},_account=true,guard=null){
  if(!allowed.has(n)||!session||state.role!=='admin')throw new Error('Market admin login required.');
  const source=activeStore().id,epoch=storeGeneration();
  if(n==='controller_ai_usage_report'&&source!==primaryStore())throw new Error('AI usage is only available for the configured primary Market.');
  const owner=await ensureMain(['account_action','market_chat_send','account_product_variant','account_coupon_save','account_agent_order','market_ai_instructions_save','market_chat_mark_read','controller_cost_save','controller_expense_add','controller_expense_void','account_bulk_catalog','controller_staff_owner_list','controller_staff_save','controller_staff_revoke','controller_backup_snapshot','controller_ai_usage_report'].includes(n));
  if(!sameStore(source,epoch)||!matches(owner)||state.data.email?.toLowerCase()!==owner.email)throw new Error('Market connection changed. Reconnect the admin account.');
  if(source!==primaryStore())await verifyStoreContract(source,epoch);
- return marketRequest(n,args,source,epoch);
+ return marketRequest(n,args,source,epoch,guard);
 }
-async function marketRequest(n,args,source=activeStore().id,epoch=storeGeneration()){
+async function marketRequest(n,args,source=activeStore().id,epoch=storeGeneration(),guard=null){
  const token=await currentAccess();
- if(!sameStore(source,epoch))throw Error('Website connection changed.');
+ if(!sameStore(source,epoch)||(guard&&!guard()))throw Error('Website connection changed.');
  const r=await fetch(BASE+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'});
- const j=await r.json().catch(()=>null);if(!sameStore(source,epoch))throw Error('Website connection changed.');if(!r.ok)throw new Error(j?.message||'Market connection unavailable.');return j;
+ const j=await r.json().catch(()=>null);if(!sameStore(source,epoch)||(guard&&!guard()))throw Error('Website connection changed.');if(!r.ok)throw new Error(j?.message||'Market connection unavailable.');return j;
 }
 // Primary installed Market retains its current protocol. For a newly reviewed
 // connector, require the pinned workspace and exact compatibility contract.

@@ -11,7 +11,7 @@ import {handleProductsClick,handleProductsSubmit} from './products.js';
 import {handleOrdersClick} from './orders.js';
 import {handleAgentClick,handleAgentSubmit} from './agent.js';
 import {handleSettingsSubmit} from './settings.js';
-import {chatView,activateChat,stopChat,handleChatClick,handleChatInput,handleChatSubmit} from './chat.js';
+import {mountChat,activateChat,stopChat,handleChatClick,handleChatInput,handleChatSubmit} from './chat.js';
 let mainOwner=null, error='', initialized=false;
 const startView=new URLSearchParams(location.search).get('view')==='agent'?'agent':'products';
 const returnPage=new URLSearchParams(location.search).get('return');
@@ -39,7 +39,7 @@ function render(){
  if(state.role!=='admin'){
   app.innerHTML='<div class="portal panel"><h1>SalesSathi · Market Control</h1><p class="muted">Owner: '+esc(mainOwner.name)+'</p><p>Website: '+esc(activeStore().label)+'</p><div class="callout">Market-এর পণ্য, স্টক, অর্ডার, Inbox ও Agent একই ডেটা থেকে চলবে। মূল দোকানের ডেটার সঙ্গে মিশবে না। Market-এর admin পাসওয়ার্ড দিয়ে সংযোগ করুন।</div><form class="form panel" data-form="connect-market"><label>Market admin email<input name="email" type="email" required autocomplete="username" value="'+esc(mainOwner.email)+'" readonly></label><label>Market admin password<input name="password" type="password" required autocomplete="current-password"></label><button class="primary">Connect Market</button></form><a class="control-link" href="'+backLink+'">SalesSathi-তে ফিরুন</a></div>';return;
  }
- if(chatting){app.innerHTML=chatView();activateChat();return;}
+ if(chatting){mountChat(app);activateChat();return;}
  app.innerHTML='<div class="control-context"><b>Market connected · '+esc(activeStore().label)+'</b><small>Live shared E-commerce catalog · Main shop: '+esc(mainOwner.name)+' · No data copy</small></div>'+adminView();
 }
 registerRenderer(render);

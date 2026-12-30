@@ -4,5 +4,5 @@
   "lib":["ES2022","DOM"],"strict":true,"noEmitOnError":true,"skipLibCheck":true,
   "jsx":"react-jsx","rootDir":"src","outDir":".typed-build"
  },
- "include":["src/**/*.mts","src/**/*.tsx"]
+ "include":["src/**/*.mts","src/**/*.tsx","src/**/*.ts"]
 }

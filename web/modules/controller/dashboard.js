@@ -18,7 +18,7 @@ import {
   websites,
   aiInstructions
 } from './business-views.js';
-import { inbox } from './inbox-views.js';
+import { inbox, mountInboxViews, unmountInboxViews } from './inbox-views.js';
 import { initAgent, agent, mountOwnerAgent, unmountOwnerAgent } from './owner-agent.js';
 import { writeRoute, drainRoute } from './router.js';
 import { controllerState } from './state.js';
@@ -158,6 +158,7 @@ export function render() {
     );
   unmountHomeSales();
   unmountOwnerAgent();
+  unmountInboxViews();
   $('content').innerHTML = {
     home,
     agent,
@@ -178,6 +179,7 @@ export function render() {
     'local-orders': localOrders
   }[controllerState.page]();
   if (controllerState.page === 'home') mountHomeSales(MarketState.data);
+  if (controllerState.page === 'inbox' || controllerState.page === 'settings') mountInboxViews();
   if (controllerState.page === 'agent') mountOwnerAgent();
   if (controllerState.page === 'settings') {
     bindStaffSettings();

@@ -7,6 +7,7 @@ export class AuthError extends Error {
 }
 function load() { try { const value=readStored(SESSION);return value&&(value.store_id||primaryStore())===activeStore().id&&(value.store_fingerprint===connectorFingerprint()||(!value.store_fingerprint&&activeStore().id===primaryStore()))?value:null; } catch { return null; } }
 export let session = load();
+export let accountGeneration=0;
 function checked(value){const a=subject(session?.access_token||''),b=subject(value?.access_token||'');if(a&&b&&a!==b){location.reload();throw new AuthError('Account changed.','invalid_session',401);}return value;}
 watchAccount(SESSION);
 export function syncAccountSession(){const stored=checked(load());if(stored?.access_token!==session?.access_token||stored?.refresh_token!==session?.refresh_token||stored?.expires_at!==session?.expires_at)session=stored;return session;}
@@ -18,8 +19,9 @@ function cleanSession(data, recovery=false) {
   if (!Number.isFinite(exp)) throw new AuthError('Invalid session.','invalid_session',400);
   return {access_token:data.access_token,refresh_token:data.refresh_token,expires_at:exp,recovery:!!recovery,store_id:activeStore().id,store_fingerprint:connectorFingerprint()};
 }
-export function saveSession(value) {
+export function saveSession(value,refreshingSameAccount=false) {
   if(value&&((value.store_id||primaryStore())!==activeStore().id||(value.store_fingerprint!==connectorFingerprint()&&(value.store_fingerprint||activeStore().id!==primaryStore()))))throw new AuthError('Store connection changed.','invalid_session',401);
+  if(!refreshingSameAccount)accountGeneration++;
   session=value;
   writeStored(SESSION,value);
 }
@@ -68,7 +70,7 @@ export async function currentAccess() {
       if(!sameStore(connector.id,epoch))throw new AuthError('Store connection changed.','invalid_session',401);
       const latest=checked(load());if(!latest?.access_token)throw new AuthError('Session ended.','invalid_session',401);
       if(latest.refresh_token!==old.refresh_token){session=latest;return latest.access_token}
-      saveSession(cleanSession(j,old.recovery));
+      saveSession(cleanSession(j,old.recovery),true);
       return session.access_token;
     }catch(e){
       if(!sameStore(connector.id,epoch))throw e;
