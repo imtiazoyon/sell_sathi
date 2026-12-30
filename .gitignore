@@ -52,3 +52,7 @@ web/modules/controller/typed/auth-storage.js
 web/modules/controller/typed/main-session-runtime.js
 
 web/modules/controller/typed/controller-router-runtime.js
+
+web/modules/controller/typed/market-session-runtime.js
+web/modules/controller/typed/controller-auth-ui-runtime.js
+web/modules/controller/typed/main-session.js

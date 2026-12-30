@@ -55,6 +55,7 @@ async function dbRpc(which,n,p,id){
  queue[which]=task.catch(()=>{});return task;
 }
 const aiRequests=[];
+const authFixture={signup:0,recover:0,reset:0};
 const worker=createWorker(async(url,opts)=>{
  const u=new URL(url),which=u.hostname.startsWith('gkug')?'main':'market',identity=tokens.get(String(opts.headers.Authorization||'').replace('Bearer ',''));
  // Match the current Worker claimed-job catalog/memory RPCs exactly.
@@ -111,6 +112,9 @@ async function makeContext(){
     const value=crypto.randomUUID(),rt=crypto.randomUUID();tokens.set(value,identity);refreshTokens.set(rt,identity);
     return response(route,200,{access_token:value,refresh_token:rt,expires_in:3600});
    }
+   if(which==='main'&&endpoint==='auth/v1/signup'){authFixture.signup++;const d=req.postDataJSON();assert.equal(d.email,'signup@example.invalid');assert.equal(d.password,'synthetic-password');assert(!Object.hasOwn(d,'role'));return response(route,200,{user:{id:'synthetic'}});}
+   if(which==='main'&&endpoint==='auth/v1/recover'){authFixture.recover++;assert.equal(req.postDataJSON().email,'signup@example.invalid');return response(route,200,{});}
+   if(which==='main'&&endpoint==='auth/v1/user'&&req.method()==='PUT'){assert(identity?.id===mainOwner);assert.equal(req.postDataJSON().password,'synthetic-new-password');authFixture.reset++;return response(route,200,{});}
    if(endpoint==='auth/v1/user'&&req.method()==='GET'){
     if(!identity)return response(route,401,{message:'No session'});
     return response(route,200,{id:identity.id,email:identity.email,email_confirmed_at:'2026-01-01T00:00:00Z'});
@@ -166,6 +170,22 @@ async function edit(p,id,stock){
 async function message(p,text){await p.locator('#chat-message').fill(text);await click(p,'.chat-send');await p.locator('#chat-stream').getByText(text,{exact:true}).waitFor();}
 try{
  // Staff cannot enter the control, even using a hand-written direct route.
+ // The new typed actual auth binding runs against the same isolated fixture routes.
+ const authPage=await makeContext();await authPage.goto(root+'/');await click(authPage,'#auth-switch');
+ await authPage.locator('#auth-form [name=email]').fill('signup@example.invalid');await authPage.locator('#auth-form [name=password]').fill(pass);await authPage.locator('#auth-form [name=confirm]').fill('different-password');
+ await click(authPage,'#auth-submit');assert.equal(authFixture.signup,0);
+ await authPage.locator('#auth-form [name=confirm]').fill(pass);await click(authPage,'#auth-submit');assert.equal(authFixture.signup,1);
+ assert(await authPage.getByText(/ভেরিফিকেশন লিংক যাবে/).isVisible());
+ assert.equal(await authPage.evaluate(()=>localStorage.getItem('ss-cloud-session-v1')),null);
+ await click(authPage,'#auth-switch');await authPage.locator('#auth-form [name=email]').fill('signup@example.invalid');await click(authPage,'#forgot');
+ await click(authPage,'#recover-form button');assert.equal(authFixture.recover,1);
+ const rt=crypto.randomUUID(),at=crypto.randomUUID(),identity={which:'main',id:mainOwner,email:owner};tokens.set(at,identity);refreshTokens.set(rt,identity);
+ await authPage.goto(root+'/live.html#access_token='+at+'&refresh_token='+rt+'&type=recovery&expires_in=3600');await authPage.locator('#resetgate').waitFor();
+ assert.equal(await authPage.evaluate(()=>localStorage.getItem('ss-cloud-session-v1')),null);assert(await authPage.evaluate(()=>sessionStorage.getItem('ss-cloud-session-v1')));
+ assert(!authPage.url().includes('access_token'));
+ await authPage.locator('#reset-form [name=password]').fill('synthetic-new-password');await authPage.locator('#reset-form [name=confirm]').fill('synthetic-new-password');await click(authPage,'#reset-form button[type=submit]');assert.equal(authFixture.reset,1,await authPage.locator('#status').textContent());assert(await authPage.locator('#auth').isVisible());assert.equal(await authPage.evaluate(()=>sessionStorage.getItem('ss-cloud-session-v1')),null);
+ await authPage.close();
+ console.log('PASS typed Controller auth UI: signup mismatch, verification, recovery, tab-local reset and logout (local synthetic only)');
  const blocked=await makeContext();await mainLogin(blocked,staff);assert.equal(await blocked.locator('.market-open').count(),0);await click(blocked,'[data-page=settings]');assert.equal(await blocked.locator('[data-go=products]').count(),0);
  await blocked.goto(root+'/market-control/?shop='+shop);await idle(blocked);await blocked.locator('.control-link').filter({hasText:'SalesSathi'}).last().waitFor();assert.equal(await blocked.locator('[data-form=connect-market]').count(),0);await blocked.close();
  const s=await makeContext();await mainLogin(s,owner);await s.goto(root+'/market-control/?shop='+shop+'&view=products&return=home');await idle(s);

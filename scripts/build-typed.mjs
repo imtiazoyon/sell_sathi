@@ -7,6 +7,9 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 execFileSync(process.execPath,[path.join(root,'node_modules/typescript/bin/tsc'),'-p',path.join(root,'tsconfig.migration.json')],{cwd:root,stdio:'inherit'});
 for(const component of ['home-sales-chart','brain-agent','controller-inbox','controller-business','finance','restock','bulk-catalog','staff-management','staff-portal','backup-settings','ai-settings','market-products','standalone-catalog','market-orders','admin-coupons','website-settings','own-shop'])await build({absWorkingDir:root,entryPoints:['src/ui/'+component+'.tsx'],bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'inline',define:{'process.env.NODE_ENV':'"production"'},outfile:'.typed-build/'+(component==='home-sales-chart'?'home-sales':component)+'-react.js'});
 const entries=[
+ ['.typed-build/runtime/market-session.js','web/modules/controller/typed/market-session-runtime.js'],
+ ['.typed-build/runtime/controller-auth-ui.js','web/modules/controller/typed/controller-auth-ui-runtime.js'],
+ ['.typed-build/runtime/main-session.js','web/modules/controller/typed/main-session.js'],
  ['.typed-build/runtime/controller-router.js','web/modules/controller/typed/controller-router-runtime.js'],
  ['.typed-build/runtime/auth-storage.js','web/modules/controller/typed/auth-storage.js'],
  ['.typed-build/runtime/main-session.js','web/modules/controller/typed/main-session-runtime.js'],
