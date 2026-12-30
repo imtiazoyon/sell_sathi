@@ -12,7 +12,6 @@ import { setHomeSalesDays } from './home-sales-chart.js';
 import { selectOrderTab, focusOrder, setOrderScope } from './order-tabs.js';
 import { resetAiUsage, aiUsageClick } from '../../ai-usage.js';
 import {
-  bulkCatalogInput,
   bulkCatalogClick,
   bulkCatalogSubmit,
   resetBulkCatalog
@@ -359,9 +358,6 @@ export function bindActions() {
       note('পণ্যের ছবি সেভ হয়েছে।');
     });
   };
-  $('content').addEventListener('change', (ev) => {
-    if (controllerState.page === 'bulk-catalog') bulkCatalogInput(ev);
-  });
   $('content').onsubmit = (ev) => {
     ev.preventDefault();
     const f = ev.target,

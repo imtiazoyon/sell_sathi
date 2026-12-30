@@ -144,6 +144,7 @@ try{
  const p=await makeContext();await mainLogin(p,owner);await click(p,'[data-market-open]');await p.locator('[data-form=market-connect] [name=password]').fill(pass);await click(p,'[data-form=market-connect] button:not(.password-eye)');
  await click(p,'[data-page=home]');await click(p,'[data-go=bulk-catalog]');
  await p.locator('.bulk-catalog').waitFor();
+ assert.equal(await p.locator('[data-bulk-catalog-react] .bulk-catalog').count(),1);
  for(const width of [320,390,1280]){await p.setViewportSize({width,height:844});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow '+width)}
  await p.setViewportSize({width:390,height:844});
  const downloadPromise=p.waitForEvent('download');await click(p,'[data-bulk-export]');const dl=await downloadPromise;assert.equal(dl.suggestedFilename(),'market-catalog.xlsx');const xlsx=await dl.path();assert(fs.statSync(xlsx).size>0);
@@ -160,13 +161,20 @@ try{
  await p.locator('[data-form=bulk-catalog-file] [name=file]').setInputFiles({name:'stale.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:file});await click(p,'[data-form=bulk-catalog-file] button');await p.locator('.bulk-catalog-preview [role=alert]').waitFor();assert.equal(await p.locator('[data-bulk-apply]').count(),0);assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products.length,501);
  const staleCsv=Buffer.from('id,revision,title,category,description,price,stock,active,expected_stock\n3,1,Synthetic product 3,lab,test,503,4,TRUE,9');await p.locator('[data-form=bulk-catalog-file] [name=file]').setInputFiles({name:'stale.csv',mimeType:'text/csv',buffer:staleCsv});await click(p,'[data-form=bulk-catalog-file] button');await p.locator('.bulk-catalog-preview [role=alert]').waitFor();assert.equal(await p.locator('[data-bulk-apply]').count(),0);
  // Pending preview invalidates after store switch event, even if the UI is still open.
- const csv=Buffer.from('id,revision,title,category,description,price,stock,active,expected_stock\n3,1,Synthetic product 3,lab,test,503,4,TRUE,10');await p.locator('[data-form=bulk-catalog-file] [name=file]').setInputFiles({name:'valid.csv',mimeType:'text/csv',buffer:csv});await click(p,'[data-form=bulk-catalog-file] button');await p.locator('[data-bulk-apply]').waitFor();await p.evaluate(()=>window.dispatchEvent(new Event('market-store-change')));await click(p,'[data-bulk-apply]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products.find(x=>x.id===3).stock,10);
+ const csv=Buffer.from('id,revision,title,category,description,price,stock,active,expected_stock\n3,1,Synthetic product 3,lab,test,503,4,TRUE,10');await p.locator('[data-form=bulk-catalog-file] [name=file]').setInputFiles({name:'valid.csv',mimeType:'text/csv',buffer:csv});await click(p,'[data-form=bulk-catalog-file] button');await p.locator('[data-bulk-apply]').waitFor();await p.evaluate(()=>window.dispatchEvent(new Event('market-store-change')));assert.equal(await p.locator('[data-bulk-apply]').count(),0);await click(p,'[data-page=home]');await click(p,'[data-go=bulk-catalog]');assert.equal(await p.locator('[data-bulk-apply]').count(),0);assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products.find(x=>x.id===3).stock,10);
 
+ const invalid=Buffer.from('id,revision,title,category,description,price,stock,active,expected_stock\n3,1,"bad"oops,lab,test,503,4,TRUE,10');
+ await p.locator('[data-form=bulk-catalog-file] [name=file]').setInputFiles({name:'invalid.csv',mimeType:'text/csv',buffer:invalid});await click(p,'[data-form=bulk-catalog-file] button');await p.locator('#status').getByText('Invalid CSV quotes',{exact:false}).waitFor();assert.equal(await p.locator('[data-bulk-apply]').count(),0);assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products.find(x=>x.id===3).stock,10);
  if(process.env.CATALOG_OPENPYXL&&process.env.CATALOG_SHARED&&process.env.CATALOG_FORMULA){
   for(const [path,expected] of [[process.env.CATALOG_OPENPYXL,4],[process.env.CATALOG_SHARED,5]]){
    await p.locator('[data-form=bulk-catalog-file] [name=file]').setInputFiles(path);await click(p,'[data-form=bulk-catalog-file] button');await p.locator('[data-bulk-apply]').waitFor();await click(p,'[data-bulk-apply]');assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).products.find(x=>x.id===expected).stock,expected+1);
   }
   await p.locator('[data-form=bulk-catalog-file] [name=file]').setInputFiles(process.env.CATALOG_FORMULA);await click(p,'[data-form=bulk-catalog-file] button');await p.locator('#status').getByText('Formulas are not allowed',{exact:false}).waitFor();assert.equal(await p.locator('[data-bulk-apply]').count(),0);console.log('PASS compressed XLSX openpyxl inline strings, XLSXWriter shared strings; formula rejection.');
+ }
+ for(const path of [process.env.CATALOG_MACRO,process.env.CATALOG_EXTERNAL,process.env.CATALOG_OVERFLOW].filter(Boolean)){
+  await p.locator('[data-form=bulk-catalog-file] [name=file]').setInputFiles(path);await click(p,'[data-form=bulk-catalog-file] button');
+  await p.locator('#status').getByText('Unsupported or damaged Excel file',{exact:false}).waitFor();
+  assert.equal(await p.locator('[data-bulk-apply]').count(),0);
  }
  assert.deepEqual(errors,[]);assert.equal(issuedCross,0);console.log('PASS Controller bulk catalog browser: Settings entry, 320/390/1280 widths, actual XLSX download roundtrip, explicit stock preview/save, XLSX import new products and updates, stale Excel/CSV denial, store change invalidation, separate project tokens.');
 }finally{await browser.close();await mainDb.close();await marketDb.close()}

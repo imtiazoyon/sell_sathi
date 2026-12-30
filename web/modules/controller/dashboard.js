@@ -25,7 +25,7 @@ import { controllerState } from './state.js';
 import { loadAiUsage } from '../../ai-usage.js';
 import { bindBackupSettings } from '../../backup-settings.js';
 import { bindStaffSettings } from '../../staff-management.js';
-import { bulkCatalogView } from '../../bulk-catalog.js';
+import { bulkCatalogView,mountBulkCatalog,unmountBulk } from '../../bulk-catalog.js';
 import { loadFinance } from '../../controller-finance.js';
 import { storeContextView } from '../../market-control/modules/store-connections.js';
 import { MarketProducts } from '../../market-products.js?v=controller-phase4';
@@ -116,7 +116,7 @@ export const titles = {
 };
 
 export function disposeDashboardViews(){
- unmountHomeSales();unmountHome();unmountAnalytics();unmountFinanceView();unmountRestock();
+ unmountHomeSales();unmountHome();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();
  unmountOwnerAgent();unmountInboxViews();
 }
 export function render() {
@@ -182,6 +182,7 @@ export function render() {
   }[controllerState.page]();
   if(controllerState.page==='home'){mountBusinessHome($('content'));mountHomeSales(MarketState.data);}
   if(controllerState.page==='analytics')mountBusinessAnalytics($('content'));
+  if(controllerState.page==='bulk-catalog')mountBulkCatalog($('content'));
   if(controllerState.page==='restock')mountBusinessRestock($('content'));
   if(controllerState.page==='finance')mountBusinessFinance($('content'));
   if (controllerState.page === 'inbox' || controllerState.page === 'settings') mountInboxViews();
