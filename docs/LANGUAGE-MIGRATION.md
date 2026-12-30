@@ -85,3 +85,7 @@ real integration, installation or production deployment is changed.
 - NativeDesign, NativeViews and LoginScreen are Kotlin implementations with unchanged XML semantic colors, password masks, verified owner shop selection, Market connect, restore and browser recovery actions.
 - Original Java-facing nonprivate field and method descriptors match. Full unsigned SDK35 build, existing JVM suites, focused pure view helper interop, DEX, four ABI and alignment verification pass. UI behavior on a physical Android handset still requires QA.
 - No signing, install, provider, hosted authentication, production or resource layout changes.
+
+## Stage 53 — native Agent, Notifications and Restock screens
+- Kotlin controls the actual native XML screen lifecycle, text, filters, selected date intervals, owner proposal confirmation, notification navigation, and bounded verified API read/write callbacks. Existing views, role boundaries and service endpoints remain unchanged.
+- Complete unsigned SDK35 build, all existing JVM suites, exact nonprivate Java ABI comparison, DEX, four ABI, microphone/network permissions and alignment checks pass. No hardware UI, signed installation, real AI request or hosted data test has occurred.
