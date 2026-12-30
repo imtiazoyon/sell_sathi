@@ -70,3 +70,8 @@ The bounded CatalogSheet parser, authenticated RecoveryBackup format,
 SessionVault, HTTP transport, ControllerApi, Android screens and voice
 runtime are not converted in this slice. No key, signer, hosted record,
 real integration, installation or production deployment is changed.
+
+## Stage 46 — native HTTPS transport and encrypted session vault
+- The actual HttpsTransport and SessionVault implement the original Java contracts in Kotlin. Fixed verified project origins, explicit route/token checks, no redirects, bounded JSON and Android Keystore AES-GCM storage are unchanged.
+- The former JVM method descriptors, static fields and checked exceptions remain callable from Java. Direct transport rejection is tested before any network request. Device Keystore behavior still needs a physical QA handset test.
+- Unsigned manual validation only: fresh build, existing 14 JVM suites, new transport deny suite, DEX and four ABI checks. No signing, installation, hosted data or production change.

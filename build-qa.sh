@@ -27,8 +27,9 @@ unzip -q "$WEBRTC_AAR" -d "$OUT/webrtc"
 cp -r "$OUT/webrtc/jni/"* "$OUT/pack/lib/"
 NATIVE=app/src/main/java/com/salessathi/frontend/nativeapp/data
 mapfile -d '' -t KOTLIN_SOURCES < <(find app/src/main/java -name '*.kt' -print0)
-"$KOTLIN_HOME/bin/kotlinc" -jvm-target 1.8 -classpath "$JSON_JAR" -d "$OUT/jvm" "${KOTLIN_SOURCES[@]}" "$NATIVE/ControllerApi.java" "$NATIVE/CatalogSheet.java"
-java -jar "$ECJ_JAR" -source 1.8 -target 1.8 -proc:none -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" -encoding UTF-8 -d "$OUT/jvm" "$NATIVE/ControllerApi.java" "$NATIVE/CatalogSheet.java" "$NATIVE/RecoveryBackup.java" tests/android/NativeControllerApiTest.java tests/android/NativeAnalyticsTest.java tests/android/ControllerNavigationTest.java tests/android/SessionSecurityTest.java tests/android/Phase4DashboardTest.java tests/android/CatalogSheetTest.java tests/android/OrderCouponTest.java tests/android/FinanceRestockTest.java tests/android/InboxPolicyTest.java tests/android/ControllerCallPolicyTest.java tests/android/SecurityBackupTest.java tests/android/IntegrationTransportTest.java tests/android/ControllerPolicyInteropTest.java tests/android/ControllerBusinessInteropTest.java
+mapfile -d '' -t JVM_KOTLIN_SOURCES < <(find app/src/main/java -name '*.kt' ! -name SessionVault.kt -print0)
+"$KOTLIN_HOME/bin/kotlinc" -jvm-target 1.8 -classpath "$JSON_JAR" -d "$OUT/jvm" "${JVM_KOTLIN_SOURCES[@]}" "$NATIVE/ControllerApi.java" "$NATIVE/CatalogSheet.java"
+java -jar "$ECJ_JAR" -source 1.8 -target 1.8 -proc:none -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" -encoding UTF-8 -d "$OUT/jvm" "$NATIVE/ControllerApi.java" "$NATIVE/CatalogSheet.java" "$NATIVE/RecoveryBackup.java" tests/android/NativeControllerApiTest.java tests/android/NativeAnalyticsTest.java tests/android/ControllerNavigationTest.java tests/android/SessionSecurityTest.java tests/android/Phase4DashboardTest.java tests/android/CatalogSheetTest.java tests/android/OrderCouponTest.java tests/android/FinanceRestockTest.java tests/android/InboxPolicyTest.java tests/android/ControllerCallPolicyTest.java tests/android/SecurityBackupTest.java tests/android/IntegrationTransportTest.java tests/android/ControllerPolicyInteropTest.java tests/android/ControllerBusinessInteropTest.java tests/android/NativeTransportInteropTest.java
 java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" NativeControllerApiTest
 java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" NativeAnalyticsTest
 java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" ControllerNavigationTest
@@ -43,6 +44,7 @@ java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" SecurityBackupTest "$OUT/recovery-t
 java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" IntegrationTransportTest
 java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" ControllerPolicyInteropTest
 java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" com.salessathi.frontend.nativeapp.ui.ControllerBusinessInteropTest
+java -cp "$OUT/jvm:$JSON_JAR:$KOTLIN_STDLIB" NativeTransportInteropTest
 python tests/check_transport_routes.py
 sed 's/<manifest /<manifest package="com.salessathi.frontend" /' app/src/main/AndroidManifest.xml > "$OUT/AndroidManifest.xml"
 "$TOOLS/aapt2" compile --dir app/src/main/res -o "$OUT/resources.zip"
