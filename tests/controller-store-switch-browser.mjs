@@ -209,6 +209,30 @@ try{
  await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').count(),0);assert.equal(await p.locator('.home-sales-chart').count(),0);
  await click(p,'[data-market-open]');await connect(p,pass.a);
  assert((await p.locator('#content').innerText()).includes('First independent 1'));
+ // Exercise the actual standalone Market Control page, not just the connected Controller panel.
+ await p.goto(origin+'/market-control/?shop='+encodeURIComponent(String(shop)));await idle(p);
+ await p.locator('[data-form=connect-market], [data-standalone-catalog-react]').first().waitFor({timeout:15000}).catch(async e=>{console.error('Standalone page state',await p.locator('#app').innerText(),errors);throw e;});
+ if(await p.locator('[data-form=connect-market]').count()){
+  await p.locator('[data-form=connect-market] [name=password]').fill(pass.a);await click(p,'[data-form=connect-market] button.primary');
+ }
+ await p.locator('[data-standalone-catalog-react] [data-edit="2"]').waitFor({timeout:15000}).catch(async e=>{console.error('Standalone catalog state',(await p.locator('#app').innerText()).slice(0,350),errors);throw e;});
+ await click(p,'[data-edit="2"]');await p.locator('[data-form=product] [name=stock]').fill('8');await click(p,'[data-form=product] button.primary');
+ assert.equal((await rpc('a','account_snapshot',{},ownerA)).products.find(x=>x.id===2).stock,8);
+ assert.equal((await rpc('b','account_snapshot',{},ownerB)).products.find(x=>x.id===2).stock,10);
+ await click(p,'[data-admin=maintenance]');
+ const standaloneSite=p.locator('[data-form=site-settings]');await standaloneSite.waitFor();
+ await standaloneSite.locator('[name=hero_title]').fill('Standalone synthetic banner');
+ await click(p,'[data-form=site-settings] button');
+ assert.equal((await rpc('a','account_snapshot',{},ownerA)).settings.hero_title,'Standalone synthetic banner');
+ assert.notEqual((await rpc('b','account_snapshot',{},ownerB)).settings.hero_title,'Standalone synthetic banner');
+ const item=(await rpc('a','account_snapshot',{},ownerA)).products.find(x=>x.id===3);
+ const payload={items:[{id:3,quantity:1,price:item.price,variant_family:item.variant_family,variant_size:item.variant_size,variant_color:item.variant_color}],payment_method:'cod_preview',delivery_address:{name:'Synthetic buyer',phone:'01700000000',district:'Dhaka',area:'Sample area',street:'Synthetic private address 1',postal:'',notes:''},preview_ack:true,fulfillment_version:1,delivery_fee_quote:60};
+ const standaloneOrder=(await rpc('a','account_action',{p_action:'checkout',p_data:payload,p_key:crypto.randomUUID()},buyerA)).order_id;
+ await click(p,'[data-control-refresh]');await click(p,'[data-admin=orders]');
+ await click(p,'[data-order="'+standaloneOrder+'"][data-action=confirm]');
+ assert.equal((await rpc('a','account_snapshot',{},ownerA)).orders.find(x=>x.id===standaloneOrder).fulfillment_status,'confirmed');
+ console.log('PASS actual standalone typed catalog update, website settings receipt and exact order transition; separate store unaffected.');
+ await p.goto(origin+'/');await idle(p);
  await click(p,'[data-page=settings]');await click(p,'.settings-logout');await login(p,staffEmail);await click(p,'[data-page=settings]');
  assert.equal(await p.locator('[data-store-entry]').count(),0);
  await click(p,'[data-page=home]');assert.equal(await p.locator('.home-sales-chart').count(),0);assert.equal(await p.locator('.home-management').count(),0);assert.equal(await p.locator('[data-market-home=products]').count(),0);

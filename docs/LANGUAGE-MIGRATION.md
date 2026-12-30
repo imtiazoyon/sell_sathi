@@ -185,3 +185,7 @@ IDs preserve the existing retry/idempotency behavior. Account/store/generation
 guards apply before and after RPCs. Private state/root is cleared on reset,
 logout or store changes, and no expense or cost fields are added to customer,
 general catalog, or AI context. Existing SQL and production permissions remain unchanged.
+
+### Stage 51 — standalone Market Control runtime
+- Strict TypeScript now coordinates the separate Market Control product dialog/editor, order actions and invoice export, and website configuration form. Existing React views and selected-owner/store/account/revision checks remain in place. The standalone URL requires the verified selected main shop; it does not gain access by navigating to the route alone.
+- Full strict migration suite, direct order/settings scope and delayed-action tests, and the actual standalone page inside the three isolated SQL store fixture pass. Product stock, website settings and an exact COD preview order transition affect only the selected store; no hosted account, customer data, real payment or production change.
