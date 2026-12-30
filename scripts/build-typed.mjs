@@ -5,7 +5,7 @@ import path from 'node:path';
 import {build} from 'esbuild';
 const root=fileURLToPath(new URL('../',import.meta.url));
 execFileSync(process.execPath,[path.join(root,'node_modules/typescript/bin/tsc'),'-p',path.join(root,'tsconfig.migration.json')],{cwd:root,stdio:'inherit'});
-for(const component of ['home-sales-chart','brain-agent','controller-inbox','controller-business','finance','restock','bulk-catalog','staff-management'])await build({absWorkingDir:root,entryPoints:['src/ui/'+component+'.tsx'],bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'inline',define:{'process.env.NODE_ENV':'"production"'},outfile:'.typed-build/'+(component==='home-sales-chart'?'home-sales':component)+'-react.js'});
+for(const component of ['home-sales-chart','brain-agent','controller-inbox','controller-business','finance','restock','bulk-catalog','staff-management','staff-portal'])await build({absWorkingDir:root,entryPoints:['src/ui/'+component+'.tsx'],bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'inline',define:{'process.env.NODE_ENV':'"production"'},outfile:'.typed-build/'+(component==='home-sales-chart'?'home-sales':component)+'-react.js'});
 const entries=[
  ['.typed-build/worker/ai-usage.mjs','worker/ai-usage.mjs'],
  ['.typed-build/worker/ai-instructions.mjs','worker/ai-instructions.mjs'],
@@ -19,7 +19,8 @@ const entries=[
  ['.typed-build/restock-react.js','web/modules/controller/typed/restock-react.js'],
  ['.typed-build/bulk-catalog-react.js','web/modules/controller/typed/bulk-catalog-react.js'],
  ['.typed-build/catalog/catalog-sheet.js','web/modules/controller/typed/catalog-sheet-model.js'],
- ['.typed-build/staff-management-react.js','web/modules/controller/typed/staff-management-react.js']
+ ['.typed-build/staff-management-react.js','web/modules/controller/typed/staff-management-react.js'],
+ ['.typed-build/staff-portal-react.js','web/modules/controller/typed/staff-portal-react.js']
 ];
 for(const [from,to] of entries){
  const generated=path.join(root,from),target=path.join(root,to);

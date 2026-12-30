@@ -157,8 +157,19 @@ try{
  const member=p.locator('#staff-management details').filter({has:p.locator('summary').filter({hasText:staff})}).first();await member.locator('summary').click();
  assert.equal((await dbRpc('market','controller_staff_owner_list',{},marketOwner)).members[0].inventory_read,true);
  const s=await makeContext();await s.goto(root+'/staff-portal.html');
- await s.locator('#staff-login [name=email]').fill(staff);await s.locator('#staff-login [name=password]').fill(pass);await click(s,'#staff-login button[type=submit]');
+ await s.locator('#staff-login [name=email]').fill(staff);await s.locator('#staff-login [name=password]').fill(pass);
+ assert.equal(await s.locator('#staff-login input[name=password]').getAttribute('type'),'password');
+ await s.locator('#staff-login .password-eye').click();assert.equal(await s.locator('#staff-login input[name=password]').getAttribute('type'),'text');
+ await s.locator('#staff-login .password-eye').click();assert.equal(await s.locator('#staff-login input[name=password]').getAttribute('type'),'password');
+ await click(s,'#staff-login button[type=submit]');
  await s.locator('#staff-products').waitFor();assert.equal(await s.locator('#staff-products .row').count(),30);
+ assert.equal(await s.locator('#staff-login [name=password]').inputValue(),'');
+ assert(await s.evaluate(()=>localStorage.length===0&&sessionStorage.length===0));
+ await click(s,'#staff-more');assert.equal(await s.locator('#staff-products .row').count(),60);
+ await s.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});
+ assert.equal(await s.locator('#staff-portal-data').innerText(),'');
+ await s.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'))});
+ await s.locator('#staff-products').waitFor();assert.equal(await s.locator('#staff-products .row').count(),60);
  assert.equal(await s.getByText('অর্ডারের অবস্থা (সর্বশেষ ১০০)',{exact:true}).count(),0);
  await s.locator('#staff-query').fill('42');assert(await s.locator('#staff-products').getByText('#42 · Synthetic product 42',{exact:true}).isVisible());
  for(const width of [320,390,1280]){await p.setViewportSize({width,height:844});await s.setViewportSize({width,height:844});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
@@ -169,6 +180,7 @@ try{
  await member.locator('summary').click();await member.locator('[data-staff-revoke]').click();
  await p.locator('#staff-management [data-staff-status]').filter({hasText:'সর্বশেষ তথ্য দেখাচ্ছে।'}).waitFor();
  await click(s,'#staff-refresh');await s.locator('#staff-login').waitFor();assert.equal(await s.locator('#staff-portal-data').innerText(),'');
+ await s.reload();await s.locator('#staff-login').waitFor();assert.equal(await s.locator('#staff-portal-data').innerText(),'');
  const audit=await dbRpc('market','controller_staff_owner_list',{},marketOwner);
  await p.locator('#staff-management').getByText('Staff Activity Log (শেষ ১০০)',{exact:true}).click();
  assert(await p.locator('#staff-management').getByText('অ্যাক্সেস বন্ধ',{exact:true}).isVisible());
