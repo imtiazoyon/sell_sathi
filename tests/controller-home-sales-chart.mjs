@@ -8,6 +8,7 @@ const a=buildHomeSales({products,orders},30,now);
 assert.deepEqual(a.high.map(x=>x.id),[1,2]);assert.deepEqual(a.low.map(x=>x.id),[3,4]);assert.equal(a.unrecorded,4);assert.equal(a.max,10);assert.equal(a.analytics.undatedPaid,1);
 assert.equal(new Set([...a.high,...a.low].map(x=>x.id)).size,4);
 assert.equal(buildHomeSales({products,orders:[]},30,now).high.length,0);
-assert(homeSalesChart({products,orders:[]}).includes('কোনো তারিখসহ paid sale নেই'));
+assert(homeSalesChart().includes('data-home-sales-react'));
+// The React empty-state DOM and interactive period controls are checked in the browser fixture.
 assert(setHomeSalesDays(7));assert(!setHomeSalesDays(4));
 console.log('PASS Home sales: dated paid units only, no unpaid/returned/out-of-window; distinct highest/lowest; no-data state; 7/30/90');

@@ -1,0 +1,25 @@
+{
+  "name": "salessathi-controller",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.migration.json --noEmit",
+    "build:typed": "node scripts/build-typed.mjs",
+    "check:typed": "node scripts/build-typed.mjs --check",
+    "test:migration": "npm run typecheck && npm run check:typed && node tests/controller-home-sales-chart.mjs && node tests/controller-ai-usage-worker.mjs && node tests/controller-ai-instructions-worker.mjs",
+    "test:migration:browser": "node tests/controller-store-switch-browser.mjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3",
+    "playwright": "1.66.1",
+    "@sparticuz/chromium": "158.0.1",
+    "@electric-sql/pglite": "0.6.4"
+  }
+}

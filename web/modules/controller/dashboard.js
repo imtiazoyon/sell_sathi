@@ -1,4 +1,5 @@
 import {calls} from '../../market-control/modules/voice/calling.js';
+import {mountHomeSales,unmountHomeSales} from './home-sales-chart.js';
 // Controller loading, rendering and serialized busy-state action execution.
 import { esc, note, show, $ } from './ui.js';
 import { access, rpc } from './session.js';
@@ -155,6 +156,7 @@ export function render() {
           : 'false'
       )
     );
+  unmountHomeSales();
   $('content').innerHTML = {
     home,
     agent,
@@ -174,6 +176,7 @@ export function render() {
     'local-products': localProducts,
     'local-orders': localOrders
   }[controllerState.page]();
+  if (controllerState.page === 'home') mountHomeSales(MarketState.data);
   if (controllerState.page === 'settings') {
     bindStaffSettings();
     bindBackupSettings(() => controllerState.dash?.role === 'owner' && MarketProducts.connected());

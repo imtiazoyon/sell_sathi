@@ -63,7 +63,7 @@ const browser=await chromium.launch({executablePath:process.env.COMMERCE_CHROMIU
 let cross=0,aiCalls=0,errors=[],wrongIdentity=false,external=0;
 const json=(r,status,value)=>r.fulfill({status,json:value});
 async function makePage(twoStores){
- const ctx=await browser.newContext({viewport:{width:390,height:844}});
+ const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
  await ctx.route('**/*',async r=>{
   const req=r.request(),url=new URL(req.url());if(url.origin!==origin){external++;return r.abort();}
   const match=/^\/(mainapi|marketapi|marketbapi)\/(.*)$/.exec(url.pathname);
@@ -117,12 +117,24 @@ try{
  await click(p,'[data-market-open]');await connect(p,pass.a);
  assert((await p.locator('#content').innerText()).includes('First independent 1'));
  await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').innerText(),'৫০০');
+ // The actual dashboard integrates the React chart with legacy delegated navigation.
+ await p.locator('.home-sales-chart').waitFor();
+ assert.equal(await p.locator('[data-home-sales-days="30"]').getAttribute('aria-pressed'),'true');
+ await click(p,'[data-home-sales-days="7"]');
+ assert.equal(await p.locator('[data-home-sales-days="7"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await p.locator('[data-home-sales-days="30"]').getAttribute('aria-pressed'),'false');
+ assert.equal(await p.locator('.home-sales-chart').count(),1);
+ for(const width of [320,390,1280]){await p.setViewportSize({width,height:844});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+ await p.setViewportSize({width:390,height:844});
+ await click(p,'[data-home-sales-days="90"]');
+ assert.equal(await p.locator('[data-home-sales-days="90"]').getAttribute('aria-pressed'),'true');
+
  // Navigation entry differs by app version; backend chat must remain scoped.
  assert((await rpc('a','market_chat_list',{},ownerA)).some(x=>x.preview==='First-only sample conversation'));
  await click(p,'[data-page=settings]');await click(p,'[data-go=websites]');await click(p,'[data-store-select=sample-b]');
  assert.equal(await p.locator('[data-active-store]').getAttribute('data-active-store'),'sample-b');
  assert.equal(await p.evaluate(()=>sessionStorage.getItem('ss-market-control-v1-account')),null);
- await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').count(),0);
+ await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').count(),0);assert.equal(await p.locator('.home-sales-chart').count(),0);
  await click(p,'[data-market-open]');await connect(p,pass.a);
  assert.equal(await p.locator('[data-form=market-connect]').count(),1); // wrong project credentials
  wrongIdentity=true;await connect(p,pass.b);assert.equal(await p.locator('[data-form=market-connect]').count(),1);
@@ -139,7 +151,7 @@ try{
  await p.reload();await p.locator('[data-active-store=sample-b]').waitFor();assert.equal(await p.locator('[data-form=brain-query]').count(),0);
  // Backend revocation independently rejects even a still-valid Market login.
  await db.b.query('delete from commerce_lab.account_admins where user_id=$1',[ownerB]);
- await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').count(),0);
+ await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').count(),0);assert.equal(await p.locator('.home-sales-chart').count(),0);
  assert.equal(await p.evaluate(()=>sessionStorage.getItem('ss-market-control-v1-account')),null);
  await db.b.query('insert into commerce_lab.account_admins values($1)',[ownerB]);await click(p,'[data-market-open]');await connect(p,pass.b);
  assert((await p.locator('#content').innerText()).includes('Second independent 1'));
@@ -148,7 +160,7 @@ try{
  assert.equal(await p.evaluate(()=>sessionStorage.getItem('ss-market-control-v1-account')),null);
  assert.equal(await p.evaluate(()=>sessionStorage.getItem('ss-market-control-bind-v1')),null);
  assert.equal(await p.locator('[data-active-store]').getAttribute('data-active-store'),'market');
- await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').count(),0);
+ await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').count(),0);assert.equal(await p.locator('.home-sales-chart').count(),0);
  await click(p,'[data-market-open]');await connect(p,pass.a);
  assert((await p.locator('#content').innerText()).includes('First independent 1'));
  await click(p,'[data-page=settings]');await click(p,'.settings-logout');await login(p,staffEmail);await click(p,'[data-page=settings]');

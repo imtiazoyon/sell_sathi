@@ -17,3 +17,9 @@ google-services.json
 
 node_modules/
 .wrangler/
+
+# Migration-generated build workspace
+.typed-build/
+
+# Generated React bundle (run npm run build:typed)
+web/modules/controller/typed/home-sales-react.js
