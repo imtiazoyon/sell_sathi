@@ -1,8 +1,9 @@
-plugins { id 'com.android.application' }
+plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 android {
     namespace 'com.salessathi.frontend'
     compileSdk 35
     defaultConfig { applicationId 'com.salessathi.frontend.controllerqa.v10'; minSdk 26; targetSdk 34; versionCode 100; versionName '1.0.0-controller-qa' }
+    kotlinOptions { jvmTarget = "1.8" }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }
 

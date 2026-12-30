@@ -1,4 +1,6 @@
 # SalesSathi Controller Native QA 1.0.0
+
+> **Migration development branch (stage 1):** mixed Java/Kotlin, existing XML; see [Migration build and scope](docs/LANGUAGE-MIGRATION.md). Prior QA reports and delivered APK links refer to the immutable baseline, not this uninstalled candidate.
 This is the final phased development QA source for genuine Android Java/XML Controller. Distinct QA package com.salessathi.frontend.controllerqa.v10, version code 100, version 1.0.0-controller-qa, minSDK26 Android 8+, target34, compile35. Installs alongside old controller QA rather than replacing it. Native launcher com.salessathi.frontend.nativeapp.ui.NativeControllerActivity. No WebView. Separate dev signing key, not production/Play Store.
 
 ## Build
