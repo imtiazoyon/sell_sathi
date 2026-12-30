@@ -1,5 +1,5 @@
 import {activeStore} from './config.js';
-import {handleCouponClick,handleCouponSubmit,clearCouponState} from './coupons.js';
+import {handleCouponClick,handleCouponSubmit,clearCouponState,mountCouponAdmin,unmountCouponAdmin} from './coupons.js';
 import {resetAnalytics,mountAnalytics,unmountAnalytics} from './analytics.js';
 import {app,esc,toast,run,registerRenderer,requestRender,closeModal} from './ui.js';
 import {state} from './state.js';
@@ -29,7 +29,7 @@ async function connect(email,password){
  }catch(e){await logoutAccount();clearBinding();reset();throw Error(friendly(e));}
 }
 function render(){
- unmountAnalytics();unmountStandaloneCatalog();unmountMarketOrders();
+ unmountAnalytics();unmountStandaloneCatalog();unmountMarketOrders();unmountCouponAdmin();
  if(state.role!=='admin')closeModal();
  const chatting=state.role==='admin'&&state.page==='chat';
  document.body.classList.toggle('chat-active',chatting);
@@ -46,6 +46,7 @@ function render(){
  if(state.adminTab==='analytics')mountAnalytics(app,state.data);
  if(state.adminTab==='products')mountStandaloneCatalog(app);
  if(state.adminTab==='orders')mountStandaloneOrders(app);
+ if(state.adminTab==='coupons')mountCouponAdmin(app);
 }
 registerRenderer(render);
 document.addEventListener('click',e=>{

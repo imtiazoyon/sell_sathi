@@ -1,0 +1,21 @@
+import React from 'react';
+import {createRoot,type Root} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {newCoupon,type CouponView,type CouponData} from '../coupons/admin-coupons.js';
+export {parseRows,prepareCoupon,validReceipt,sameDraft} from '../coupons/admin-coupons.js';
+const money=(n:number)=>'৳'+n.toLocaleString('en-BD');
+function NumberField({name,label,value,min,max,required=true}:{name:string;label:string;value:number|null;min:number;max:number;required?:boolean}){return <label>{label}<input name={name} type="number" defaultValue={value??''} min={min} max={max} step={1} required={required}/></label>}
+function CouponForm({x,editing,view}:{x:CouponData;editing:boolean;view:CouponView}){
+ return <form className="form" data-form="coupon-save"><h3>{editing?'Edit '+x.code:'Create coupon'}</h3><input name="revision" type="hidden" value={x.revision}/><label>Coupon code<input name="code" defaultValue={x.code} required minLength={3} maxLength={20} pattern={'[A-Za-z0-9][A-Za-z0-9_\\-]{2,19}'} readOnly={editing}/></label><label>Discount type<select name="kind" defaultValue={x.kind}><option value="percent">Percentage</option><option value="fixed">Fixed BDT</option></select></label><NumberField name="value" label="Discount value (% or ৳)" value={x.value} min={1} max={100000000}/><NumberField name="min_subtotal" label="Minimum item subtotal (৳)" value={x.min_subtotal} min={0} max={100000000000}/><NumberField name="max_discount" label="Maximum discount (৳, optional)" value={x.max_discount} min={1} max={100000000000} required={false}/><label>Starts on (Bangladesh date)<input name="starts_on" required type="date" defaultValue={x.starts_on}/></label><label>Ends on (inclusive, Bangladesh date)<input name="ends_on" required type="date" defaultValue={x.ends_on}/></label><NumberField name="max_uses" label="Total order use limit" value={x.max_uses} min={1} max={100}/><NumberField name="per_buyer_limit" label="Per-customer use limit" value={x.per_buyer_limit} min={1} max={100}/><label className="row"><input type="checkbox" style={{width:'auto'}} name="active" defaultChecked={x.active}/> Coupon enabled</label><div className="row" style={{flexWrap:'wrap'}}><button type="submit" className="primary" disabled={view.rows===null||view.loading}>{editing?'Save changes':'Create sample coupon'}</button>{editing&&<button type="button" data-new-coupon="">Cancel edit</button>}</div></form>;
+}
+function View({view}:{view:CouponView|null}){
+ if(!view)return <section className="panel"><p>Seller access required.</p></section>;
+ const x=view.editing??newCoupon();
+ return <><section className="panel"><div className="row" style={{justifyContent:'space-between',flexWrap:'wrap'}}><h2>Sample COD coupons</h2><button type="button" data-refresh-coupons="">Refresh coupons</button></div><p className="muted">Create one code per checkout. Item discounts never reduce demo delivery charges. Each created order uses the coupon, even after cancellation/return; no actual money, shipment or payment service.</p>{view.error&&<p className="callout" role="alert">{view.error}</p>}<CouponForm key={view.formEpoch+':'+x.code+':'+x.revision} x={x} editing={!!view.editing} view={view}/></section><section className="panel"><h3>Seller-issued codes</h3>{view.rows===null?<p className="muted">{view.error?'Coupon list unavailable. Refresh to try again.':'Loading coupons…'}</p>:view.rows.length?view.rows.map(p=><article className="order" key={p.code}><div><b>{p.code} · {p.kind==='percent'?p.value+'%':money(p.value)}</b><small>{p.active?'Enabled':'Disabled'} · {p.starts_on} through {p.ends_on} (BD time)</small><p className="muted">Minimum {money(p.min_subtotal)} · Cap {p.max_discount==null?'item subtotal':money(p.max_discount)} · Uses {p.uses}/{p.max_uses} · Per buyer {p.per_buyer_limit}</p></div><button type="button" data-edit-coupon={p.code}>Edit</button></article>):<p className="muted">No coupons yet.</p>}</section></>;
+}
+let root:Root|null=null,host:HTMLElement|null=null;
+export function unmountCoupons(){root?.unmount();root=null;host=null}
+export function paintCoupons(node:HTMLElement,view:CouponView|null){
+ if(host!==node){unmountCoupons();host=node;root=createRoot(node)}
+ flushSync(()=>root?.render(<View view={view}/>));
+}

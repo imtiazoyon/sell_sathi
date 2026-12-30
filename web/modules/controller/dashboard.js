@@ -1,3 +1,4 @@
+import {mountCouponAdmin,unmountCouponAdmin} from '../../market-control/modules/coupons.js';
 import {calls} from '../../market-control/modules/voice/calling.js';
 import {mountHomeSales,unmountHomeSales} from './home-sales-chart.js';
 // Controller loading, rendering and serialized busy-state action execution.
@@ -117,7 +118,7 @@ export const titles = {
 };
 
 export function disposeDashboardViews(){
- unmountHomeSales();unmountHome();unmountMarketOrders();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();disposeStaffSettings();disposeBackupSettings();unmountAiSettings();resetAiInstructions();MarketProducts.unmount();
+ unmountHomeSales();unmountHome();unmountMarketOrders();unmountCouponAdmin();unmountAnalytics();unmountFinanceView();unmountRestock();unmountBulk();disposeStaffSettings();disposeBackupSettings();unmountAiSettings();resetAiInstructions();MarketProducts.unmount();
  unmountOwnerAgent();unmountInboxViews();
 }
 export function render() {
@@ -183,6 +184,7 @@ export function render() {
   }[controllerState.page]();
   if(controllerState.page==='home'){mountBusinessHome($('content'));mountHomeSales(MarketState.data);}
   if(controllerState.page==='analytics')mountBusinessAnalytics($('content'));
+  if(controllerState.page==='coupons')mountCouponAdmin($('content'));
   if(controllerState.page==='orders')mountBusinessOrders($('content'));
   if(controllerState.page==='products')MarketProducts.mount($('content'));
   if(controllerState.page==='bulk-catalog')mountBulkCatalog($('content'));

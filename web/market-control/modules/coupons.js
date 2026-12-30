@@ -1,11 +1,12 @@
 // Sample coupons: only the server can quote or apply a discount. No payment gateway.
 import {state} from './state.js';
 import {rpc} from './api.js';
-import {esc,money,run,toast,requestRender} from './ui.js';
+import {esc,money,run,toast} from './ui.js';
+import {orderScope} from './orders.js';
+import {parseRows,prepareCoupon,validReceipt,sameDraft,paintCoupons,unmountCoupons} from '../../modules/controller/typed/admin-coupons-react.js';
 
 const scope=()=>state.role&&state.data?.email ? state.role+':'+state.data.email : null;
 const codeOf=v=>String(v||'').trim().toUpperCase();
-const day=(add=0)=>new Date(Date.now()+(6+24*add)*3600000).toISOString().slice(0,10);
 const normalizeLine=i=>({id:Number(i.id),quantity:Number(i.quantity),price:Number(i.price),variant_family:i.variant_family??null,variant_size:i.variant_size??null,variant_color:i.variant_color??null});
 const fingerprint=lines=>JSON.stringify(lines.map(normalizeLine).sort((a,b)=>a.id-b.id));
 let applied=null;
@@ -76,49 +77,35 @@ function applyCheckoutCoupon(button){
  });
 }
 
-// Admin coupon list/edit. Cache is scoped to the current verified admin email;
-// buyer/guest screens cannot render or mutate coupon administration.
-let adminCache=null,pendingSave=null;
+// Admin-only scoped cache, captured draft, and typed React mount.
+let adminCache=null,pendingSave=null,host=null;
 function cache(){
- if(state.role!=='admin'||!scope())return null;
- if(!adminCache||adminCache.scope!==scope())adminCache={scope:scope(),rows:null,editing:null,error:'',loading:false};
+ const current=orderScope();if(!current)return null;
+ if(!adminCache||adminCache.scope!==current){adminCache={scope:current,rows:null,editing:null,error:'',loading:false,formEpoch:0};pendingSave=null;}
  return adminCache;
 }
-export function resetCouponState(){adminCache=null;pendingSave=null;applied=null;}
+const inScope=c=>c===adminCache&&orderScope()===c.scope;
+export function resetCouponState(){unmountCouponAdmin();adminCache=null;pendingSave=null;applied=null;}
 export const clearCouponState=resetCouponState;
+export function unmountCouponAdmin(){unmountCoupons();host=null}
+function paint(c){
+ if(host?.isConnected&&inScope(c))paintCoupons(host,c);
+}
 async function fetchAdmin(c){
- if(!c||c.loading)return;
- c.loading=true;c.error='';
- try{const rows=await rpc('account_coupons',{},true);if(!Array.isArray(rows))throw Error('Coupon list unavailable.');if(c===adminCache&&scope()===c.scope)c.rows=rows;}
- catch(e){if(c===adminCache&&scope()===c.scope){c.error=e.message||'Could not load coupons.';c.rows=c.rows||[];}}
- finally{c.loading=false;}
+ if(!c||c.loading||!inScope(c))return;
+ c.loading=true;c.error='';paint(c);
+ try{
+  const rows=parseRows(await rpc('account_coupons',{},true,()=>inScope(c)));
+  if(!rows)throw Error('Coupon list unavailable.');
+  if(inScope(c))c.rows=rows;
+ }catch(e){if(inScope(c)){c.error=e.message||'Could not load coupons.';c.rows=null;}}
+ finally{c.loading=false;paint(c);}
 }
-function input(name,label,value,attrs=''){
- return '<label>'+label+'<input name="'+name+'" value="'+esc(value??'')+'" '+attrs+'></label>';
-}
-export function couponAdminView(){
- const c=cache();if(!c)return '<section class="panel"><p>Seller access required.</p></section>';
- if(c.rows===null&&!c.loading){
-  queueMicrotask(async()=>{if(c!==adminCache||c.loading||c.rows!==null||scope()!==c.scope)return;await fetchAdmin(c);if(c===adminCache&&scope()===c.scope&&document.querySelector('[data-form="coupon-save"]'))requestRender();});
- }
- const row=c.editing&&(c.rows||[]).find(x=>x.code===c.editing),x=row||{code:'',kind:'percent',value:10,min_subtotal:0,max_discount:null,starts_on:day(),ends_on:day(30),max_uses:20,per_buyer_limit:1,active:true,revision:0};
- const list=(c.rows||[]).map(p=>'<article class="order"><div><b>'+esc(p.code)+' · '+esc(p.kind==='percent'?p.value+'%':money(p.value))+'</b><small>'+esc(p.active?'Enabled':'Disabled')+' · '+esc(p.starts_on)+' through '+esc(p.ends_on)+' (BD time)</small><p class="muted">Minimum '+money(p.min_subtotal)+' · Cap '+(p.max_discount==null?'item subtotal':money(p.max_discount))+' · Uses '+esc(p.uses)+'/'+esc(p.max_uses)+' · Per buyer '+esc(p.per_buyer_limit)+'</p></div><button type="button" data-edit-coupon="'+esc(p.code)+'">Edit</button></article>').join('');
- return '<section class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>Sample COD coupons</h2><button type="button" data-refresh-coupons>Refresh coupons</button></div><p class="muted">Create one code per checkout. Item discounts never reduce demo delivery charges. Each created order uses the coupon, even after cancellation/return; no actual money, shipment or payment service.</p>'+
- (c.error?'<p class="callout">'+esc(c.error)+'</p>':'')+
- '<form class="form" data-form="coupon-save"><h3>'+(row?'Edit '+esc(row.code):'Create coupon')+'</h3>'+
- '<input type="hidden" name="revision" value="'+esc(x.revision)+'">'+
- input('code','Coupon code',x.code,'required minlength="3" maxlength="20" pattern="[A-Za-z0-9][A-Za-z0-9_\\-]{2,19}" '+(row?'readonly':''))+
- '<label>Discount type<select name="kind"><option value="percent" '+(x.kind==='percent'?'selected':'')+'>Percentage</option><option value="fixed" '+(x.kind==='fixed'?'selected':'')+'>Fixed BDT</option></select></label>'+
- input('value','Discount value (% or ৳)',x.value,'type="number" required min="1" max="100000000" step="1"')+
- input('min_subtotal','Minimum item subtotal (৳)',x.min_subtotal,'type="number" required min="0" max="100000000000" step="1"')+
- input('max_discount','Maximum discount (৳, optional)',x.max_discount,'type="number" min="1" max="100000000000" step="1"')+
- input('starts_on','Starts on (Bangladesh date)',x.starts_on,'required type="date"')+
- input('ends_on','Ends on (inclusive, Bangladesh date)',x.ends_on,'required type="date"')+
- input('max_uses','Total order use limit',x.max_uses,'type="number" required min="1" max="100" step="1"')+
- input('per_buyer_limit','Per-customer use limit',x.per_buyer_limit,'type="number" required min="1" max="100" step="1"')+
- '<label class="row"><input type="checkbox" style="width:auto" name="active" '+(x.active?'checked':'')+'> Coupon enabled</label>'+
- '<div class="row" style="flex-wrap:wrap"><button class="primary" type="submit" '+(c.rows===null||c.loading?'disabled':'')+'>'+(row?'Save changes':'Create sample coupon')+'</button>'+(row?'<button type="button" data-new-coupon>Cancel edit</button>':'')+'</div></form></section>'+
- '<section class="panel"><h3>Seller-issued codes</h3>'+(c.rows===null?'<p class="muted">Loading coupons…</p>':list||'<p class="muted">No coupons yet.</p>')+'</section>';
+export function couponAdminView(){return '<div data-admin-coupons-react></div>';}
+export function mountCouponAdmin(parent){
+ const node=parent?.querySelector('[data-admin-coupons-react]');if(!node)return;
+ host=node;const c=cache();paintCoupons(node,c);
+ if(c&&c.rows===null&&!c.loading&&!c.error)queueMicrotask(()=>{if(inScope(c)&&host?.isConnected&&!c.rows&&!c.loading&&!c.error)void fetchAdmin(c)});
 }
 export function handleCouponClick(e,d){
  if(d.applyCoupon!==undefined){applyCheckoutCoupon(e.target.closest('button'));return true;}
@@ -126,25 +113,32 @@ export function handleCouponClick(e,d){
   const form=e.target.closest('form');if(form?.dataset.form==='delivery-checkout'){clearCheckoutCoupon();form.elements.coupon_entry.value='';updateCouponSummary(form);}return true;
  }
  if(d.refreshCoupons!==undefined){
-  const c=cache();if(c)run(async()=>{await fetchAdmin(c);requestRender();});return true;
+  const c=cache();if(c)run(async()=>{c.editing=null;c.formEpoch++;pendingSave=null;await fetchAdmin(c);});return true;
  }
  if(d.editCoupon!==undefined||d.newCoupon!==undefined){
-  const c=cache();if(c){c.editing=d.editCoupon&&(c.rows||[]).some(x=>x.code===d.editCoupon)?d.editCoupon:null;requestRender();}return true;
+  const c=cache();if(c&&c.rows&&!c.loading){
+   c.editing=d.editCoupon?(c.rows.find(x=>x.code===d.editCoupon)??null):null;
+   c.error='';c.formEpoch++;pendingSave=null;paint(c);
+  }return true;
  }
  return false;
 }
 export function handleCouponSubmit(form,d){
  if(form.dataset.form!=='coupon-save')return false;
- if(state.role!=='admin'||!form.reportValidity())return true;
+ const c=cache();if(!c||c.loading||!form.reportValidity()||!host?.contains(form))return true;
+ const draft=c.editing;
  run(async()=>{
-  const c=cache();if(!c)throw Error('Seller access required.');
-  const p={code:codeOf(d.get('code')),kind:String(d.get('kind')),value:Number(d.get('value')),min_subtotal:Number(d.get('min_subtotal')),
-   max_discount:d.get('max_discount')?Number(d.get('max_discount')):null,starts_on:String(d.get('starts_on')),ends_on:String(d.get('ends_on')),
-   max_uses:Number(d.get('max_uses')),per_buyer_limit:Number(d.get('per_buyer_limit')),active:d.has('active'),revision:Number(d.get('revision'))};
+  const p=prepareCoupon(d,draft,c.rows);
+  const guard=()=>inScope(c)&&sameDraft(c.editing,draft);
+  if(!guard())throw Error('Coupon changed; reload and review.');
   const fp=JSON.stringify([c.scope,p]);if(!pendingSave||pendingSave.fp!==fp)pendingSave={fp,key:crypto.randomUUID()};
-  await rpc('account_coupon_save',{p_data:p,p_key:pendingSave.key},true);
-  pendingSave=null;
-  if(c===adminCache&&scope()===c.scope){c.editing=null;await fetchAdmin(c);requestRender();toast('Sample coupon saved.');}
- });
- return true;
+  const receipt=pendingSave;
+  try{
+   const result=await rpc('account_coupon_save',{p_data:p,p_key:receipt.key},true,guard);
+   if(!validReceipt(result,p))throw Error('Coupon receipt unavailable; refresh and review.');
+   if(!guard())return;
+   if(pendingSave===receipt)pendingSave=null;c.editing=null;c.formEpoch++;await fetchAdmin(c);
+   if(inScope(c))toast('Sample coupon saved.');
+  }catch(e){if(inScope(c)){c.error=e.message||'Coupon save failed.';paint(c);}throw e;}
+ });return true;
 }

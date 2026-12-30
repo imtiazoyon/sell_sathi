@@ -238,6 +238,20 @@ try{
  await s.getByText('PHASE2DEMO · ৳50',{exact:true}).waitFor();
  for(const width of [320,390,1280]){await s.setViewportSize({width,height:844});assert(await s.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}await s.setViewportSize({width:390,height:844});
  await m.reload();await idle(m);await click(m,'[data-admin=coupons]');await m.getByText('PHASE2DEMO · ৳50',{exact:true}).waitFor();
+ // Standalone coupon editor captures exact revision. Independent seller updates it before submit.
+ await s.goto(root+'/market-control/?shop='+shop);await idle(s);await click(s,'[data-admin=coupons]');
+ await s.getByText('PHASE2DEMO · ৳50',{exact:true}).waitFor();await click(s,'[data-edit-coupon=PHASE2DEMO]');
+ const oldCoupon=(await dbRpc('market','account_coupons',{},marketOwner)).find(x=>x.code==='PHASE2DEMO');
+ const couponFields=Object.fromEntries(['code','kind','value','min_subtotal','max_discount','starts_on','ends_on','max_uses','per_buyer_limit','active','revision'].map(k=>[k,oldCoupon[k]]));
+ await dbRpc('market','account_coupon_save',{p_data:{...couponFields,value:51},p_key:crypto.randomUUID()},marketOwner);
+ await s.locator('[data-form=coupon-save] [name=value]').fill('55');await click(s,'[data-form=coupon-save] button.primary');
+ await s.getByText(/Coupon changed; reload and review/).first().waitFor();
+ assert.equal((await dbRpc('market','account_coupons',{},marketOwner))[0].value,51);
+ await click(s,'[data-refresh-coupons]');await s.getByText('PHASE2DEMO · ৳51',{exact:true}).waitFor();await click(s,'[data-edit-coupon=PHASE2DEMO]');
+ await s.locator('[data-form=coupon-save] [name=value]').fill('50');await click(s,'[data-form=coupon-save] button.primary');
+ await s.getByText('PHASE2DEMO · ৳50',{exact:true}).waitFor();
+ assert.equal((await dbRpc('market','account_coupons',{},marketOwner))[0].value,50);
+
  // New connection can also be started directly from Products.
  const inline=await makeContext();await mainLogin(inline,owner);await productPage(inline);
  await inline.locator('[data-form=market-connect] [name=password]').fill(pass);await click(inline,'[data-form=market-connect] button:not(.password-eye)');await inline.locator('[data-market-edit="1"]').waitFor();
