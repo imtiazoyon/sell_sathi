@@ -37,7 +37,7 @@ import {
   saveVariant,
   variantLabel
 } from '../../../market-control/modules/products.js';
-import { itemNet } from '../../../market-control/modules/analytics.js';
+import { buildHomeMetrics } from '../../../market-control/modules/analytics.js';
 const esc = (v) =>
   String(v ?? '').replace(
     /[&<>"']/g,
@@ -281,20 +281,7 @@ function view() {
 }
 function metrics() {
   if (!connected()) return null;
-  const products = Array.isArray(state.data.products) ? state.data.products : [],
-    orders = Array.isArray(state.data.orders) ? state.data.orders : [];
-  const active = products.filter((p) => p.active === true);
-  return {
-    products: products.length,
-    active: active.length,
-    stock: active.reduce((a, p) => a + Number(p.stock || 0), 0),
-    lowStock: active.filter((p) => Number(p.stock) <= 5).length,
-    pending: orders.filter((o) => o.status === 'pending').length,
-    totalOrders: orders.length,
-    previewSales: orders
-      .filter((o) => o.status === 'confirmed' && o.paid === true)
-      .reduce((a, o) => a + itemNet(o), 0)
-  };
+  return buildHomeMetrics(state.data);
 }
 function summary() {
   const m = metrics();

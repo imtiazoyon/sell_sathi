@@ -145,6 +145,23 @@ try{
  assert.equal(await p.locator('[data-home-sales-days="90"]').getAttribute('aria-pressed'),'true');
  assert.deepEqual(await chartIds(),[1,2,3]);assert.equal(await barWidth(3),'100%');assert.equal(await barWidth(1),'50%');
 
+ // Actual React detailed analytics uses its own period and taka values,
+ // never the Home chart's paid units or currently selected Home period.
+ await click(p,'[data-go=analytics]');await p.getByRole('heading',{name:'Market analytics'}).waitFor();
+ assert.equal(await p.locator('.analytics-bar').count(),30);
+ await click(p,'[data-analytics-days="7"]');assert.equal(await p.locator('.analytics-bar').count(),7);
+ assert.equal(await p.locator('[data-analytics-days="7"]').getAttribute('aria-pressed'),'true');
+ const {buildAnalytics}=await import('../web/market-control/modules/analytics.js');
+ const snapshotA=await rpc('a','account_snapshot',{},ownerA);
+ const expected=buildAnalytics({...snapshotA,orders:[...(snapshotA.orders||[]),...datedFixtures]},7);
+ assert.equal(expected.net,1000);
+ const formatted='৳'+new Intl.NumberFormat('en-BD',{maximumFractionDigits:0}).format(expected.net);
+ assert.equal(await p.locator('.analytics-card').filter({hasText:'Net merchandise sales'}).locator('strong').innerText(),formatted);
+ assert(await p.getByText('Not a demand forecast',{exact:false}).isVisible());
+ for(const width of [320,390,1280]){await p.setViewportSize({width,height:844});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+ await p.setViewportSize({width:390,height:844});await click(p,'[data-analytics-days="90"]');assert.equal(await p.locator('.analytics-bar').count(),90);
+ await click(p,'[data-page=home]');assert.equal(await p.locator('.analytics-panel').count(),0);assert.equal(await p.locator('[data-home-sales-days="90"]').getAttribute('aria-pressed'),'true');
+
  // Navigation entry differs by app version; backend chat must remain scoped.
  assert((await rpc('a','market_chat_list',{},ownerA)).some(x=>x.preview==='First-only sample conversation'));
  await click(p,'[data-page=settings]');await click(p,'[data-go=websites]');await click(p,'[data-store-select=sample-b]');
@@ -162,6 +179,7 @@ try{
  const a=(await rpc('a','account_snapshot',{},ownerA)).products.find(x=>x.id===1),b=(await rpc('b','account_snapshot',{},ownerB)).products.find(x=>x.id===1);
  assert.equal(a.stock,10);assert.equal(b.stock,7);
  await click(p,'[data-page=home]');assert.equal(await p.locator('[data-market-home=products]').innerText(),'৪৯৮');assert.equal(await p.locator('.sales-chart-empty').count(),1);assert.equal((await chartIds()).length,0);
+ await click(p,'[data-go=analytics]');await p.getByText('No dated, paid product sales in this period.').waitFor();assert.equal(await p.locator('.analytics-bar').count(),30);
  await click(p,'[data-page=agent]');assert.equal(await p.locator('[data-form=brain-query]').count(),0);
  assert.equal(aiCalls,0);
  await p.reload();await p.locator('[data-active-store=sample-b]').waitFor();assert.equal(await p.locator('[data-form=brain-query]').count(),0);
@@ -181,6 +199,7 @@ try{
  assert((await p.locator('#content').innerText()).includes('First independent 1'));
  await click(p,'[data-page=settings]');await click(p,'.settings-logout');await login(p,staffEmail);await click(p,'[data-page=settings]');
  assert.equal(await p.locator('[data-store-entry]').count(),0);
+ await click(p,'[data-page=home]');assert.equal(await p.locator('.home-sales-chart').count(),0);assert.equal(await p.locator('.home-management').count(),0);assert.equal(await p.locator('[data-market-home=products]').count(),0);
  assert.equal(cross,0);assert.equal(external,0);assert.deepEqual(errors,[]);
  console.log('PASS: setup request download, compatibility fail closed, explicit revocation, primary-only production registry; sample A/B switch, isolated counts and stock write, fresh authentication, secondary AI disabled, reload continuity, staff denied, responsive 320/390/1280, zero cross-project tokens.');
  await p.close();

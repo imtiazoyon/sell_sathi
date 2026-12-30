@@ -1,6 +1,6 @@
 import {activeStore} from './config.js';
 import {handleCouponClick,handleCouponSubmit,clearCouponState} from './coupons.js';
-import {resetAnalytics} from './analytics.js';
+import {resetAnalytics,mountAnalytics,unmountAnalytics} from './analytics.js';
 import {app,esc,toast,run,registerRenderer,requestRender,closeModal} from './ui.js';
 import {state} from './state.js';
 import {ensureMain,bindOwner,matches,clearBinding} from './main-owner.js';
@@ -29,6 +29,7 @@ async function connect(email,password){
  }catch(e){await logoutAccount();clearBinding();reset();throw Error(friendly(e));}
 }
 function render(){
+ unmountAnalytics();
  const chatting=state.role==='admin'&&state.page==='chat';
  document.body.classList.toggle('chat-active',chatting);
  if(!chatting)stopChat();
@@ -41,6 +42,7 @@ function render(){
  }
  if(chatting){mountChat(app);activateChat();return;}
  app.innerHTML='<div class="control-context"><b>Market connected · '+esc(activeStore().label)+'</b><small>Live shared E-commerce catalog · Main shop: '+esc(mainOwner.name)+' · No data copy</small></div>'+adminView();
+ if(state.adminTab==='analytics')mountAnalytics(app,state.data);
 }
 registerRenderer(render);
 document.addEventListener('click',e=>{

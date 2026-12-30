@@ -1,7 +1,7 @@
 // Login, verification, recovery, sign-out and initial session route.
 import { note, show, $ } from './ui.js';
 import { setSession, http, access, markRecovery, clearAuth } from './session.js';
-import { run, loadShops } from './dashboard.js';
+import { run, loadShops, disposeDashboardViews } from './dashboard.js';
 import { routeFromHash, writeRoute } from './router.js';
 import { controllerState } from './state.js';
 import { resetAnalytics } from '../../market-control/modules/analytics.js';
@@ -48,7 +48,7 @@ export function switchMode(signingUp) {
 export function logout() {
   if(!confirm('আপনি কি নিশ্চিতভাবে লগআউট করতে চান?'))return;
   return run(async () => {
-    resetAnalytics();
+    disposeDashboardViews();resetAnalytics();
     const old = controllerState.session?.access_token;
     setSession(null);
     markRecovery(false);

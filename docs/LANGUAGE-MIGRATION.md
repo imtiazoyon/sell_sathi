@@ -138,3 +138,31 @@ existing voice/shared-context/catalog migrations and permits the two exact
 secret-guarded anonymous RPCs, without weakening its per-project bearer
 checks. The actual Worker and hosted schemas are unchanged by this fixture
 maintenance.
+
+### Stage 21 — Controller connected Market Home and analytics
+
+The Controller Home management shortcuts, connected Market summary, and disconnected
+owner/staff states now mount actual React components. Existing nested Home unit
+chart is unmounted before its parent (also on logout), with the original
+connected Market/owner guard and the all-recorded preview sales total unchanged.
+The detailed Market Analytics uses React charts, daily table, refund/discount
+and stock views in both Controller and standalone owner Market Control.
+
+Controller has its own strict TypeScript analytics model. It retains the full
+sorted `soldSkus` list and only slices the detailed seller top eight; the Home
+chart still uses distinct highest/lowest sold units and counts unsold active SKUs.
+The ten-paid-plus-one-unsold regression checks top 1–8, high 1–5, low 10–6, and
+one no-record SKU. Valid data parity: 300 date-range comparisons and 100 Home
+metric comparisons against previous JS. Recorded paid date remains Asia/Dhaka,
+and invalid rows are not presented as known sales or low stock. No new monthly
+definition, provider, schema, payment, hosted connection or production deployment.
+
+The existing isolated store-switch fixture now compares the detailed chart to
+the exact displayed synthetic snapshot (including its injected paid orders).
+The older Market Control test reads its synthetic session from durable storage
+when available, matching the existing auth implementation, and exercises the
+standalone React analytics tab before returning to the Controller.
+Its mock AI fixture also loads the already-existing shared-context and text
+reply context schema and recognizes the exact two secret-guarded anonymous
+Worker RPCs, just as the current chat-order integration fixture does. This is
+test harness maintenance only, not a new permission or route.

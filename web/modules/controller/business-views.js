@@ -1,6 +1,6 @@
 // Connected Market dashboard, finance, stock, order and Settings view composition.
-import { esc, nf, money } from './ui.js';
-import { homeSalesChart } from './home-sales-chart.js';
+import { esc, nf } from './ui.js';
+import {paintHome,unmountHome} from './typed/controller-business-react.js';
 import { channels } from './inbox-views.js';
 import { controllerState } from './state.js';
 import { aiUsageView } from '../../ai-usage.js';
@@ -13,19 +13,11 @@ import { maintenanceView } from '../../market-control/modules/settings.js';
 import { activeStore } from '../../market-control/modules/config.js';
 import { aiInstructionsView } from '../../ai-instructions.js';
 import { couponAdminView as marketCouponView } from '../../market-control/modules/coupons.js';
-import { analyticsView as marketAnalyticsView } from '../../market-control/modules/analytics.js';
+import { analyticsView as marketAnalyticsView,mountAnalytics,unmountAnalytics } from '../../market-control/modules/analytics.js';
 import { MarketProducts } from '../../market-products.js?v=controller-phase4';
 import { state as MarketState } from '../../market-control/modules/state.js';
 import { orderList as marketOrderList } from '../../market-control/modules/orders.js';
 import { ORDER_TABS, partitionOrders, setOrderScope, activeOrderTab } from './order-tabs.js';
-
-// Owner management entry points belong on Home; editor forms keep their own routes.
-function homeManagement() {
-  if (controllerState.dash.role !== 'owner') return '';
-  return '<section class="panel home-management"><h2>ব্যবসা পরিচালনা</h2><div class="home-management-grid">' +
-    '<article class="management-card"><h3>পণ্য ও Market পরিচালনা</h3><button data-go="products">Market পণ্য ও স্টক</button><button data-go="coupons">Coupon management</button></article>' +
-    '<article class="management-card"><h3>Business Management</h3><button data-go="finance">লাভ-ক্ষতি ও খরচ</button><button data-go="restock">Stock ও Restock বিশ্লেষণ</button><button data-go="bulk-catalog">Bulk edit / Excel</button></article></div></section>';
-}
 
 export function websites() {
   return controllerState.dash.role === 'owner'
@@ -38,42 +30,12 @@ export function aiInstructions() {
     (activeStore().ownerAI ? aiInstructionsView(MarketProducts.connected()) : '<section class="panel"><h2>AI Instructions</h2><p>এই Website-এর AI সংযোগ বাকি।</p></section>') + '</div>';
 }
 
-export function home() {
-  const m = MarketProducts.metrics();
-  if (!m)
-    return (
-      '<section class="panel"><h2>E-commerce Market Dashboard</h2><p class="muted">সংযুক্ত Market-এর তথ্য এখানে দেখাবে। সংযোগ না থাকলে নিজের পুরোনো দোকানের হিসাব ব্যবহার করা হবে না।</p>' +
-      (controllerState.dash.role === 'owner'
-        ? '<button class="primary" data-market-open>Connect Market</button>'
-        : '<p>Market-এর হিসাব দেখতে মালিকের অনুমতি প্রয়োজন।</p>') +
-      '</section>' + homeManagement()
-    );
-  return (
-    '<section class="hero"><small>সংযুক্ত E-commerce Market</small><h2>মোট নথিভুক্ত বিক্রি</h2><p class="amount" data-market-home="sales">' +
-    money(m.previewSales * 100) +
-    '</p><small>Preview payment · বাস্তবে টাকা কাটা হয়নি</small></section><div class="grid">' +
-    [
-      ['products', 'মোট পণ্য', m.products],
-      ['pending', 'অপেক্ষায় অর্ডার', m.pending],
-      ['stock', 'মোট স্টক ইউনিট', m.stock],
-      ['low-stock', 'কম স্টক (৫ বা কম)', m.lowStock],
-      ['orders', 'মোট অর্ডার', m.totalOrders],
-      ['visible', 'দৃশ্যমান পণ্য', m.active]
-    ]
-      .map(
-        ([key, label, n]) =>
-          '<div class="card"><p class="muted">' +
-          label +
-          '</p><p class="stat" data-market-home="' +
-          key +
-          '">' +
-          nf.format(n) +
-          '</p></div>'
-      )
-      .join('') +
-    '</div>' + homeSalesChart(MarketState.data) + '<section class="panel"><button class="primary" data-go="analytics">বিস্তারিত বিক্রির রিপোর্ট</button></section>' + homeManagement()
-  );
+export function home(){return '<div data-controller-home-react></div>';}
+export function mountBusinessHome(host){
+ const node=host?.querySelector('[data-controller-home-react]');
+ if(node){const owner=controllerState.dash?.role==='owner';paintHome(node,owner?MarketProducts.metrics():null,owner);}
 }
+export {unmountHome,unmountAnalytics};
 
 export function restock() {
   return controllerState.dash.role === 'owner' && MarketProducts.connected()
@@ -97,14 +59,11 @@ export function finance() {
     : '<section class="panel">এই হিসাব শুধু মালিকের জন্য।</section>';
 }
 
-export function analytics() {
-  return MarketProducts.connected()
-    ? marketAnalyticsView(MarketState.data)
-    : '<section class="panel"><h2>Market analytics</h2><p>সংযোগ প্রয়োজন।</p>' +
-        (controllerState.dash.role === 'owner'
-          ? '<button data-market-open>Connect Market</button>'
-          : '') +
-        '</section>';
+export function analytics(){return marketAnalyticsView();}
+export function mountBusinessAnalytics(host){
+ const owner=controllerState.dash?.role==='owner';
+ const connected=owner&&MarketProducts.connected();
+ mountAnalytics(host,connected?MarketState.data:null,connected,owner);
 }
 
 export function coupons() {

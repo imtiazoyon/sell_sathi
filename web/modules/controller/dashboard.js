@@ -6,7 +6,7 @@ import { access, rpc } from './session.js';
 import { clearPhotos, loadPhotos } from './photos.js';
 import { localProducts, localOrders } from './local-data-views.js';
 import {
-  home,
+  home, mountBusinessHome, unmountHome, mountBusinessAnalytics, unmountAnalytics,
   restock,
   aiUsage,
   finance,
@@ -115,6 +115,10 @@ export const titles = {
   'local-orders': 'পুরোনো নিজস্ব অর্ডার'
 };
 
+export function disposeDashboardViews(){
+ unmountHomeSales();unmountHome();unmountAnalytics();
+ unmountOwnerAgent();unmountInboxViews();
+}
 export function render() {
   calls.listen();
   const storeContext = $('active-store-context');
@@ -156,9 +160,7 @@ export function render() {
           : 'false'
       )
     );
-  unmountHomeSales();
-  unmountOwnerAgent();
-  unmountInboxViews();
+  disposeDashboardViews();
   $('content').innerHTML = {
     home,
     agent,
@@ -178,7 +180,8 @@ export function render() {
     'local-products': localProducts,
     'local-orders': localOrders
   }[controllerState.page]();
-  if (controllerState.page === 'home') mountHomeSales(MarketState.data);
+  if(controllerState.page==='home'){mountBusinessHome($('content'));mountHomeSales(MarketState.data);}
+  if(controllerState.page==='analytics')mountBusinessAnalytics($('content'));
   if (controllerState.page === 'inbox' || controllerState.page === 'settings') mountInboxViews();
   if (controllerState.page === 'agent') mountOwnerAgent();
   if (controllerState.page === 'settings') {

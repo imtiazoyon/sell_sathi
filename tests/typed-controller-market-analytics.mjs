@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {buildAnalytics,buildHomeMetrics,itemNet,amountDue} from '../web/market-control/modules/analytics.js';
+const now='2026-12-30T12:00:00Z';
+const products=[{id:1,stock:5,active:true,title:'<SKU>'},{id:2,stock:6,active:true,title:'Regular'},{id:3,stock:9,active:false,title:'Hidden'}];
+const order={id:1,status:'confirmed',paid:true,fulfillment_version:1,fulfillment_status:'delivered',created_at:'2026-12-20T12:00:00Z',total:500,discount_amount:50,delivery_fee:60,items:[{product_id:1,title:'<SKU>',quantity:2,price:250}],fulfillment_events:[{event:'cod_recorded_preview',at:'2026-12-29T18:00:00Z'}]};
+const data={products,orders:[order,{...order,id:2,status:'pending',paid:false,fulfillment_status:'pending'},{...order,id:3,status:'cancelled',paid:false,fulfillment_status:'returned',refund_status:'refunded_preview',fulfillment_events:[{event:'refund_recorded_preview',at:'2026-12-29T18:00:00Z'}]}]};
+const metrics=buildHomeMetrics(data);assert.deepEqual(metrics,{products:3,active:2,stock:11,lowStock:1,pending:1,totalOrders:3,previewSales:450});
+const a=buildAnalytics(data,7,now);assert.equal(a.net,450);assert.equal(a.collected,510);assert.equal(a.refunds,510);assert.equal(a.series.at(-1).date,'2026-12-30');assert.equal(a.series.at(-1).merchandise,450);assert.equal(a.soldSkus[0].title,'<SKU>');assert.equal(a.soldSkus[0].units,2);assert.equal(itemNet(order),450);assert.equal(amountDue(order),510);
+assert.equal(buildAnalytics({orders:[{status:'pending',total:'bad'}]},7,now).invalidRows,1);
+console.log('PASS typed Controller Market analytics: paid-date Dhaka boundary, net/fee/refund, exact Home preview totals, safe malformed snapshot.');
