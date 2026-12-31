@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import * as L from '../web/modules/controller/typed/own-shop-react.js';
+import * as M from '../web/modules/controller/typed/finance-react.js';
+import {createLocalDataRuntime} from '../web/modules/controller/typed/local-data-runtime.js';
+import {createFinanceRuntime} from '../web/modules/controller/typed/controller-finance-runtime.js';
+const state={session:{access_token:'fixture-main'},dash:{shop_id:7,role:'owner',products:[{id:1,name:'Sample',price_paisa:100,stock:10,active:true}],orders:[]},shop:{id:7},page:'local-products',editing:1,recoveryMode:false};
+const local=createLocalDataRuntime({...L,controllerState:state,subject:v=>v,paintOwnShop:()=>{}});
+const form={isConnected:true,dataset:{localProductRevision:L.productRevision(local.findLocalProduct(1))}};
+const data=new FormData();data.set('name','Sample');data.set('price','2');data.set('stock','10');
+const request=local.prepareLocalProduct(form,data);assert(request.guard());state.dash.products[0].stock=9;assert(!request.guard());state.dash.products[0].stock=10;
+state.dash.role='staff';assert.throws(()=>local.prepareLocalProduct(form,data));state.dash.role='owner';state.page='finance';
+let generation=1,painted,resolve;
+const snapshot={days:30,from:'2026-12-01',to:'2026-12-30',net_sales:1002,delivery_fees:60,known_cogs:401,expenses:0,missing_cost_lines:0,missing_cost_units:0,paid_orders:1,undated_paid:0,return_orders:0,refunds_recorded:0,pending_refunds:0,expense_count:0,net_result:661,products:[{id:1,title:'Sample',selling_price:501,unit_cost:200.5,revision:1}],expense_rows:[]};
+const finance=createFinanceRuntime({...M,controllerState:state,MarketState:{role:'admin',data:{email:'fixture@example.invalid'}},session:()=>({access_token:'market'}),generation:()=>generation,activeStore:()=>({id:'market'}),storeGeneration:()=>1,primaryStore:()=> 'market',binding:()=>({shop:'7',uid:'fixture',store_id:'market'}),subject:v=>v,rpc:()=>new Promise(r=>resolve=r),paintFinance:(_node,v)=>painted=v,unmountFinanceView:()=>{}});
+const old=finance.loadFinance(true);generation++;resolve(snapshot);await old;finance.mountFinanceView({querySelector:()=>({})},true,true);assert.equal(painted.kind,'loading');
+const next=finance.loadFinance(true);resolve(snapshot);await next;finance.mountFinanceView({querySelector:()=>({})},true,true);assert.equal(painted.kind,'ready');
+state.dash.role='staff';finance.mountFinanceView({querySelector:()=>({})},true,false);assert.equal(painted.kind,'denied');
+console.log('PASS typed Finance/local shop runtime: stale snapshot denied, staff restriction, immutable captured product revision.');

@@ -197,3 +197,7 @@ general catalog, or AI context. Existing SQL and production permissions remain u
 ### Stage 59 — standalone shell, coupon and password eye
 - Strict TypeScript owns standalone state, UI and modal lifecycle, owner connection/entry handlers, admin navigation and analytics, sample coupon list and revision-guarded changes, and the classic password visibility observer. Existing React feature mounts, server authorization and independent-store scope remain.
 - Full strict and focused state tests, actual local three-store and coupon create/edit flow, password masking at 320/390/1200px, and owner-tool browser/SQL regression pass. A first restock navigation timing failure was not reproduced on the unchanged retry; no live record/provider/signing or deployment occurred.
+
+### Stage 62 — private Finance and local shop runtime
+- Strict TypeScript implements the actual scoped financial report lifecycle and revision/receipt-guarded cost and expense actions, plus separate original-shop product and order action preparation. Account, store, owner/staff and exact captured revision boundaries remain.
+- Full strict migration, focused stale identity and product revision tests, actual isolated finance, owner tools and store switch browser regression passed. No live changes or private hosted data.
