@@ -125,3 +125,7 @@ Actual Kotlin bounded SAF import/export, verified snapshot, preview, selection c
 ## Stage 74 — native product list/editor
 
 Actual Kotlin catalog search, existing photo picker, editor/variant validation and confirmed revision-bound mutation. Native JVM suite, original screen ABI, unsigned SDK35, DEX, four ABIs, media permissions and alignment passed. No live catalog changes.
+
+## Stage 76
+
+Actual Kotlin settings, revision-confirmed profile and website updates, owner-scoped reports and channel status. Native JVM, original ABI, unsigned SDK35, DEX, media permissions, four ABIs and alignment pass. No hosted configuration changes.
