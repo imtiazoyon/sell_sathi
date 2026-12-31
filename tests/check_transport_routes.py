@@ -2,12 +2,12 @@
 from pathlib import Path
 import re
 root=Path('app/src/main/java/com/salessathi/frontend/nativeapp/data')
-api=(root/'ControllerApi.java').read_text()
+api=(root/'ControllerApi.kt').read_text()
 pol=(root/'TransportPolicy.kt').read_text()
 market=set(re.findall(r'"([a-z][a-z0-9_]+)"',re.search(r'private val MARKET\s*=\s*setOf\((.*?)\)',pol,re.S).group(1)))
 main=set(re.findall(r'"([a-z][a-z0-9_]+)"',re.search(r'private val MAIN\s*=\s*setOf\((.*?)\)',pol,re.S).group(1)))
 used_market=set(re.findall(r'marketCall\("([a-z][a-z0-9_]+)"',api))
-used_market |= set(re.findall(r'"([a-z][a-z0-9_]+)"',re.search(r'Set<String> READS=.*?Arrays.asList\((.*?)\)\);',api,re.S).group(1)))
+used_market |= set(re.findall(r'"([a-z][a-z0-9_]+)"',re.search(r'private val READS\s*=\s*setOf\((.*?)\)',api,re.S).group(1)))
 used_main=set(re.findall(r'originalShopRule\("([a-z][a-z0-9_]+)"',api))
 assert used_market<=market, sorted(used_market-market)
 assert used_main<=main, sorted(used_main-main)

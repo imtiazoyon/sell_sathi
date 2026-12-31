@@ -93,3 +93,7 @@ real integration, installation or production deployment is changed.
 ## Stage 58 — native Home, Orders and Automation
 - Kotlin owns the actual native Home dashboard/date range chart, Orders list and masked details/confirmed transitions, and original-shop Automation screen and guarded rule actions. Existing XML, data boundaries, owner authorization, request keys and sample-only behavior remain.
 - Full unsigned SDK35 build, existing JVM suites, nonprivate JVM descriptors, DEX, four ABIs, permissions and alignment checks pass. Real handset UI, signed APK installation, actual transactions and hosted actions remain outside this QA build.
+
+## Stage 61 — actual Kotlin Controller API
+- Kotlin implements the complete Main/Market owner authentication, session refresh/recovery, verified shop and workspace pin, scoped read and mutation transport, call signaling/history, financial/staff/backup controls, idempotency, and explicit AI proposal approval. Existing endpoints and authorization rules remain intact.
+- Full unsigned Android SDK35 build, JVM fixtures, exact original class descriptors/throws and transport allowlist, DEX, four ABI, microphone/network permissions and alignment passed. No real provider, hosted account/data, signing, device installation or deployment.
