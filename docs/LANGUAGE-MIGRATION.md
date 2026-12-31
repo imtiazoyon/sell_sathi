@@ -117,3 +117,7 @@ real integration, installation or production deployment is changed.
 ## Stage 70 — native staff and encrypted backup UI
 - Actual Kotlin staff read-only permission review/revoke and audit UI, secure passphrase dialogs, scoped encrypted file selection/export and local verification. Existing confirmation, scope and zeroing behavior retained; no server restore.
 - All JVM tests, unsigned SDK35 build, original screen/callback ABI, DEX, four ABIs, media permissions and alignment pass. No hosted staff, data or device action.
+
+## Stage 72
+
+Actual Kotlin bounded SAF import/export, verified snapshot, preview, selection cap and idempotent atomic update. JVM, previous BulkScreen ABI, unsigned SDK35, DEX, four ABIs, media permissions and alignment passed. No hosted imports or writes.
