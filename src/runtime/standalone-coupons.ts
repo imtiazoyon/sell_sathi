@@ -32,7 +32,7 @@ function checkoutCouponDiscount(lines:R[],online=false){
 }
 function checkoutCouponMarkup(lines:R[],online=false){
  const q=quoteFor(lines);
- return '<section id="couponControls" '+(online?'hidden':'')+' aria-label="Sample COD coupon" style="margin:12px 0"><label for="checkoutCouponCode">Coupon code (optional, demo COD)</label><div class="row" style="flex-wrap:wrap;gap:8px"><input id="checkoutCouponCode" name="coupon_entry" autocomplete="off" maxlength="20" placeholder="Enter seller coupon" value="'+esc(q?.coupon_code||'')+'"><button type="button" data-apply-coupon>Apply</button><button type="button" data-remove-coupon '+(q?'':'hidden')+'>Remove</button></div><p id="checkoutCouponMessage" class="muted" aria-live="polite">'+(q?'Applied '+esc(q.coupon_code)+'. No actual payment.':'Seller-issued coupons apply to item subtotal, not delivery.')+'</p></section>';
+ return '<section id="couponControls" '+(online?'hidden':'')+' aria-label="COD coupon" style="margin:12px 0"><label for="checkoutCouponCode">Coupon code (optional)</label><div class="row" style="flex-wrap:wrap;gap:8px"><input id="checkoutCouponCode" name="coupon_entry" autocomplete="off" maxlength="20" placeholder="Enter seller coupon" value="'+esc(q?.coupon_code||'')+'"><button type="button" data-apply-coupon>Apply</button><button type="button" data-remove-coupon '+(q?'':'hidden')+'>Remove</button></div><p id="checkoutCouponMessage" class="muted" aria-live="polite">'+(q?'Applied '+esc(q.coupon_code)+'. No actual payment.':'Seller-issued coupons apply to item subtotal, not delivery.')+'</p></section>';
 }
 function updateCouponSummary(form:HTMLFormElement|null){
  if(form?.dataset.form!=='delivery-checkout')return;
@@ -67,7 +67,7 @@ function handleCouponInput(e:Event){
 function applyCheckoutCoupon(button:Element|null){
  const form=button?.closest<HTMLFormElement>('form');if(state.role!=='buyer'||form?.dataset.form!=='delivery-checkout')return;
  run(async()=>{
-  if(field(form,'payment_method')?.value!=='cod_preview')throw Error('Coupons are for demo COD only.');
+  if(field(form,'payment_method')?.value!=='cod_preview')throw Error('Coupons are for COD only.');
   const raw=codeOf(field(form,'coupon_entry')?.value),lines=currentLines(),before=scope();
   if(!/^[A-Z0-9][A-Z0-9_-]{2,19}$/.test(raw))throw Error('Enter a valid coupon code.');
   applied=null;updateCouponSummary(form);

@@ -151,7 +151,7 @@ function rowHtml(row:Notice) {
   const icon = kind === 'order' ? '▤' : kind === 'message' ? '✉' : '▣';
   const title =
     kind === 'order'
-      ? 'নমুনা অর্ডার #' + row.id
+      ? 'অর্ডার #' + row.id
       : kind === 'message'
         ? 'কাস্টমারের কথোপকথন'
         : 'SKU #' + row.id + ' — ' + (row.stock === 0 ? 'স্টক শেষ' : 'কম স্টক');

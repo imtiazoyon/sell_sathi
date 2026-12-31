@@ -37,7 +37,7 @@ function handleProductsClick(_e:Event,d:DOMStringMap){
  if(d.visibility||d.delete){
   const p=findProduct(state.data.products,d.visibility||d.delete),source=context(),del=!!d.delete;
   if(!p||!source)return true;
-  if(!confirm(del?'Delete '+p.title+' from the store and admin catalog? Existing order history will be preserved.':(p.active?'Hide ':'Show ')+p.title+' in this test store?'))return true;
+  if(!confirm(del?'Delete '+p.title+' from the store and admin catalog? Existing order history will be preserved.':(p.active?'Hide ':'Show ')+p.title+' in the store?'))return true;
   const guard=()=>context()===source&&sameRevision(findProduct(state.data.products,p.id),p);
   run(async()=>{if(!guard())throw Error('Product changed; refresh and review.');await mutate(del?'product_delete':'product_hide',{id:p.id,revision:p.revision,...(del?{}:{active:!p.active})},null,guard);await after('Market updated. The storefront and both admin views use this same data.',source)});
   return true;

@@ -25,7 +25,7 @@ type Port={
  availableStores:()=>unknown;activeStore:()=>{id:string};prepareMaintenanceRequest:(f:HTMLFormElement,d:FormData)=>Request;saveMaintenance:(r:Request)=>Promise<unknown>;orderScope:()=>string|null;
  makeStoreSetup:(d:FormData,stores:unknown)=>void;downloadStoreSetup:Reset;resetStoreSetup:Reset;saveAiInstructions:(f:HTMLFormElement,d:FormData,defaults:boolean)=>Promise<unknown>;
  handleMarketCouponClick:(e:MouseEvent,d:Data)=>boolean;handleMarketCouponSubmit:(f:HTMLFormElement,d:FormData)=>boolean;handleMarketAnalyticsClick:(d:Data,render:Reset)=>boolean;
- BrainAgent:{clear:Reset;discard:Reset;approve:(approve:MarketPort['approveAgent'])=>Promise<unknown>;testGemini:(scenario:string,consent:boolean,credential:MarketPort['agentCredential'])=>Promise<unknown>;ask:(q:FormDataEntryValue|null,credential:MarketPort['agentCredential'])=>Promise<unknown>};
+ BrainAgent:{clear:Reset;discard:Reset;approve:(approve:MarketPort['approveAgent'])=>Promise<unknown>;testGemini:(scenario:string,consent:boolean,credential:MarketPort['agentCredential'])=>Promise<unknown>;ask:(q:FormDataEntryValue|null,credential:MarketPort['agentCredential'],consent?:boolean)=>Promise<unknown>};
  MarketProducts:MarketPort;
  stopChat:Reset;handleChatClick:(d:Data)=>boolean;handleChatInput:(e:Event)=>void;handleChatSubmit:(f:HTMLFormElement,d:FormData)=>unknown;
  handleMarketOrderClick:(e:MouseEvent,d:Data)=>unknown;
@@ -451,7 +451,7 @@ export function bindControllerActions(p:Port){
     }
     if (f.dataset.form === 'brain-query') {
       run(async () => {
-        await BrainAgent.ask(d.get('question'), MarketProducts.agentCredential);
+        await BrainAgent.ask(d.get('question'), MarketProducts.agentCredential, d.get('consent')==='yes');
         render();
       });
       return;

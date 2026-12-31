@@ -11,7 +11,15 @@ const origins=[
  ['https://sell-sathi.imtiazahmedoyon.workers.dev','https://salessathi-controller-qa.imtiazahmedoyon.workers.dev'],
  ['https://salessathi-commerce-lab.imtiazahmedoyon.workers.dev','https://salessathi-market-qa.imtiazahmedoyon.workers.dev']
 ];
-const warn='<div role="status" style="background:#871a19;color:white;padding:.55rem;text-align:center;font-weight:bold">PRIVATE QA · SHARED TEST DATABASE · Use only designated demo accounts/products. Changes may appear on the live site. Real AI and provider routes disabled here.</div>';
+const marker='<meta name="salessathi-private-workspace" content="1">';
+const copyUpdates=[
+ ['সেলসাথী | অনলাইন পাইলট','SalesSathi | ব্যবসার কন্ট্রোল সেন্টার'],
+ ['এখন কেবল পরীক্ষামূলক ডেটা ব্যবহার করুন।','পরিবর্তন সংযুক্ত ওয়েবসাইটেও দেখা যাবে।'],
+ ['ইমেইল ভেরিফিকেশন ফ্রি পরীক্ষার জন্য: শুধু অনুমোদিত প্রজেক্ট সদস্যদের ইমেইল, সীমিত পাঠানো। Google login ও ফোন OTP – provider সেটআপ বাকি।','যাচাইকৃত ইমেইল দিয়ে লগইন করুন।'],
+ ['অনলাইন পাইলট · Messenger শুধু মেসেজ গ্রহণ · পেমেন্ট চালু নয়','SalesSathi · Business Controller'],
+ ['SALESSATHI · E-COMMERCE CONTROL · TEST STORE','SALESSATHI · E-COMMERCE CONTROL'],
+ ['<button disabled>Google দিয়ে লগইন</button> <button disabled>ফোন OTP</button>','']
+];
 async function rewrite(dir){
  for(const ent of await fs.readdir(dir,{withFileTypes:true})){
   const file=path.join(dir,ent.name);
@@ -22,7 +30,8 @@ async function rewrite(dir){
   // Replace hostname-only links (not Supabase public API endpoints).
   for(const [source,target] of origins)str=str.replaceAll(source.slice(8),target.slice(8));
   if(ent.name.endsWith('.html')){
-   str=str.replace(/<body([^>]*)>/i,'<body$1>'+warn);
+   str=str.replace('</head>',marker+'</head>');
+   for(const [source,target] of copyUpdates)str=str.replaceAll(source,target);
    if(!str.includes('name="robots"'))str=str.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>');
   }
   await fs.writeFile(file,str);
@@ -30,4 +39,4 @@ async function rewrite(dir){
 }
 await rewrite('qa-web');
 await fs.writeFile('qa-web/robots.txt','User-agent: *\nDisallow: /\n');
-console.log('QA assets built: direct scoped Supabase RPCs unchanged; production Worker origins replaced; preview AI routes disabled.');
+console.log('Private workspace assets built. Scoped Supabase RPCs unchanged; exact same-origin Gemini chat route only.');

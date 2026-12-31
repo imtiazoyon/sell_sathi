@@ -121,7 +121,7 @@ function askAgent(raw:string) {
         data: {
           order_id: order.id,
         },
-        description: action + ' test order #' + order.id,
+        description: action + ' order #' + order.id,
         key: crypto.randomUUID(),
       };
     else msg = 'Order not found.';
@@ -132,7 +132,7 @@ function askAgent(raw:string) {
         ...cfg(),
         maintenance: q.endsWith('on'),
       },
-      description: q.endsWith('on') ? 'Pause demo checkout' : 'Resume demo checkout',
+      description: q.endsWith('on') ? 'Pause checkout' : 'Resume checkout',
       key: crypto.randomUUID(),
     };
   } else if (/^banner\s*:/i.test(raw)) {
@@ -175,14 +175,14 @@ function askAgent(raw:string) {
           category: p[1],
           price,
           stock,
-          description: 'Agent-created test product',
+          description: 'Agent-created product',
         },
         description: 'Add ' + p[0] + ' at ' + money(price) + ' · stock ' + stock,
         key: crypto.randomUUID(),
       };
     } else msg = 'Use: add: Name | category | price | stock';
   } else if (/আজ|গত মাস|last month|today/.test(q))
-    msg = 'That reporting period is not available in this test yet.';
+    msg = 'That reporting period is not available.';
   else if (/বিক্রি|sales|revenue|সেল/.test(q)) {
     const paid = state.data.orders.filter((o) => o.paid && o.status === 'confirmed');
     msg =
@@ -190,7 +190,7 @@ function askAgent(raw:string) {
       money(paid.reduce((n, o) => n + itemNet(o), 0)) +
       ' · ' +
       paid.length +
-      ' paid orders in this demo.';
+      ' paid orders recorded.';
   } else if (/pending|পেন্ডিং|অর্ডার/.test(q))
     msg = state.data.orders.filter((o) => o.status === 'pending').length + ' orders pending.';
   else if (/restock|রিস্টক|কিনতে/.test(q))
@@ -245,7 +245,7 @@ function handleAgentClick(_e:Event, d:DOMStringMap) {
       if(state.draft===a){state.draft=null;draftScope=null;draftRevision=null;}
       state.chat.push({
         mine: false,
-        text: 'Approved test action completed.',
+        text: 'Approved action completed.',
       });
       try {
         await refresh();
