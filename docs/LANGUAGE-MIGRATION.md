@@ -129,3 +129,7 @@ Actual Kotlin catalog search, existing photo picker, editor/variant validation a
 ## Stage 76
 
 Actual Kotlin settings, revision-confirmed profile and website updates, owner-scoped reports and channel status. Native JVM, original ABI, unsigned SDK35, DEX, media permissions, four ABIs and alignment pass. No hosted configuration changes.
+
+## Stage 78
+
+Actual Kotlin thread cache, search, guarded send and read watermark, call metadata and directional bubble rendering. Native JVM, original ABI, unsigned SDK35, DEX, four ABIs, media permissions and alignment passed. No actual customer chat.
