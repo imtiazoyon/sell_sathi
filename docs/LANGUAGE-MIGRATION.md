@@ -113,3 +113,7 @@ real integration, installation or production deployment is changed.
 ## Stage 68 — native coupon and finance screen runtime
 - Actual Kotlin coupon listing/editor/toggle and private owner finance date, filter, cost, expense and void forms preserve server validation, explicit confirmation, request keys and existing XML.
 - All native JVM tests, unsigned SDK35 build, original screen ABI, DEX, four ABI, microphone/network permissions and alignment passed. No hosted accounting, physical device or signed APK test.
+
+## Stage 70 — native staff and encrypted backup UI
+- Actual Kotlin staff read-only permission review/revoke and audit UI, secure passphrase dialogs, scoped encrypted file selection/export and local verification. Existing confirmation, scope and zeroing behavior retained; no server restore.
+- All JVM tests, unsigned SDK35 build, original screen/callback ABI, DEX, four ABIs, media permissions and alignment pass. No hosted staff, data or device action.
