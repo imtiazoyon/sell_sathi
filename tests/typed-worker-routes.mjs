@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createWorker,processDue} from '../worker/index.mjs';
+import {createWorker,processDue} from './gemini-brain-fixture.mjs';
 
 // All network operations are intercepted: IDs, tokens, products, AI response
 // and authorization claims are synthetic. No real service is contacted.
@@ -15,11 +15,11 @@ const calls=[],keys=[];
 let authUser=user,claim={claimed:true,message:'price?',history:[]},products=[{id:1,title:'Synthetic item',price:10,stock:4,active:true}],done={saved:true,id:9},responseError=null;
 let inference=0,minted=0,assets=0;
 const env={
- AI_DEMO_ENABLED:'true',CUSTOMER_AI_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:secret,
+ AI_DEMO_ENABLED:'true',GEMINI_TEXT_ENABLED:'true',GEMINI_TEXT_PROCESSING_APPROVED:'true',GEMINI_API_KEY:'fixture-only',CUSTOMER_AI_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:secret,
  NATIVE_PILOT_USER_IDS:id,VOICE_DEMO_ENABLED:'verified',GEMINI_API_KEY:'synthetic-key',
  AGENT_LIMITER:{limit:async({key})=>{keys.push(key);return {success:true}}},
  VOICE_CATALOG_LIMITER:{limit:async()=>({success:true})},
- AI:{run:async()=>{inference++;if(responseError)throw responseError;return {choices:[{message:{content:'Synthetic answer'}}]}}},
+ TEST_PROVIDER:{run:async()=>{inference++;if(responseError)throw responseError;return {choices:[{message:{content:'Synthetic answer'}}]}}},
  ASSETS:{fetch:async()=>{assets++;return new Response('preview asset')}}
 };
 const fetcher=async(url,opts)=>{

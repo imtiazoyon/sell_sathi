@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createWorker,processDue} from '../worker/index.mjs';
+import {createWorker,processDue} from './gemini-brain-fixture.mjs';
 import {MODEL} from '../worker/brain.mjs';
 const secret='a'.repeat(64),owner='owner@example.invalid',mainToken='Bearer main.fixture.token',marketToken='Bearer market.fixture.token';
 const origin='https://controller.fixture.invalid',customerOrigin='https://salessathi-commerce-lab.imtiazahmedoyon.workers.dev';
@@ -29,7 +29,7 @@ const fetcher=async(url,opts)=>{
  if(ep==='market_ai_complete'||ep==='market_ai_due_complete')return Response.json({saved,id:42});
  throw Error('Unexpected route');
 };
-const env={AI_DEMO_ENABLED:'true',CUSTOMER_AI_ENABLED:'true',AI_USAGE_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:secret,AGENT_LIMITER:{limit:async()=>({success:!blocked})},AI:{run:async(model,params)=>{apiCalls++;assert.equal(model,MODEL);assert(!JSON.stringify(params).includes(secret));const next=outputs.shift();if(next instanceof Error)throw next;return next}}};
+const env={AI_DEMO_ENABLED:'true',GEMINI_TEXT_ENABLED:'true',GEMINI_TEXT_PROCESSING_APPROVED:'true',GEMINI_API_KEY:'fixture-only',CUSTOMER_AI_ENABLED:'true',AI_USAGE_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:secret,AGENT_LIMITER:{limit:async()=>({success:!blocked})},TEST_PROVIDER:{run:async(model,params)=>{apiCalls++;assert.equal(model,MODEL);assert(!JSON.stringify(params).includes(secret));const next=outputs.shift();if(next instanceof Error)throw next;return next}}};
 const worker=createWorker(fetcher),answer=content=>({choices:[{message:{content}}]});
 const tool=(name,args)=>({choices:[{message:{tool_calls:[{id:'id',function:{name,arguments:JSON.stringify(args)}}]}}]});
 async function ownerAsk(ctx){return worker.fetch(new Request(origin+'/api/agent/chat',{method:'POST',headers:{Origin:origin,Authorization:mainToken,'X-Market-Authorization':marketToken},body:JSON.stringify({shopId:'1',mode:'owner',message:'One private test'})}),env,ctx);}

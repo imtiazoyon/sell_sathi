@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {converse} from '../worker/brain.mjs';
-import {createWorker,processDue} from '../worker/index.mjs';
+import {createWorker,processDue} from './gemini-brain-fixture.mjs';
 const base='https://salessathi-commerce-lab.imtiazahmedoyon.workers.dev';
 const products=[{id:42,title:'Water',active:true,price:119,stock:5,category:'drink'},{id:43,title:'Red shirt M',active:true,price:350,stock:3,category:'shirt',variant_family:'Shirts',variant_size:'M',variant_color:'Red'},{id:99,title:'Hidden',active:false,price:100,stock:8}];
 const final=content=>({choices:[{message:{content}}]});
@@ -28,10 +28,10 @@ r=await invoke('2',[42],'[order:42:4]',[{role:'user',text:'Water কিনতে
 r=await invoke('আমার পেন্ডিং অর্ডারটা কনফার্ম করো',[42],'[product:42]');assert(r.reply.includes('My orders'));assert(!r.reply.includes('?product='));
 r=await invoke('২টা',[42],'[order:42:2]',[{role:'user',text:'Water কিনতে চাই'},{role:'assistant',text:'কতটি Water চাও?'}]);assert.equal(r.orderDraft[0].quantity,2);
 r=await invoke('হ্যাঁ',[42],'[order:42:2]',[{role:'assistant',text:d.reply}]);assert.equal(r.orderDraft,undefined);assert(r.reply.includes('Review order'));assert.equal(r.tools.length,0);
-const env={AI_DEMO_ENABLED:'true',CUSTOMER_AI_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:'a'.repeat(64),AGENT_LIMITER:{limit:async()=>({success:true})},AI:{run:provider([42],'[order:42:2]')}};
+const env={AI_DEMO_ENABLED:'true',GEMINI_TEXT_ENABLED:'true',GEMINI_TEXT_PROCESSING_APPROVED:'true',GEMINI_API_KEY:'fixture-only',CUSTOMER_AI_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:'a'.repeat(64),AGENT_LIMITER:{limit:async()=>({success:true})},TEST_PROVIDER:{run:provider([42],'[order:42:2]')}};
 const thread='00000000-0000-4000-8000-000000000042';let saved=[];
 const fetcher=async(path,opts)=>{const name=path.split('/').at(-1),body=JSON.parse(opts.body);if(name==='market_ai_claim'||name==='market_ai_due_claim')return Response.json({claimed:true,message:name==='market_ai_claim'?'Buy 2 Water':'Buy 1 Red shirt M',history:[],thread_id:thread,message_id:1});if(name==='market_text_reply_context')return Response.json({products,context:null});if(name==='market_ai_complete_order'||name==='market_ai_due_complete_order'){saved.push({name,body});return Response.json({saved:true,id:2,draft:true})}throw Error('unexpected RPC '+name)};
 const req=new Request('https://sell-sathi.imtiazahmedoyon.workers.dev/api/agent/customer',{method:'POST',headers:{Origin:base,Authorization:'Bearer synthetic-token-123','Content-Type':'application/json'},body:JSON.stringify({threadId:thread,messageId:1})});
 const res=await createWorker(fetcher).fetch(req,env);assert.equal(res.status,200);assert((await res.json()).saved);assert.equal(saved[0].name,'market_ai_complete_order');assert.equal(saved[0].body.p_items[0].quantity,2);
-env.AI.run=provider([43],'[order:43:1]');assert((await processDue(env,fetcher)).saved);assert.equal(saved[1].name,'market_ai_due_complete_order');assert.equal(saved[1].body.p_items[0].variant_size,'M');assert.equal(saved.length,2);
+env.TEST_PROVIDER.run=provider([43],'[order:43:1]');assert((await processDue(env,fetcher)).saved);assert.equal(saved[1].name,'market_ai_due_complete_order');assert.equal(saved[1].body.p_items[0].variant_size,'M');assert.equal(saved.length,2);
 console.log('PASS AI draft worker: exact active SKU/price/quantity/variant, multi-item, Bangla quantity, context, existing order precedence, forged marker guarded, confirmation reminder, immediate and scheduled completion only.');

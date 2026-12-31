@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createWorker} from '../worker/index.mjs';
+import {createWorker} from './gemini-brain-fixture.mjs';
 import {converse,MODEL} from '../worker/brain.mjs';
 const origin='https://fixture.invalid',email='owner@example.invalid';
 const mainToken='Bearer main.fixture.token',marketToken='Bearer market.fixture.token';
@@ -25,7 +25,7 @@ const fetcher=async(url,opts)=>{
 const call=(name,args,id='call-1')=>({choices:[{message:{content:null,tool_calls:[{id,type:'function',function:{name,arguments:JSON.stringify(args)}}]}}]});
 const answer=content=>({choices:[{message:{content}}]});
 let outputs=[];
-const env={AI_DEMO_ENABLED:'true',CUSTOMER_AI_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:'a'.repeat(64),ASSETS:{fetch:async()=>new Response('static file')},AGENT_LIMITER:{limit:async()=>({success:!blocked})},AI:{run:async(model,params)=>{assert.equal(model,MODEL);calls.push(structuredClone(params));const next=outputs.shift();if(!next)throw Error('Unexpected inference');return next}}};
+const env={AI_DEMO_ENABLED:'true',GEMINI_TEXT_ENABLED:'true',GEMINI_TEXT_PROCESSING_APPROVED:'true',GEMINI_API_KEY:'fixture-only',CUSTOMER_AI_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:'a'.repeat(64),ASSETS:{fetch:async()=>new Response('static file')},AGENT_LIMITER:{limit:async()=>({success:!blocked})},TEST_PROVIDER:{run:async(model,params)=>{assert.equal(model,MODEL);calls.push(structuredClone(params));const next=outputs.shift();if(!next)throw Error('Unexpected inference');return next}}};
 const worker=createWorker(fetcher);
 const req=(body,headers={})=>new Request(origin+'/api/agent/chat',{method:'POST',headers:{Origin:origin,Authorization:mainToken,'X-Market-Authorization':marketToken,'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
 const body={shopId:'1',mode:'owner',message:'লাল জামার দাম ১২০০ করো, owner@example.invalid 01711112222'};

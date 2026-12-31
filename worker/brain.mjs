@@ -1,3 +1,4 @@
+import { TEXT_MODEL } from './gemini-text-pilot.mjs';
 import { instructionSuffix } from './ai-instructions.mjs';
 import { contextSuffix, structuredTurn } from './shared-context.mjs';
 import { record, safeInt } from './contracts.mjs';
@@ -44,7 +45,7 @@ function needFound(found, id) {
 }
 // Shared, provider-independent policy and tool layer. Model output is untrusted;
 // this module never writes to a database or sends a message.
-export const MODEL = '@cf/google/gemma-4-26b-a4b-it';
+export const MODEL = TEXT_MODEL;
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const num = safeInt;
 const plain = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;

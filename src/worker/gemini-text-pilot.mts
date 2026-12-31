@@ -1,13 +1,13 @@
 import {record,type JsonRecord,type FetchLike} from './contracts.mjs';
-// Fixed synthetic QA candidate only. Existing brain controls authorization,
-// product tools and proposals; this adapter never sends real conversation data.
+// Gemini-only text transport. The calling route owns authorization, data-policy
+// gating, redaction, product tools and proposals. Fixed-scenario pilot remains synthetic-only.
 export const TEXT_MODEL='gemini-3.5-flash-lite';
 const URL='https://generativelanguage.googleapis.com/v1beta/models/'+TEXT_MODEL+':generateContent';
 export class GeminiQuotaError extends Error {
  readonly status=429;
- constructor(){super('Gemini pilot quota exhausted');}
+ constructor(){super('Gemini request quota exhausted');}
 }
-function fail():never{throw Error('Gemini pilot response unavailable')}
+function fail():never{throw Error('Gemini response unavailable')}
 interface PilotOptions {apiKey:unknown;syntheticOnly:unknown;fetcher:FetchLike}
 interface RecordedCall{id:string;name:string;arguments:string;providerId:string|null}
 interface KnownCall extends RecordedCall{done:boolean}
@@ -17,7 +17,12 @@ interface Declaration{name:string;description?:string;parametersJsonSchema:JsonR
 export interface PilotResponse{choices:[{message:{content:string|null;tool_calls?:{id:string;type:'function';function:{name:string;arguments:string}}[]}}]}
 export type PilotProvider=(input:unknown)=>Promise<PilotResponse>;
 export function makePilot({apiKey,syntheticOnly,fetcher}:PilotOptions):PilotProvider{
- if(syntheticOnly!==true||typeof fetcher!=='function'||typeof apiKey!=='string'||!apiKey.trim())throw Error('Synthetic QA mode required');
+ if(syntheticOnly!==true)throw Error('Synthetic QA mode required');
+ return makeGeminiText({apiKey,fetcher});
+}
+// Per-call factory. No alternative inference provider can be selected by input.
+export function makeGeminiText({apiKey,fetcher}:{apiKey:unknown;fetcher:FetchLike}):PilotProvider{
+ if(typeof fetcher!=='function'||typeof apiKey!=='string'||!apiKey.trim())throw Error('Gemini text unavailable');
  // Per conversation only. Retain provider-native model parts, especially
  // thought signatures which must be echoed on function response turns.
  const turns=new Map<string,RecordedTurn>();
@@ -66,7 +71,7 @@ export function makePilot({apiKey,syntheticOnly,fetcher}:PilotOptions):PilotProv
   const body={systemInstruction:{parts:[{text:system.content}]},contents,tools:[{functionDeclarations:declarations}],
    toolConfig:{functionCallingConfig:{mode:'AUTO'}},
    generationConfig:{temperature:Math.max(0,Math.min(1,t)),maxOutputTokens:Math.min(600,max),thinkingConfig:{thinkingLevel:'MINIMAL'}}};
-  const response=await fetcher(URL,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});
+  const response=await fetcher(URL,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});
   if(response.status===429)throw new GeminiQuotaError();
   if(!response.ok)fail();
   const data=record(await response.json()),candidates=data?.candidates;

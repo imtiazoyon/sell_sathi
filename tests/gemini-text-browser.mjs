@@ -53,7 +53,7 @@ try{
   await page.locator('input[name=consent]').check();await test.click();
   await page.getByText('নমুনা খাতার দাম ১২০ টাকা, স্টক ১২টি।',{exact:false}).waitFor();
   assert.equal(requests,before+1);assert.equal(await page.locator('img[src=x]').count(),0);
-  assert(await page.getByText('Gemma 4 · Owner Agent').isVisible());
+  assert(await page.getByText('Gemini 3.5 Flash-Lite · Owner Agent').isVisible());
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
   assert(!overflow,'Horizontal overflow width '+width);
   await page.close();

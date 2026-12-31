@@ -1,5 +1,7 @@
 # SalesSathi central AI pilot
 
+> Historical pre-migration notes. The current Gemini-only QA candidate is documented in [GEMINI-ONLY-QA.md](GEMINI-ONLY-QA.md); the old live rollout remains unchanged.
+
 ## What's implemented
 - Same-origin Worker API `POST /api/agent/chat` on the main website and a replaceable provider function using Cloudflare Workers AI **Gemma 4 26B A4B**.
 - Owner must have independently verified SalesSathi owner and matching verified Market administrator accounts. Each token goes only to its own Supabase project. Neither token nor service credentials are sent to the model. Server tools return bounded product facts and order summaries (no customer names, email, phone, or checkout delivery address).

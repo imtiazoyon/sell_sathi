@@ -1,13 +1,12 @@
-import {converse,MODEL,type BrainSnapshot,type BrainResult} from './brain.mjs';
+import {converse,type BrainSnapshot,type BrainResult} from './brain.mjs';
 import {runFixture,validScenario} from './gemini-fixture.mjs';
-import {GeminiQuotaError} from './gemini-text-pilot.mjs';
+import {GeminiQuotaError,makeGeminiText,type PilotProvider} from './gemini-text-pilot.mjs';
 import {mintVoiceDemo} from './voice-demo.mjs';
 import {usageAttempt} from './ai-usage.mjs';
 import {safeContext,contextHasData,checkVoiceAction,publicVoiceProducts,catalogVoiceProducts} from './shared-context.mjs';
 import {record,safeInt,isUuid,type JsonRecord,type FetchLike} from './contracts.mjs';
 type Project='main'|'market';
 interface Limiter {limit(input:{key:string;delta?:number}):Promise<{success:boolean}>}
-interface AiBinding {run(model:string,params:unknown):Promise<unknown>}
 interface ExecutionContext {waitUntil(job:Promise<unknown>):void}
 interface Environment {
  AI_DEMO_ENABLED?:string; CUSTOMER_AI_ENABLED?:string; AI_USAGE_ENABLED?:string;
@@ -15,9 +14,16 @@ interface Environment {
  NATIVE_CUSTOMER_AI_ENABLED?:string; NATIVE_VOICE_ENABLED?:string;
  VOICE_DEMO_ENABLED?:string; VOICE_DEMO_TEST_EMAIL?:string;
  GEMINI_API_KEY?:string; GEMINI_TEXT_PILOT_ENABLED?:string; GEMINI_TEXT_PILOT_OWNER?:string;
- AGENT_LIMITER?:Limiter; VOICE_CATALOG_LIMITER?:Limiter; AI?:AiBinding;
+ GEMINI_TEXT_ENABLED?:string; GEMINI_TEXT_PROCESSING_APPROVED?:string;
+ AGENT_LIMITER?:Limiter; VOICE_CATALOG_LIMITER?:Limiter;
  ASSETS:{fetch(request:Request):Promise<Response>|Response};
 }
+// Deployment/processing policy must be explicitly reviewed and approved before
+// real text is sent to Google, even when a key and an old AI enable flag exist.
+// The shared-DB QA Worker blocks all provider routes and has no cron binding.
+const textReady=(env:Environment)=>env.GEMINI_TEXT_ENABLED==='true'&&env.GEMINI_TEXT_PROCESSING_APPROVED==='true'&&typeof env.GEMINI_API_KEY==='string'&&!!env.GEMINI_API_KEY.trim();
+type TextProviderFactory=(env:Environment,fetcher:FetchLike)=>PilotProvider;
+const geminiFactory:TextProviderFactory=(env,fetcher)=>makeGeminiText({apiKey:env.GEMINI_API_KEY,fetcher});
 interface ReplyId {p_thread:string;p_message:number;p_secret:string}
 function records(value:unknown):JsonRecord[]|null {
  if(!Array.isArray(value))return null;
@@ -37,7 +43,7 @@ class RouteError extends Error {
  constructor(readonly status:number,message:string){super(message);}
 }
 function statusOf(error:unknown):number|undefined {
- return error instanceof RouteError&&error.status>=400&&error.status<=599?error.status:undefined;
+ return error instanceof GeminiQuotaError?429:error instanceof RouteError&&error.status>=400&&error.status<=599?error.status:undefined;
 }
 function requestError(error:unknown,fallback:number):number {
  const status=statusOf(error);return status!==undefined&&status>=400&&status<=599?status:fallback;
@@ -115,7 +121,7 @@ async function nativeCapabilities(req:Request,env:Environment,fetcher:FetchLike)
   const user=await nativePilotUser(req,env,fetcher);
   if(!env.AGENT_LIMITER||!(await env.AGENT_LIMITER.limit({key:'native-capability:'+user.id})).success)return json({error:'Capability unavailable'},429);
   const ready=!!env.AGENT_LIMITER&&validSecret(env.CUSTOMER_AI_WRITE_SECRET);
-  return json({version:1,text:ready&&env.NATIVE_CUSTOMER_AI_ENABLED==='true'&&env.AI_DEMO_ENABLED==='true'&&env.CUSTOMER_AI_ENABLED==='true'&&!!env.AI,voice:ready&&env.NATIVE_VOICE_ENABLED==='true'&&['true','verified'].includes(env.VOICE_DEMO_ENABLED??'')&&!!env.GEMINI_API_KEY&&!!env.VOICE_CATALOG_LIMITER});
+  return json({version:1,text:ready&&env.NATIVE_CUSTOMER_AI_ENABLED==='true'&&env.AI_DEMO_ENABLED==='true'&&env.CUSTOMER_AI_ENABLED==='true'&&textReady(env),voice:ready&&env.NATIVE_VOICE_ENABLED==='true'&&['true','verified'].includes(env.VOICE_DEMO_ENABLED??'')&&!!env.GEMINI_API_KEY&&!!env.VOICE_CATALOG_LIMITER});
  }catch(e){return json({error:'Capability unavailable'},statusOf(e)??400);}
 }
 function nativeVoiceGuard(req:Request,env:Environment){
@@ -182,7 +188,7 @@ async function saveShared(id:ReplyId,done:JsonRecord|null,result:BrainResult,fet
  const c=safeContext(result.sharedContext);
  try{await scheduledRpc('market_shared_text_save',{...id,p_reply:done.id,p_ids:c.product_ids,p_topic:c.topic},fetcher,AbortSignal.timeout(2500));}catch{}
 }
-async function customerRoute(req:Request,env:Environment,fetcher:FetchLike,ctx?:ExecutionContext,native=false){
+async function customerRoute(req:Request,env:Environment,fetcher:FetchLike,ctx?:ExecutionContext,native=false,providerFactory:TextProviderFactory=geminiFactory){
  const reply=native?json:customerResponse;
  if(native){
   if(env.NATIVE_CUSTOMER_AI_ENABLED!=='true')return json({error:'Native immediate AI unavailable'},503);
@@ -190,7 +196,7 @@ async function customerRoute(req:Request,env:Environment,fetcher:FetchLike,ctx?:
  }else if(req.headers.get('Origin')!==MARKET_ORIGIN)return json({error:'Origin denied'},403);
  if(!native&&req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':MARKET_ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Max-Age':'600','Vary':'Origin'}});
  if(req.method!=='POST')return reply({error:'Method not allowed'},405);
- if(env.AI_DEMO_ENABLED!=='true'||env.CUSTOMER_AI_ENABLED!=='true'||!env.AI||!env.AGENT_LIMITER||!(validSecret(env.CUSTOMER_AI_WRITE_SECRET)))return reply({error:'AI support is not available. Human support remains available.'},503);
+ if(env.AI_DEMO_ENABLED!=='true'||env.CUSTOMER_AI_ENABLED!=='true'||!textReady(env)||!env.AGENT_LIMITER||!(validSecret(env.CUSTOMER_AI_WRITE_SECRET)))return reply({error:'Gemini text is not configured. Human support remains available.'},503);
  let usage:ReturnType<typeof usageAttempt>|undefined;
  try{
   const token=bearer(req.headers.get('Authorization'));
@@ -207,9 +213,9 @@ async function customerRoute(req:Request,env:Environment,fetcher:FetchLike,ctx?:
   const claim=record(await db('market','/rest/v1/rpc/market_ai_claim',token,id,fetcher));
   if(claim?.claimed!==true)return reply({saved:false,reason:claim?.deferred?'human-priority':'already-handled'});
   if(typeof claim.message!=='string')throw Error('Invalid claim');
-  const attempt=usage=usageAttempt('customer_immediate',{AI:env.AI,AI_USAGE_ENABLED:env.AI_USAGE_ENABLED,CUSTOMER_AI_WRITE_SECRET:env.CUSTOMER_AI_WRITE_SECRET},(p,signal)=>scheduledRpc('controller_ai_usage_record',p,fetcher,signal),ctx);
+  const attempt=usage=usageAttempt('customer_immediate',{provider:providerFactory(env,fetcher),AI_USAGE_ENABLED:env.AI_USAGE_ENABLED,CUSTOMER_AI_WRITE_SECRET:env.CUSTOMER_AI_WRITE_SECRET},(p,signal)=>scheduledRpc('controller_ai_usage_record',p,fetcher,signal),ctx);
   const {products,sharedContext}=await textReplyContext(id,fetcher);
-  const result=await converse({provider:params=>attempt.provider(MODEL,params),mode:'customer',sharedContext,message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
+  const result=await converse({provider:params=>attempt.provider(params),mode:'customer',sharedContext,message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
   if(result.proposal||!result.reply)throw Error('Invalid customer reply');
   const done=record(await db('market',result.orderDraft?'/rest/v1/rpc/market_ai_complete_order':'/rest/v1/rpc/market_ai_complete',token,{...id,p_reply:result.reply,...(result.orderDraft?{p_items:result.orderDraft}:{})},fetcher));
   await saveShared(id,done,result,fetcher);
@@ -218,7 +224,7 @@ async function customerRoute(req:Request,env:Environment,fetcher:FetchLike,ctx?:
  }catch(e){
   await usage?.finish('failed');
   const status=requestError(e,503);
-  return reply({error:status===429?'AI demo limit reached. Human support remains available.':'AI support could not reply. Your message is still in the Inbox.'},status);
+  return reply({error:status===429?'Gemini quota or rate limit reached. Human support remains available.':'Gemini could not reply. Your message is still in the Inbox; please wait for human support.'},status);
  }
 }
 
@@ -230,18 +236,18 @@ async function scheduledRpc(name:string,body:unknown,fetcher:FetchLike,signal?:A
  if(!res.ok)throw Error('Scheduled AI unavailable');
  return res.json();
 }
-export async function processDue(env:Environment,fetcher:FetchLike=fetch,ctx?:ExecutionContext){
- if(env.AI_DEMO_ENABLED!=='true'||env.CUSTOMER_AI_ENABLED!=='true'||!env.AI||!(validSecret(env.CUSTOMER_AI_WRITE_SECRET)))return {saved:false};
+export async function processDue(env:Environment,fetcher:FetchLike=fetch,ctx?:ExecutionContext,providerFactory:TextProviderFactory=geminiFactory){
+ if(env.AI_DEMO_ENABLED!=='true'||env.CUSTOMER_AI_ENABLED!=='true'||!textReady(env)||!(validSecret(env.CUSTOMER_AI_WRITE_SECRET)))return {saved:false};
  const p_secret=env.CUSTOMER_AI_WRITE_SECRET;
  let usage:ReturnType<typeof usageAttempt>|undefined;
  try{
   const claim=record(await scheduledRpc('market_ai_due_claim',{p_secret},fetcher));
   if(claim?.claimed!==true)return {saved:false};
-  const attempt=usage=usageAttempt('customer_scheduled',{AI:env.AI,AI_USAGE_ENABLED:env.AI_USAGE_ENABLED,CUSTOMER_AI_WRITE_SECRET:env.CUSTOMER_AI_WRITE_SECRET},(p,signal)=>scheduledRpc('controller_ai_usage_record',p,fetcher,signal),ctx);
+  const attempt=usage=usageAttempt('customer_scheduled',{provider:providerFactory(env,fetcher),AI_USAGE_ENABLED:env.AI_USAGE_ENABLED,CUSTOMER_AI_WRITE_SECRET:env.CUSTOMER_AI_WRITE_SECRET},(p,signal)=>scheduledRpc('controller_ai_usage_record',p,fetcher,signal),ctx);
   if(typeof claim.message!=='string'||!uuid(claim.thread_id)||!safeInt(claim.message_id,1,Number.MAX_SAFE_INTEGER))throw Error('Invalid claim');
   const id={p_thread:claim.thread_id,p_message:claim.message_id,p_secret};
   const {products,sharedContext}=await textReplyContext(id,fetcher);
-  const reply=await converse({provider:params=>attempt.provider(MODEL,params),mode:'customer',sharedContext,message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
+  const reply=await converse({provider:params=>attempt.provider(params),mode:'customer',sharedContext,message:claim.message,history:Array.isArray(claim.history)?claim.history:[],market:{products},main:{products:[]},instructions:claim.ai_instructions});
   if(reply.proposal||!reply.reply)throw Error('Invalid reply');
   const done=record(await scheduledRpc(reply.orderDraft?'market_ai_due_complete_order':'market_ai_due_complete',{p_thread:claim.thread_id,p_message:claim.message_id,p_reply:reply.reply,p_secret,...(reply.orderDraft?{p_items:reply.orderDraft}:{})},fetcher));
   await saveShared(id,done,reply,fetcher);
@@ -286,11 +292,11 @@ async function geminiTextPilotRoute(req:Request,env:Environment,fetcher:FetchLik
   return respond(await runFixture({scenario:body.scenario,apiKey:env.GEMINI_API_KEY,fetcher}));
  }catch(e){
   const status=e instanceof GeminiQuotaError?429:statusOf(e);const code=status!==undefined&&[400,401,403,413,429].includes(status)?status:503;
-  return respond({error:code===429?'Gemini test quota or rate limit reached':code===503?'Gemini test unavailable; existing text AI is unchanged':'Invalid or unauthorized test request'},code);
+  return respond({error:code===429?'Gemini test quota or rate limit reached':code===503?'Gemini test unavailable; human support and manual tools remain available':'Invalid or unauthorized test request'},code);
  }
 }
-export function createWorker(fetcher:FetchLike=fetch){
- return {async scheduled(_event:unknown,env:Environment,ctx?:ExecutionContext){await Promise.all([processDue(env,fetcher,ctx),expireHumanCalls(env,fetcher),...(new Date().getUTCMinutes()===0?[expireShared(env,fetcher)]:[])])},async fetch(req:Request,env:Environment,ctx?:ExecutionContext){
+export function createWorker(fetcher:FetchLike=fetch,providerFactory:TextProviderFactory=geminiFactory){
+ return {async scheduled(_event:unknown,env:Environment,ctx?:ExecutionContext){await Promise.all([processDue(env,fetcher,ctx,providerFactory),expireHumanCalls(env,fetcher),...(new Date().getUTCMinutes()===0?[expireShared(env,fetcher)]:[])])},async fetch(req:Request,env:Environment,ctx?:ExecutionContext){
   const path=new URL(req.url).pathname;
   if(!path.startsWith('/api/agent/'))return env.ASSETS.fetch(req);
   if(path==='/api/agent/gemini-text-pilot')return geminiTextPilotRoute(req,env,fetcher);
@@ -300,15 +306,15 @@ export function createWorker(fetcher:FetchLike=fetch){
   if(path==='/api/agent/voice-context-native')return voiceContextRoute(req,env,fetcher,true);
   if(path==='/api/agent/voice-demo')return voiceDemoRoute(req,env,fetcher);
   if(path==='/api/agent/voice-context')return voiceContextRoute(req,env,fetcher);
-  if(path==='/api/agent/customer-native')return customerRoute(req,env,fetcher,ctx,true);
-  if(path==='/api/agent/customer')return customerRoute(req,env,fetcher,ctx);
+  if(path==='/api/agent/customer-native')return customerRoute(req,env,fetcher,ctx,true,providerFactory);
+  if(path==='/api/agent/customer')return customerRoute(req,env,fetcher,ctx,false,providerFactory);
   if(path!=='/api/agent/chat')return json({error:'Not found'},404);
   if(req.method!=='POST')return json({error:'Method not allowed'},405);
   // Explicit cross-origin browser requests denied. No cookies or CORS;
   // both project bearer credentials are required even for non-browser clients.
   const origin=req.headers.get('Origin'),fetchSite=req.headers.get('Sec-Fetch-Site');
   if((origin&&origin!==new URL(req.url).origin)||fetchSite==='cross-site'||fetchSite==='same-site')return json({error:'Origin denied'},403);
-  if(env.AI_DEMO_ENABLED!=='true'||!env.AI||!env.AGENT_LIMITER)return json({error:'AI pilot not enabled. Existing tools remain available.'},503);
+  if(env.AI_DEMO_ENABLED!=='true'||!textReady(env)||!env.AGENT_LIMITER)return json({error:'Gemini text is not configured or approved. Manual tools remain available.'},503);
   let usage:ReturnType<typeof usageAttempt>|undefined;
   try{
    const raw=await readLimited(req);
@@ -317,15 +323,15 @@ export function createWorker(fetcher:FetchLike=fetch){
    const {uid,market,main}=await scope(req,body,fetcher);
    // Rate limiting is an additional best-effort protection; provider Free plan hard cap is required.
    if(!(await env.AGENT_LIMITER.limit({key:'owner:'+uid})).success)throw fail(429,'Free demo limit reached. Try again shortly.');
-   const attempt=usage=usageAttempt('owner',{AI:env.AI,AI_USAGE_ENABLED:env.AI_USAGE_ENABLED,CUSTOMER_AI_WRITE_SECRET:env.CUSTOMER_AI_WRITE_SECRET},(p,signal)=>scheduledRpc('controller_ai_usage_record',p,fetcher,signal),ctx);
-   const result=await converse({provider:params=>attempt.provider(MODEL,params),mode:body.mode,message:body.message,history:Array.isArray(body.history)?body.history:undefined,market,main,instructions:record(market.ai_instructions)?.owner});
+   const attempt=usage=usageAttempt('owner',{provider:providerFactory(env,fetcher),AI_USAGE_ENABLED:env.AI_USAGE_ENABLED,CUSTOMER_AI_WRITE_SECRET:env.CUSTOMER_AI_WRITE_SECRET},(p,signal)=>scheduledRpc('controller_ai_usage_record',p,fetcher,signal),ctx);
+   const result=await converse({provider:params=>attempt.provider(params),mode:body.mode,message:body.message,history:Array.isArray(body.history)?body.history:undefined,market,main,instructions:record(market.ai_instructions)?.owner});
    await usage.finish('succeeded',{proposal:!!result.proposal});
    return json(result);
   }catch(e){
    await usage?.finish('failed');
    const status=requestError(e,503);
    // Do not echo provider errors, auth tokens, prompts or sample customer data.
-   return json({error:status===503?'AI temporarily unavailable or free quota reached. No action taken.':(e instanceof RouteError&&e.message)||'Request failed'},status);
+   return json({error:status===503?'Gemini temporarily unavailable. No action taken.':status===429?'Gemini quota or rate limit reached. Try later; no action taken.':(e instanceof RouteError&&e.message)||'Request failed'},status);
   }
  }};
 }

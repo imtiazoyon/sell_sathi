@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createWorker,processDue} from '../worker/index.mjs';
+import {createWorker,processDue} from './gemini-brain-fixture.mjs';
 const calls=[],secret='a'.repeat(64),thread='00000000-0000-4000-8000-000000000001';
 let ready=false,complete=true;
 const fetcher=async(url,opts)=>{
@@ -10,7 +10,7 @@ const fetcher=async(url,opts)=>{
  throw Error('Unexpected RPC');
 };
 let inference=0;
-const env={AI_DEMO_ENABLED:'true',CUSTOMER_AI_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:secret,AI:{run:async(_,p)=>{inference++;assert(!JSON.stringify(p).includes(secret));assert.deepEqual(p.tools.map(t=>t.function.name),['search_products']);return {choices:[{message:{content:'১০ টাকা।'}}]}}}};
+const env={AI_DEMO_ENABLED:'true',GEMINI_TEXT_ENABLED:'true',GEMINI_TEXT_PROCESSING_APPROVED:'true',GEMINI_API_KEY:'fixture-only',CUSTOMER_AI_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:secret,TEST_PROVIDER:{run:async(_,p)=>{inference++;assert(!JSON.stringify(p).includes(secret));assert.deepEqual(p.tools.map(t=>t.function.name),['search_products']);return {choices:[{message:{content:'১০ টাকা।'}}]}}}};
 assert.deepEqual(await processDue({...env,CUSTOMER_AI_WRITE_SECRET:''},fetcher),{saved:false});assert.deepEqual(calls,[]);
 assert.deepEqual(await processDue(env,fetcher),{saved:false});assert.deepEqual(calls,['market_ai_due_claim']);assert.equal(inference,0);
 ready=true;calls.length=0;assert.deepEqual(await processDue(env,fetcher),{saved:true});assert.deepEqual(calls,['market_ai_due_claim','market_text_reply_context','market_ai_due_complete']);assert.equal(inference,1);

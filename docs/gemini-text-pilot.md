@@ -1,5 +1,7 @@
 # SalesSathi Gemini text test (disabled by default)
 
+> Historical pre-migration notes. The current Gemini-only QA candidate is documented in [GEMINI-ONLY-QA.md](GEMINI-ONLY-QA.md); the old live rollout remains unchanged.
+
 Chosen direction: same Gemini provider, Gemini 3.5 Flash-Lite for typed messages and Gemini Live 1 for call audio. The live catalog/AI instructions and customer context model stay independent of the provider. The existing production Gemma route, scheduled jobs, voice, and Meta flow are untouched in this candidate.
 
 Google's free tier may use submitted material for improvement; use only synthetic adult-consented material here, never private customer or Meta messages. No paid billing is authorized. Check the account's free-tier eligibility, quota, region and current terms before enabling or making the first actual provider request. Do not activate this endpoint for the public. A live migration of actual customer and owner conversation data requires a separate review of data handling, consent and channel terms, then specific approval.

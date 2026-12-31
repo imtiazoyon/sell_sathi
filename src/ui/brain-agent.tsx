@@ -106,14 +106,14 @@ function clear(){messages=[];clearProposal();epoch++;asking=false;approving=fals
 
 function BrainView({available,data}:{available:boolean;data:ReturnType<typeof snapshot>}){
  return <section className="panel brain-panel">
- <div className="row"><div><h2>SalesSathi AI Brain</h2><p className="muted">Gemma 4 · Owner Agent</p></div><span className="pill">Owner Agent</span></div>
+ <div className="row"><div><h2>SalesSathi AI Brain</h2><p className="muted">Gemini 3.5 Flash-Lite · Owner Agent</p></div><span className="pill">Owner Agent</span></div>
  {!available?<><div className="warning">AI চালাতে আগে Market-এর যাচাইকৃত Admin অ্যাকাউন্ট Connect করুন।</div><button className="primary" data-market-open>Connect Market</button></>:<>
  <div className="actions brain-modes"><button data-brain-clear>নতুন চ্যাট</button></div>
  <div className="brain-chat" role="log" aria-live="polite">{data.messages.length?data.messages.map((m,i)=><div key={i} className={'bubble '+(m.role==='user'?'mine':'')}>{m.text}</div>):<div className="bubble">আমাকে বাংলায় জিজ্ঞেস করুন। যেমন, “Market-এ কোন পণ্যের স্টক কম?” অথবা “পণ্য #5-এর দাম ১২০০ করো”, “অর্ডার #8 pack করো” অথবা “WELCOME coupon-এর অবস্থা কী?”।</div>}</div>
  {data.proposal&&<div className="warning"><b>Agent-এর প্রস্তাব — এখনো কোনো পরিবর্তন হয়নি</b><p>{data.proposal.description}</p><div className="actions"><button className="primary" data-brain-approve disabled={data.approving}>আমি অনুমোদন করছি</button><button data-brain-discard disabled={data.approving}>বাতিল</button></div></div>}
  <form data-form="brain-query" className="form vertical"><label><input aria-label="তোমার মেসেজ" name="question" maxLength={1200} required placeholder="Agent-কে বলুন…"/></label><button className="primary" disabled={data.asking||data.approving}>পাঠান</button></form>
  <small>পাসওয়ার্ড, গ্রাহকের ফোন/ইমেইল বা পেমেন্টের তথ্য লিখবেন না। ফ্রি ব্যবহার সীমিত। এই চ্যাট আপাতত চলতি সেশনে থাকে।</small>
- <details className="panel" open={!!(data.pilotResult||data.pilotRunning)}><summary>Gemini Text · নমুনা পরীক্ষা</summary><p className="muted">Text: Flash-Lite • Call: Live 1। বর্তমান AI অপরিবর্তিত। কেবল নির্ধারিত নমুনা data Google-এ যাবে।</p>
+ <details className="panel" open={!!(data.pilotResult||data.pilotRunning)}><summary>Gemini সংযোগ · নমুনা diagnostics</summary><p className="muted">Text: Flash-Lite • Call: Live 1। সাধারণ chat নয়; কেবল নির্ধারিত নমুনা data Google-এ যাবে।</p>
  <form data-form="gemini-text-pilot" className="form vertical"><label>Test scenario<select name="scenario"><option value="product">পণ্যের দাম ও স্টক</option><option value="suggestion">Product suggestion</option><option value="followup">আগের প্রসঙ্গ ধরে উত্তর</option></select></label><label><input type="checkbox" name="consent" value="yes" required/> আমার বয়স ১৮+ এবং নমুনা তথ্য Google-এ পাঠাতে সম্মত।</label><button type="submit" className="primary" disabled={data.pilotRunning}>Gemini test করুন</button></form>
  <div role="status" aria-live="polite">{data.pilotResult??'এখনো test হয়নি।'}</div></details></>}
  </section>

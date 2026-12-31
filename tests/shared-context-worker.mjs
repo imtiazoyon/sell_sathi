@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {voiceProductQuery} from '../worker/shared-context.mjs';
-import {createWorker,processDue} from '../worker/index.mjs';
+import {createWorker,processDue} from './gemini-brain-fixture.mjs';
 for(const q of ['পানি','খাতা','চাল','আপেল','জ্যাকেট','ফোন','জল','নীল জামা','Water'])assert.equal(voiceProductQuery(q),q.normalize('NFKC'),q);
 assert.equal(voiceProductQuery('৪২'),'42');
 for(const q of ['পাসওয়ার্ড 123456','ঠিকানা ঢাকা','ওটিপি 123456','OTP 123456','password 123','person@example.invalid','https://example.invalid','০১৭১২৩৪৫৬৭৮','a\u09be','\u09beপানি','পা\u200bনি','x'.repeat(81)])assert.equal(voiceProductQuery(q),null,q);
@@ -8,8 +8,8 @@ const origin='https://salessathi-commerce-lab.imtiazahmedoyon.workers.dev';
 const base='https://sell-sathi.imtiazahmedoyon.workers.dev/api/agent/';
 const threadId=crypto.randomUUID(),routeId=crypto.randomUUID(),deviceId=crypto.randomUUID(),token='Bearer token.for.synthetic.buyer',secret='a'.repeat(64);
 let calls=[],memoryWrites=0,mints=0,voiceClaim=true,saveReply=true;
-const env={VOICE_DEMO_ENABLED:'verified',GEMINI_API_KEY:'fixture-only',CUSTOMER_AI_WRITE_SECRET:secret,AI_DEMO_ENABLED:'true',CUSTOMER_AI_ENABLED:'true',
- AGENT_LIMITER:{limit:async()=>({success:true})},AI:{run:async(_,p)=>{assert(JSON.stringify(p.messages[0]).includes('"product_ids":[42]'.replaceAll('"','\\"'))||p.messages[0].content.includes('"product_ids":[42]'));assert(!JSON.stringify(p).includes('NOT_ALLOWED_PRIVATE'));return {choices:[{message:{content:'দাম জানতে পণ্যের তথ্য দেখুন।'}}]};}}};
+const env={VOICE_DEMO_ENABLED:'verified',GEMINI_API_KEY:'fixture-only',CUSTOMER_AI_WRITE_SECRET:secret,AI_DEMO_ENABLED:'true',GEMINI_TEXT_ENABLED:'true',GEMINI_TEXT_PROCESSING_APPROVED:'true',GEMINI_API_KEY:'fixture-only',CUSTOMER_AI_ENABLED:'true',
+ AGENT_LIMITER:{limit:async()=>({success:true})},TEST_PROVIDER:{run:async(_,p)=>{assert(JSON.stringify(p.messages[0]).includes('"product_ids":[42]'.replaceAll('"','\\"'))||p.messages[0].content.includes('"product_ids":[42]'));assert(!JSON.stringify(p).includes('NOT_ALLOWED_PRIVATE'));return {choices:[{message:{content:'দাম জানতে পণ্যের তথ্য দেখুন।'}}]};}}};
 const worker=createWorker(async(url,o)=>{
  calls.push(url);
  if(url.endsWith('/auth/v1/user'))return Response.json({id:'fixture-user',email:'tester@example.invalid',email_confirmed_at:'yes'});

@@ -1,3 +1,4 @@
+import {TEXT_MODEL} from './gemini-text-pilot.mjs';
 import {instructionSuffix} from './ai-instructions.mjs';
 import {contextSuffix,structuredTurn,type SharedContext} from './shared-context.mjs';
 import {record,safeInt,type JsonRecord} from './contracts.mjs';
@@ -77,7 +78,7 @@ function needFound(found:FoundProducts,id:number):ProductFact{
 
 // Shared, provider-independent policy and tool layer. Model output is untrusted;
 // this module never writes to a database or sends a message.
-export const MODEL='@cf/google/gemma-4-26b-a4b-it';
+export const MODEL=TEXT_MODEL;
 const own=(o:object,k:PropertyKey)=>Object.prototype.hasOwnProperty.call(o,k);
 const num=safeInt;
 const plain=(v:unknown,max:number):v is string=>typeof v==='string'&&v.trim().length>0&&v.length<=max;

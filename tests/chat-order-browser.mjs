@@ -5,7 +5,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {PGlite} from '@electric-sql/pglite';
-import {createWorker} from '../worker/index.mjs';
+import {createWorker} from './gemini-brain-fixture.mjs';
 const require=createRequire(import.meta.url),{chromium}=require('playwright');
 const bundled=process.env.COMMERCE_CHROMIUM?null:(await import('@sparticuz/chromium')).default;
 const marketRoot=process.env.MARKET_SOURCE;
@@ -81,12 +81,12 @@ async function makeContext(){
   if(url.origin!==root){await route.abort();return;}
   if(url.pathname==='/api/agent/customer'){
    const h=await req.allHeaders();h.origin='https://salessathi-commerce-lab.imtiazahmedoyon.workers.dev';
-   const result=await worker.fetch(new Request(req.url(),{method:req.method(),headers:h,body:req.postData()}),{AI_DEMO_ENABLED:'true',CUSTOMER_AI_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:aiSecret,AI:mockModel,AGENT_LIMITER:{limit:async()=>({success:true})}});
+   const result=await worker.fetch(new Request(req.url(),{method:req.method(),headers:h,body:req.postData()}),{AI_DEMO_ENABLED:'true',GEMINI_TEXT_ENABLED:'true',GEMINI_TEXT_PROCESSING_APPROVED:'true',GEMINI_API_KEY:'fixture-only',CUSTOMER_AI_ENABLED:'true',CUSTOMER_AI_WRITE_SECRET:aiSecret,TEST_PROVIDER:mockModel,AGENT_LIMITER:{limit:async()=>({success:true})}});
    const answer=await result.text();if(result.status!==200)console.error('Customer AI fixture error',result.status,answer);return route.fulfill({status:result.status,body:answer,contentType:'application/json'});
   }
   if(url.pathname==='/api/agent/chat'){
    const requestHeaders=await req.allHeaders();
-   const result=await worker.fetch(new Request(req.url(),{method:req.method(),headers:requestHeaders,body:req.postData()}),{AI_DEMO_ENABLED:'true',AI:mockModel,AGENT_LIMITER:{limit:async()=>({success:true})}});
+   const result=await worker.fetch(new Request(req.url(),{method:req.method(),headers:requestHeaders,body:req.postData()}),{AI_DEMO_ENABLED:'true',GEMINI_TEXT_ENABLED:'true',GEMINI_TEXT_PROCESSING_APPROVED:'true',GEMINI_API_KEY:'fixture-only',TEST_PROVIDER:mockModel,AGENT_LIMITER:{limit:async()=>({success:true})}});
    const answer=await result.text();if(result.status!==200)console.error('Brain pilot synthetic request error',result.status,answer);return route.fulfill({status:result.status,body:answer,contentType:'application/json'});
   }
   const match=/^\/(mainapi|marketapi)\/(.*)$/.exec(url.pathname);
@@ -200,5 +200,5 @@ try{
  assert.equal(await b.locator('[data-review-chat-draft]').count(),0);
  assert.equal((await dbRpc('market','account_snapshot',{},marketOwner)).orders.length,1);
  assert.equal(issuedCross,0);assert.equal(mainWrites,0);assert.deepEqual(errors,[]);
- console.log('PASS actual Market buyer + SalesSathi owner browser, isolated SQL + mock AI: multi-SKU draft, no reservation until explicit review, separate cart, saved sample address/coupon, exact stock/variant, confirmed one sample COD, admin sees source and manages it, existing-order reply no duplicate.');
+ console.log('PASS actual Market buyer + SalesSathi owner browser, isolated SQL + mock TEST_PROVIDER:multi-SKU draft, no reservation until explicit review, separate cart, saved sample address/coupon, exact stock/variant, confirmed one sample COD, admin sees source and manages it, existing-order reply no duplicate.');
 }finally{await browser.close();await Promise.all(Object.values(queue));await mainDb.close();await marketDb.close();}
