@@ -205,3 +205,7 @@ general catalog, or AI context. Existing SQL and production permissions remain u
 ### Stage 64 — business view and session cleanup runtime
 - Strict TypeScript owns owner/store-aware navigation and view mounting decisions, cleanup of feature state and scoped storage, and logout/recovery coordination. Existing session and role boundaries remain unchanged.
 - Strict migration and isolated browser regressions for store switching, finance, owner tools and Inbox/WebRTC passed. No hosted data, authentication or live deployment.
+
+### Stage 89 — Meta receive-only TypeScript boundary
+
+The signed webhook verifier and owned-page incoming text projection now have strict TypeScript sources under src/meta. The Edge Function retains its existing JS import paths as deterministic emitted modules. Strict migration suite, synthetic signed/invalid/oversize JSON tests, and isolated PostgreSQL + 390px Messenger inbox test passed. No Meta or Supabase deployment or live customer messages.
