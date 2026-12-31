@@ -133,3 +133,7 @@ Actual Kotlin settings, revision-confirmed profile and website updates, owner-sc
 ## Stage 78
 
 Actual Kotlin thread cache, search, guarded send and read watermark, call metadata and directional bubble rendering. Native JVM, original ABI, unsigned SDK35, DEX, four ABIs, media permissions and alignment passed. No actual customer chat.
+
+## Stage 80 — full handwritten Controller native Kotlin
+
+Actual Activity lifecycle, navigation, explicit discard and sign-out, serial requests, vault and recovery, snapshot/approval guards, permission and SAF callbacks. All 42 handwritten production Android source files are now Kotlin; XML stays XML and generated R / JVM Java test fixtures remain intentional. Full JVM, previous Activity and callback ABI, unsigned SDK35, DEX, four ABIs, media permissions and alignment passed. Physical handset verification remains pending.

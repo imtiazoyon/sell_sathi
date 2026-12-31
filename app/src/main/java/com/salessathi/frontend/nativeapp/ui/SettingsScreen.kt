@@ -33,7 +33,7 @@ class SettingsScreen(@JvmField val a:NativeControllerActivity){
   click(v,R.id.native_settings_logout,a::logout)
  }
  fun showSite(){
-  val v=a.layout(R.layout.native_screen_site);val s=a.data().optJSONObject("settings")
+  val v=a.layout(R.layout.native_screen_site);val s=a.data()?.optJSONObject("settings")
   text(v,R.id.native_site_connection,"SalesSathi Market · Verified owner\nhttps://salessathi-commerce-lab.imtiazahmedoyon.workers.dev/\nআলাদা Market database, original shop নয়।")
   text(v,R.id.native_site_hero,value(s,"hero_title"));text(v,R.id.native_site_subtitle,value(s,"hero_subtitle"));text(v,R.id.native_site_announcement,value(s,"announcement"))
   val maintenance=v.findViewById<CheckBox>(R.id.native_site_maintenance);maintenance.isChecked=s?.optBoolean("maintenance")==true
@@ -48,7 +48,7 @@ class SettingsScreen(@JvmField val a:NativeControllerActivity){
   }
  }
  fun showInstructions(){
-  val v=a.layout(R.layout.native_screen_instructions);val i=a.data().optJSONObject("ai_instructions")
+  val v=a.layout(R.layout.native_screen_instructions);val i=a.data()?.optJSONObject("ai_instructions")
   if(i==null){a.notice("AI Instructions পাওয়া যায়নি।");v.findViewById<View>(R.id.native_instructions_save).isEnabled=false}
   for(m in 0..1){
    val profile=i?.optJSONObject(if(m==0)"owner"else "customer")
