@@ -97,3 +97,7 @@ real integration, installation or production deployment is changed.
 ## Stage 61 — actual Kotlin Controller API
 - Kotlin implements the complete Main/Market owner authentication, session refresh/recovery, verified shop and workspace pin, scoped read and mutation transport, call signaling/history, financial/staff/backup controls, idempotency, and explicit AI proposal approval. Existing endpoints and authorization rules remain intact.
 - Full unsigned Android SDK35 build, JVM fixtures, exact original class descriptors/throws and transport allowlist, DEX, four ABI, microphone/network permissions and alignment passed. No real provider, hosted account/data, signing, device installation or deployment.
+
+## Stage 63 — native Controller human calls
+- Kotlin implements the actual foreground owner call session, offer/answer/ICE, microphone and remote audio, ringing/ringback, timeout, route selection, generation guards and deterministic teardown. Existing owner and selected-store scope and Android secure-window handling remain.
+- Full unsigned SDK35 build and existing JVM suite passed; original call class and nested callback ABI matched, DEX/4 ABIs/microphone/network permissions and alignment verified. Physical handset audio and signing/installation remain untested.
