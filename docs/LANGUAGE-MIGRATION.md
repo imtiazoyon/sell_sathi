@@ -101,3 +101,7 @@ real integration, installation or production deployment is changed.
 ## Stage 63 — native Controller human calls
 - Kotlin implements the actual foreground owner call session, offer/answer/ICE, microphone and remote audio, ringing/ringback, timeout, route selection, generation guards and deterministic teardown. Existing owner and selected-store scope and Android secure-window handling remain.
 - Full unsigned SDK35 build and existing JVM suite passed; original call class and nested callback ABI matched, DEX/4 ABIs/microphone/network permissions and alignment verified. Physical handset audio and signing/installation remain untested.
+
+## Stage 65 — Kotlin catalog spreadsheet codec
+- Actual bounded XLSX/UTF-8 CSV reading, Unicode export, strict row schema, relationship allowlist and archive/XML safety moved to Kotlin. No formulas, macros, links, traversal or external entities are accepted.
+- Existing catalog preview and stale revision tests, all native JVM tests and unsigned SDK35 build passed. Original public/package JVM descriptors, DEX, permissions, four ABIs and alignment verified. No live catalog changes.
