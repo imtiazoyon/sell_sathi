@@ -201,3 +201,7 @@ general catalog, or AI context. Existing SQL and production permissions remain u
 ### Stage 62 — private Finance and local shop runtime
 - Strict TypeScript implements the actual scoped financial report lifecycle and revision/receipt-guarded cost and expense actions, plus separate original-shop product and order action preparation. Account, store, owner/staff and exact captured revision boundaries remain.
 - Full strict migration, focused stale identity and product revision tests, actual isolated finance, owner tools and store switch browser regression passed. No live changes or private hosted data.
+
+### Stage 64 — business view and session cleanup runtime
+- Strict TypeScript owns owner/store-aware navigation and view mounting decisions, cleanup of feature state and scoped storage, and logout/recovery coordination. Existing session and role boundaries remain unchanged.
+- Strict migration and isolated browser regressions for store switching, finance, owner tools and Inbox/WebRTC passed. No hosted data, authentication or live deployment.

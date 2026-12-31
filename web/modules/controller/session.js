@@ -19,28 +19,9 @@ import { NotificationCenter } from '../../notification-center.js?v=controller-ph
 
 import {createMainSession,createHttp,invalidRefresh} from './typed/main-session-runtime.js';
 export {invalidRefresh};
-function clearRelatedState(){
-    resetStoreSetup();
-    NotificationCenter.reset();
-    resetFinance();
-    resetRestock();
-    resetBulkCatalog();
-    resetAiUsage();
-    stopChat();
-    MarketProducts.resetAuth();
-    clearPhotos();
-    resetAgent();
-    MessengerInbox.reset();
-    try {
-      for (const k of [
-        'ss-market-control-v1-account',
-        'ss-market-control-bind-v1',
-        'ss-market-control-v1',
-        'ss-market-control-v1-cart'
-      ])
-        {sessionStorage.removeItem(k);localStorage.removeItem(k);localStorage.setItem(k+'-migrated','1');}
-    } catch {}
-}
+import {createSessionCleanup} from './typed/controller-session-cleanup.js';
+const cleanup=createSessionCleanup({controllerState,resetStoreSetup:()=>resetStoreSetup(),NotificationCenter:{reset:()=>NotificationCenter.reset()},resetFinance:()=>resetFinance(),resetRestock:()=>resetRestock(),resetBulkCatalog:()=>resetBulkCatalog(),resetAiUsage:()=>resetAiUsage(),stopChat:()=>stopChat(),MarketProducts:{resetAuth:()=>MarketProducts.resetAuth()},clearPhotos:()=>clearPhotos(),resetAgent:()=>resetAgent(),MessengerInbox:{reset:()=>MessengerInbox.reset()},setSession:s=>setSession(s),show,writeRoute:replace=>writeRoute(replace)});
+export const {markRecovery,clearAuth}=cleanup;
 export const http=createHttp(BASE,KEY);
 const engine=createMainSession({
  now:()=>Math.floor(Date.now()/1000),
@@ -48,7 +29,7 @@ const engine=createMainSession({
  current:()=>controllerState.session,
  assign:s=>{controllerState.session=s;},
  persist:s=>writeStored(storeKey,s,controllerState.recoveryMode&&!!s),
- onClear:clearRelatedState,
+ onClear:cleanup.clearRelatedState,
  showAuth:()=>{controllerState.page='home';show('auth');},
  clearAuth:()=>clearAuth(),
  reload:()=>location.reload(),
@@ -56,19 +37,3 @@ const engine=createMainSession({
  http
 });
 export const {setSession,storedSession,syncSession,access,rpc}=engine;
-export function markRecovery(value) {
-  controllerState.recoveryMode = value;
-  try {
-    if (value) sessionStorage.setItem('ss-recovery', '1');
-    else sessionStorage.removeItem('ss-recovery');
-  } catch {}
-}
-
-export function clearAuth() {
-  setSession(null);
-  markRecovery(false);
-  controllerState.page = 'home';
-  controllerState.channel = 'website';
-  show('auth');
-  writeRoute(true);
-}
