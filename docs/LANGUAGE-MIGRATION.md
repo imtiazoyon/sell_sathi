@@ -121,3 +121,7 @@ real integration, installation or production deployment is changed.
 ## Stage 72
 
 Actual Kotlin bounded SAF import/export, verified snapshot, preview, selection cap and idempotent atomic update. JVM, previous BulkScreen ABI, unsigned SDK35, DEX, four ABIs, media permissions and alignment passed. No hosted imports or writes.
+
+## Stage 74 — native product list/editor
+
+Actual Kotlin catalog search, existing photo picker, editor/variant validation and confirmed revision-bound mutation. Native JVM suite, original screen ABI, unsigned SDK35, DEX, four ABIs, media permissions and alignment passed. No live catalog changes.
