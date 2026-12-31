@@ -109,3 +109,7 @@ real integration, installation or production deployment is changed.
 ## Stage 67 — Kotlin encrypted recovery
 - Actual allowlisted snapshot validation, scope and relational checks, PBKDF2-SHA256/AES-256-GCM authenticated encryption, bounded Base64 and buffer clearing migrated to Kotlin. Same recovery format and no restore endpoint.
 - Existing authenticated recovery/wrong pass/tamper/tenant/schema tests, all JVM tests, full unsigned SDK35 build, original ABI, DEX, four ABI, permission and alignment checks pass. Synthetic data only; no hosted backup/restore.
+
+## Stage 68 — native coupon and finance screen runtime
+- Actual Kotlin coupon listing/editor/toggle and private owner finance date, filter, cost, expense and void forms preserve server validation, explicit confirmation, request keys and existing XML.
+- All native JVM tests, unsigned SDK35 build, original screen ABI, DEX, four ABI, microphone/network permissions and alignment passed. No hosted accounting, physical device or signed APK test.
