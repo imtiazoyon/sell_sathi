@@ -105,3 +105,7 @@ real integration, installation or production deployment is changed.
 ## Stage 65 — Kotlin catalog spreadsheet codec
 - Actual bounded XLSX/UTF-8 CSV reading, Unicode export, strict row schema, relationship allowlist and archive/XML safety moved to Kotlin. No formulas, macros, links, traversal or external entities are accepted.
 - Existing catalog preview and stale revision tests, all native JVM tests and unsigned SDK35 build passed. Original public/package JVM descriptors, DEX, permissions, four ABIs and alignment verified. No live catalog changes.
+
+## Stage 67 — Kotlin encrypted recovery
+- Actual allowlisted snapshot validation, scope and relational checks, PBKDF2-SHA256/AES-256-GCM authenticated encryption, bounded Base64 and buffer clearing migrated to Kotlin. Same recovery format and no restore endpoint.
+- Existing authenticated recovery/wrong pass/tamper/tenant/schema tests, all JVM tests, full unsigned SDK35 build, original ABI, DEX, four ABI, permission and alignment checks pass. Synthetic data only; no hosted backup/restore.
