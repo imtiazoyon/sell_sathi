@@ -25,6 +25,14 @@ class FinanceScreen(@JvmField val a:NativeControllerActivity){
  private val ids=intArrayOf(R.id.native_finance_7,R.id.native_finance_30,R.id.native_finance_90)
  private val periods=intArrayOf(7,30,90)
  fun reset(){report=null;days=30;limit=20;query="";costProduct=null;expenseKey.clear()}
+ fun selectPeriod(period:Int){
+  if(FinancePolicy.period(period)){
+   days=period
+   report=null
+   query=""
+   limit=20
+  }
+ }
  fun show(){
   val v=a.layout(R.layout.native_screen_finance)
   val search=v.findViewById<EditText>(R.id.native_finance_search);search.setText(query);watch(search){query=search.text.toString();limit=20;paint(v)}

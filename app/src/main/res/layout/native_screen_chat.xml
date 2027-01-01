@@ -1,3 +1,52 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
-<TextView android:id="@+id/native_chat_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="কথোপকথন" android:textColor="@color/ss_ink" android:textSize="24sp" android:paddingBottom="8dp" android:textStyle="bold"/><Button android:id="@+id/native_chat_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="← Inbox" /><Button android:id="@+id/native_chat_call" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="☎ Customer call"/><Button android:id="@+id/native_chat_customer_history" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Customer order history"/><Button android:id="@+id/native_chat_older" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="পুরোনো মেসেজ" /><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/ss_ink" android:textSize="13sp" android:text="Human call: app খোলা থাকলে ringing। Customer না ধরলে missed call; AI fallback customer-এর দিকে।" /><LinearLayout android:id="@+id/native_chat_messages" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/><Button android:id="@+id/native_chat_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="নতুন মেসেজ দেখুন" /><EditText android:id="@+id/native_chat_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Human reply" android:inputType="textMultiLine" android:maxLength="2000" android:saveEnabled="false" /><Button style="@style/NativePrimaryButton" android:id="@+id/native_chat_send" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="পাঠান →" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/ss_paper">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:padding="4dp"
+        android:elevation="3dp" android:background="@color/ss_white">
+        <ImageButton android:id="@+id/native_chat_back"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ss_chat_back" android:contentDescription="ইনবক্সে ফিরুন" />
+        <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
+        <TextView android:id="@+id/native_chat_title"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="কথোপকথন" android:textSize="17sp" android:textStyle="bold"
+            android:textColor="@color/ss_ink" android:maxLines="2" android:ellipsize="end" />
+        </FrameLayout>
+        <ImageButton android:id="@+id/native_chat_call"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ss_chat_call" android:contentDescription="গ্রাহককে কল করুন" />
+        <ImageButton android:id="@+id/native_chat_customer_history"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ss_ic_orders" android:contentDescription="অর্ডার হিস্ট্রি" />
+        <ImageButton android:id="@+id/native_chat_more"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ss_chat_more" android:contentDescription="আরও অপশন" />
+    </LinearLayout>
+    <ScrollView android:id="@+id/chat_scroll" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:padding="12dp" android:orientation="vertical" android:gravity="bottom">
+            <Button android:id="@+id/native_chat_older" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_gravity="center_horizontal"
+                android:text="পুরোনো মেসেজ" android:visibility="gone" />
+            <LinearLayout android:id="@+id/native_chat_messages" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" />
+        </LinearLayout>
+    </ScrollView>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@color/ss_white" android:padding="8dp" android:gravity="center_vertical">
+        <EditText android:id="@+id/native_chat_text" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="8dp"
+            android:hint="মেসেজ লিখুন…" android:inputType="textMultiLine" android:maxLines="4"
+            android:maxLength="2000" android:saveEnabled="false" />
+        <ImageButton android:id="@+id/native_chat_send"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:background="@drawable/ss_primary_background"
+            android:src="@drawable/ss_chat_send" android:contentDescription="মেসেজ পাঠান" />
+    </LinearLayout>
 </LinearLayout>

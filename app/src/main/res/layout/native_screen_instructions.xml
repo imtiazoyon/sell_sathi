@@ -1,1 +1,227 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="AI Instructions" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Owner ও Customer-এর ভাষা, tone, detail এবং spacing। নিরাপত্তা ও Human Timer পরিবর্তন হয় না।" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Owner AI" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Language" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><Spinner android:id="@+id/native_owner_language" android:layout_width="match_parent" android:layout_height="48dp"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tone" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><Spinner android:id="@+id/native_owner_tone" android:layout_width="match_parent" android:layout_height="48dp"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Detail" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><Spinner android:id="@+id/native_owner_detail" android:layout_width="match_parent" android:layout_height="48dp"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Layout" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><Spinner android:id="@+id/native_owner_layout" android:layout_width="match_parent" android:layout_height="48dp"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Next step" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><Spinner android:id="@+id/native_owner_next_step" android:layout_width="match_parent" android:layout_height="48dp"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Customer AI" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Language" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><Spinner android:id="@+id/native_customer_language" android:layout_width="match_parent" android:layout_height="48dp"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tone" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><Spinner android:id="@+id/native_customer_tone" android:layout_width="match_parent" android:layout_height="48dp"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Detail" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><Spinner android:id="@+id/native_customer_detail" android:layout_width="match_parent" android:layout_height="48dp"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Layout" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><Spinner android:id="@+id/native_customer_layout" android:layout_width="match_parent" android:layout_height="48dp"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Next step" android:textSize="18sp" android:paddingTop="8dp" android:textColor="@color/ss_ink"/><Spinner android:id="@+id/native_customer_next_step" android:layout_width="match_parent" android:layout_height="48dp"/><Button style="@style/NativePrimaryButton" android:id="@+id/native_instructions_save" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="সেভ করুন" android:textAllCaps="false"/><Button android:id="@+id/native_instructions_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="ফিরে যান" android:textAllCaps="false"/></LinearLayout>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_paper">
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="AI Instructions"
+        android:textSize="23sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_white"
+        android:background="@drawable/ss_banner"
+        android:padding="18dp"
+        android:textStyle="bold"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Owner ও Customer-এর ভাষা, tone, detail এবং spacing। নিরাপত্তা ও Human Timer পরিবর্তন হয় না।"
+        android:textSize="18sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Owner AI"
+        android:textSize="18sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Language"
+        android:textSize="18sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Spinner
+        android:id="@+id/native_owner_language"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="10dp"
+        android:backgroundTint="@color/ss_green"
+        android:minHeight="48dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Tone"
+        android:textSize="18sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Spinner
+        android:id="@+id/native_owner_tone"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="10dp"
+        android:backgroundTint="@color/ss_green"
+        android:minHeight="48dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Detail"
+        android:textSize="18sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Spinner
+        android:id="@+id/native_owner_detail"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="10dp"
+        android:backgroundTint="@color/ss_green"
+        android:minHeight="48dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Layout"
+        android:textSize="18sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Spinner
+        android:id="@+id/native_owner_layout"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="10dp"
+        android:backgroundTint="@color/ss_green"
+        android:minHeight="48dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Next step"
+        android:textSize="18sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Spinner
+        android:id="@+id/native_owner_next_step"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="10dp"
+        android:backgroundTint="@color/ss_green"
+        android:minHeight="48dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Customer AI"
+        android:textSize="18sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Language"
+        android:textSize="18sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Spinner
+        android:id="@+id/native_customer_language"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="10dp"
+        android:backgroundTint="@color/ss_green"
+        android:minHeight="48dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Tone"
+        android:textSize="18sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Spinner
+        android:id="@+id/native_customer_tone"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="10dp"
+        android:backgroundTint="@color/ss_green"
+        android:minHeight="48dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Detail"
+        android:textSize="18sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Spinner
+        android:id="@+id/native_customer_detail"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="10dp"
+        android:backgroundTint="@color/ss_green"
+        android:minHeight="48dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Layout"
+        android:textSize="18sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Spinner
+        android:id="@+id/native_customer_layout"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="10dp"
+        android:backgroundTint="@color/ss_green"
+        android:minHeight="48dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Next step"
+        android:textSize="18sp"
+        android:paddingTop="8dp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Spinner
+        android:id="@+id/native_customer_next_step"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="10dp"
+        android:backgroundTint="@color/ss_green"
+        android:minHeight="48dp" />
+    <Button
+        style="@style/NativePrimaryButton"
+        android:id="@+id/native_instructions_save"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="সেভ করুন"
+        android:textAllCaps="false"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_instructions_back"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="ফিরে যান"
+        android:textAllCaps="false"
+        android:layout_marginBottom="10dp" />
+</LinearLayout>

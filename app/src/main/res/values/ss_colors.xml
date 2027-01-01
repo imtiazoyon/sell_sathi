@@ -1,16 +1,16 @@
 <resources>
-    <color name="ss_ink">#182F2B</color>
-    <color name="ss_muted">#526963</color>
-    <color name="ss_green">#11654F</color>
-    <color name="ss_mint">#DFF3E8</color>
-    <color name="ss_paper">#F3F7F4</color>
-    <color name="ss_line">#DCE7DF</color>
+    <color name="ss_ink">#102F2A</color>
+    <color name="ss_muted">#49665F</color>
+    <color name="ss_green">#007456</color>
+    <color name="ss_mint">#D9F7EA</color>
+    <color name="ss_paper">#F3F8F6</color>
+    <color name="ss_line">#CFE2DA</color>
     <color name="ss_white">#FFFFFF</color>
-    <color name="ss_dark">#123A31</color>
-    <color name="ss_hero">#124A3D</color>
+    <color name="ss_dark">#053F35</color>
+    <color name="ss_hero">#00664F</color>
     <color name="ss_disabled">#DCE7DF</color>
     <color name="ss_disabled_text">#526963</color>
-    <color name="ss_pressed">#BEE8D1</color>
+    <color name="ss_pressed">#ACECD4</color>
     <color name="ss_danger">#963C31</color>
     <color name="ss_transparent">#00000000</color>
 </resources>

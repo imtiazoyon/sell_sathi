@@ -1,11 +1,152 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
-<TextView android:id="@+id/native_home_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ব্যবসার সারসংক্ষেপ" android:textColor="@color/ss_ink" android:textSize="24sp" android:paddingBottom="8dp" android:textStyle="bold"/><TextView android:id="@+id/native_home_source" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="সংযুক্ত SalesSathi Market · ডেমো/রেকর্ডকৃত তথ্য" android:textColor="@color/ss_ink" android:textSize="16sp" android:paddingBottom="8dp"/><LinearLayout android:id="@+id/native_home_metrics" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="পণ্য বিক্রির চার্ট" android:textColor="@color/ss_ink" android:textSize="20sp" android:paddingBottom="8dp" android:textStyle="bold"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="নথিভুক্ত sample paid order · বিক্রিত ইউনিট" android:textSize="14sp" android:textColor="@color/ss_ink"/>
-<LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
-<Button android:id="@+id/native_sales_7" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="0dp" android:textAllCaps="false" android:text="৭ দিন" />
-<Button android:id="@+id/native_sales_30" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="0dp" android:textAllCaps="false" android:text="৩০ দিন" />
-<Button android:id="@+id/native_sales_90" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="0dp" android:textAllCaps="false" android:text="৯০ দিন" />
-</LinearLayout>
-<LinearLayout android:id="@+id/native_sales_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ব্যবসা পরিচালনা" android:textColor="@color/ss_ink" android:textSize="20sp" android:textStyle="bold" android:paddingTop="12dp"/><Button style="@style/NativePrimaryButton" android:id="@+id/native_home_products" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="পণ্য ও স্টক পরিচালনা"/><Button android:id="@+id/native_home_finance" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="লাভ-ক্ষতি ও খরচ"/><Button android:id="@+id/native_home_restock" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Stock demand ও restock review"/><Button android:id="@+id/native_home_automation" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="মূল দোকানের Automation"/><Button android:id="@+id/native_home_notifications" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="Notifications" /><Button android:id="@+id/native_home_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="রিফ্রেশ" />
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_paper">
+    <TextView
+        android:id="@+id/native_home_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="ব্যবসার সারসংক্ষেপ"
+        android:textColor="@color/ss_white"
+        android:textSize="26sp"
+        android:textStyle="bold"
+        android:background="@drawable/ss_banner"
+        android:padding="18dp"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical"
+        android:drawableStart="@drawable/ss_ic_brand"
+        android:drawablePadding="14dp"
+        android:minHeight="88dp" />
+    <TextView
+        android:id="@+id/native_home_source"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="সংযুক্ত SalesSathi Market · ডেমো/রেকর্ডকৃত তথ্য"
+        android:textColor="@color/ss_muted"
+        android:textSize="16sp"
+        android:paddingBottom="8dp"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <LinearLayout
+        android:id="@+id/native_home_metrics"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="পণ্য বিক্রির চার্ট"
+        android:textColor="@color/ss_dark"
+        android:textSize="20sp"
+        android:paddingBottom="8dp"
+        android:textStyle="bold"
+        android:layout_marginTop="12dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="নথিভুক্ত sample paid order · বিক্রিত ইউনিট"
+        android:textSize="14sp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <LinearLayout
+        android:orientation="horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <Button
+            android:id="@+id/native_sales_7"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:minWidth="0dp"
+            android:textAllCaps="false"
+            android:text="৭ দিন"
+            android:layout_marginBottom="10dp"
+            android:layout_marginEnd="4dp" />
+        <Button
+            android:id="@+id/native_sales_30"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:minWidth="0dp"
+            android:textAllCaps="false"
+            android:text="৩০ দিন"
+            android:layout_marginBottom="10dp"
+            android:layout_marginEnd="4dp" />
+        <Button
+            android:id="@+id/native_sales_90"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:minWidth="0dp"
+            android:textAllCaps="false"
+            android:text="৯০ দিন"
+            android:layout_marginBottom="10dp"
+            android:layout_marginEnd="4dp" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/native_sales_rows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="ব্যবসা পরিচালনা"
+        android:textColor="@color/ss_dark"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:paddingTop="12dp"
+        android:layout_marginTop="12dp" />
+    <Button
+        style="@style/NativePrimaryButton"
+        android:id="@+id/native_home_products"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="পণ্য ও স্টক পরিচালনা"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_home_finance"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="লাভ-ক্ষতি ও খরচ"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_home_restock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Stock demand ও restock review"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_home_automation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="মূল দোকানের Automation"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_home_notifications"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textAllCaps="false"
+        android:text="Notifications"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_home_refresh"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textAllCaps="false"
+        android:text="রিফ্রেশ"
+        android:layout_marginBottom="10dp" />
 </LinearLayout>

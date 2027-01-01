@@ -1,13 +1,112 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sales ও stock review" android:textSize="24sp" android:textStyle="bold" android:textColor="@color/ss_ink"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="সম্পূর্ণ দিনের paid sale বনাম stock। Forecast বা কেনার নির্দেশ নয়।" android:textColor="@color/ss_muted"/>
-<LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content"><Button android:id="@+id/native_restock_7" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="7 দিন"/><Button android:id="@+id/native_restock_30" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="30 দিন"/><Button android:id="@+id/native_restock_90" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="90 দিন"/></LinearLayout><Button android:id="@+id/native_restock_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="রিফ্রেশ"/>
-<TextView android:id="@+id/native_restock_summary" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/ss_ink"/>
-<Button android:id="@+id/native_restock_daily" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="দৈনিক sales chart"/>
-<EditText android:id="@+id/native_restock_search" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="SKU বা পণ্যের নাম" android:inputType="text" android:maxLength="120" android:saveEnabled="false"/>
-<Spinner android:id="@+id/native_restock_filter" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:contentDescription="স্টক review ফিল্টার"/>
-<LinearLayout android:id="@+id/native_restock_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-<Button android:id="@+id/native_restock_more" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="আরও SKU"/>
-<Button android:id="@+id/native_restock_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ফিরে যান"/>
-
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_paper">
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Sales ও stock review"
+        android:textSize="23sp"
+        android:textStyle="bold"
+        android:textColor="@color/ss_white"
+        android:background="@drawable/ss_banner"
+        android:padding="18dp"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="সম্পূর্ণ দিনের paid sale বনাম stock। Forecast বা কেনার নির্দেশ নয়।"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <LinearLayout
+        android:orientation="horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <Button
+            android:id="@+id/native_restock_7"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="7 দিন"
+            android:layout_marginBottom="10dp"
+            android:layout_marginEnd="4dp" />
+        <Button
+            android:id="@+id/native_restock_30"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="30 দিন"
+            android:layout_marginBottom="10dp"
+            android:layout_marginEnd="4dp" />
+        <Button
+            android:id="@+id/native_restock_90"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="90 দিন"
+            android:layout_marginBottom="10dp"
+            android:layout_marginEnd="4dp" />
+    </LinearLayout>
+    <Button
+        android:id="@+id/native_restock_refresh"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="রিফ্রেশ"
+        android:layout_marginBottom="10dp" />
+    <TextView
+        android:id="@+id/native_restock_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Button
+        android:id="@+id/native_restock_daily"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="দৈনিক sales chart"
+        android:layout_marginBottom="10dp" />
+    <EditText
+        android:id="@+id/native_restock_search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="SKU বা পণ্যের নাম"
+        android:inputType="text"
+        android:maxLength="120"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <Spinner
+        android:id="@+id/native_restock_filter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:contentDescription="স্টক review ফিল্টার"
+        android:layout_marginBottom="10dp"
+        android:backgroundTint="@color/ss_green" />
+    <LinearLayout
+        android:id="@+id/native_restock_rows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <Button
+        android:id="@+id/native_restock_more"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="আরও SKU"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_restock_back"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="ফিরে যান"
+        android:layout_marginBottom="10dp" />
 </LinearLayout>

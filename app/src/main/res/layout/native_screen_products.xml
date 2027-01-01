@@ -1,3 +1,78 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
-<TextView android:id="@+id/native_products_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="পণ্য ও স্টক" android:textColor="@color/ss_ink" android:textSize="24sp" android:paddingBottom="8dp" android:textStyle="bold"/><EditText android:id="@+id/native_product_search" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="নাম / SKU / ক্যাটাগরি" android:inputType="text" android:maxLength="120" android:saveEnabled="false" /><Button android:id="@+id/native_bulk_open" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Bulk edit · Excel/CSV"/><Button android:id="@+id/native_product_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="রিফ্রেশ" android:textAllCaps="false"/><Button android:id="@+id/native_product_add" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="+ পণ্য যোগ" /><TextView android:id="@+id/native_product_count" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textColor="@color/ss_ink" android:textSize="16sp" android:paddingBottom="8dp"/><LinearLayout android:id="@+id/native_product_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/><Button android:id="@+id/native_product_more" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="আরও দেখুন" />
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_paper">
+    <TextView
+        android:id="@+id/native_products_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="পণ্য ও স্টক"
+        android:textColor="@color/ss_white"
+        android:textSize="23sp"
+        android:textStyle="bold"
+        android:background="@drawable/ss_banner"
+        android:padding="18dp"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical" />
+    <EditText
+        android:id="@+id/native_product_search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="নাম / SKU / ক্যাটাগরি"
+        android:inputType="text"
+        android:maxLength="120"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_bulk_open"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Bulk edit · Excel/CSV"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_product_refresh"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="রিফ্রেশ"
+        android:textAllCaps="false"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_product_add"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textAllCaps="false"
+        android:text="+ পণ্য যোগ"
+        android:layout_marginBottom="10dp" />
+    <TextView
+        android:id="@+id/native_product_count"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textColor="@color/ss_muted"
+        android:textSize="16sp"
+        android:paddingBottom="8dp"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <LinearLayout
+        android:id="@+id/native_product_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <Button
+        android:id="@+id/native_product_more"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textAllCaps="false"
+        android:text="আরও দেখুন"
+        android:layout_marginBottom="10dp" />
 </LinearLayout>

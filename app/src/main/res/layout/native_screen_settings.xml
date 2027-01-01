@@ -1,3 +1,94 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
-<TextView android:id="@+id/native_settings_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="সেটিংস" android:textColor="@color/ss_ink" android:textSize="24sp" android:paddingBottom="8dp" android:textStyle="bold"/><TextView android:id="@+id/native_settings_account" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textColor="@color/ss_ink" android:textSize="16sp" android:paddingBottom="8dp"/><Button android:id="@+id/native_settings_site" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="Website Connections" /><Button android:id="@+id/native_settings_instructions" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="AI Instructions" android:textAllCaps="false"/><Button android:id="@+id/native_settings_usage" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="AI usage" /><Button android:id="@+id/native_settings_coupons" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="Coupons" /><Button android:id="@+id/native_settings_channels" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="Channel status" /><Button android:id="@+id/native_settings_staff" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Staff permissions ও audit"/><Button android:id="@+id/native_settings_backup" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Encrypted recovery backup"/><Button android:id="@+id/native_settings_logout" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="লগআউট" />
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_paper">
+    <TextView
+        android:id="@+id/native_settings_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="সেটিংস"
+        android:textColor="@color/ss_white"
+        android:textSize="23sp"
+        android:textStyle="bold"
+        android:background="@drawable/ss_banner"
+        android:padding="18dp"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:id="@+id/native_settings_account"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textColor="@color/ss_muted"
+        android:textSize="16sp"
+        android:paddingBottom="8dp"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Button
+        android:id="@+id/native_settings_site"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textAllCaps="false"
+        android:text="Website Connections"
+        android:layout_marginBottom="10dp"
+        style="@style/NativePrimaryButton" />
+    <Button
+        android:id="@+id/native_settings_instructions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="AI Instructions"
+        android:textAllCaps="false"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_settings_usage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textAllCaps="false"
+        android:text="AI usage"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_settings_coupons"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textAllCaps="false"
+        android:text="Coupons"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_settings_channels"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textAllCaps="false"
+        android:text="Channel status"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_settings_staff"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Staff permissions ও audit"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_settings_backup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Encrypted recovery backup"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_settings_logout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textAllCaps="false"
+        android:text="লগআউট"
+        android:layout_marginBottom="10dp" />
 </LinearLayout>

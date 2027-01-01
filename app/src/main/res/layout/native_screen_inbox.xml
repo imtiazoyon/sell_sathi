@@ -1,3 +1,77 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
-<TextView android:id="@+id/native_inbox_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Website Inbox" android:textColor="@color/ss_ink" android:textSize="24sp" android:paddingBottom="8dp" android:textStyle="bold"/><TextView android:id="@+id/native_inbox_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Human priority ২ মিনিট • AI ও Human একই thread" android:textColor="@color/ss_ink" android:textSize="16sp" android:paddingBottom="8dp"/><EditText android:id="@+id/native_inbox_search" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="গ্রাহক খুঁজুন" android:inputType="text" android:maxLength="120" android:saveEnabled="false" /><Spinner android:id="@+id/native_inbox_filter" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:contentDescription="Conversation filter"/><Button android:id="@+id/native_inbox_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="রিফ্রেশ" /><LinearLayout android:id="@+id/native_inbox_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-<Button android:id="@+id/native_inbox_more" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="আরও conversation"/></LinearLayout>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_white">
+    <TextView
+        android:id="@+id/native_inbox_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Inbox"
+        android:textColor="@color/ss_green"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:paddingVertical="4dp"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:id="@+id/native_inbox_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Human priority ২ মিনিট • AI ও Human একই thread"
+        android:visibility="gone"
+        android:textColor="@color/ss_muted"
+        android:textSize="16sp"
+        android:paddingBottom="8dp"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <EditText
+        android:id="@+id/native_inbox_search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="গ্রাহক খুঁজুন"
+        android:inputType="text"
+        android:maxLength="120"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:layout_marginBottom="10dp">
+        <Spinner
+            android:id="@+id/native_inbox_filter"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:contentDescription="কথোপকথন ফিল্টার"
+            android:backgroundTint="@color/ss_green" />
+        <ImageButton
+            android:id="@+id/native_inbox_refresh"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:tint="@color/ss_green"
+            android:src="@android:drawable/ic_popup_sync"
+            android:contentDescription="রিফ্রেশ" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/native_inbox_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <Button
+        android:id="@+id/native_inbox_more"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="আরও conversation"
+        android:layout_marginBottom="10dp" />
+</LinearLayout>

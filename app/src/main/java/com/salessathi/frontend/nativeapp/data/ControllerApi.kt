@@ -31,7 +31,7 @@ class ControllerApi(private val transport:Transport,private val clock:LongSuppli
             for(i in fields.indices step 2)o.put(fields[i] as String,fields[i+1])
             return o
         }
-        private val READS=setOf("market_chat_list","market_chat_history","market_chat_customer_history","market_notification_feed","controller_finance_report","controller_ai_usage_report","account_coupons","controller_staff_owner_list")
+        private val READS=setOf("market_chat_customer_profile","market_chat_list","market_chat_history","market_chat_customer_history","market_notification_feed","controller_finance_report","controller_ai_usage_report","account_coupons","controller_staff_owner_list")
         private val ACTIONS=setOf("product_add","product_edit","product_hide","product_delete","site_update")
         private val ORDERS=setOf("confirm","cancel","pay","pack","ship","deliver","receive_return","refund_preview")
         private val invalidCodes=setOf("invalid_grant","refresh_token_not_found","refresh_token_already_used","session_not_found","bad_jwt","invalid_token")
@@ -257,8 +257,9 @@ class ControllerApi(private val transport:Transport,private val clock:LongSuppli
         if(updated<0||created<0||skipped<0||updated+created+skipped!=rows.length().toLong())throw IOException("Batch outcome unclear; retain and verify the same request.")
         return result
     }
-    @Throws(Exception::class) fun action(action:String,data:JSONObject,key:String){
-        if(action !in ACTIONS)throw IOException("Unsupported action");UUID.fromString(key);refreshRole();marketCall("account_action",obj("p_action",action,"p_data",data,"p_key",key))
+    @Throws(Exception::class) fun action(action:String,data:JSONObject,key:String):JSONObject?{
+        if(action !in ACTIONS)throw IOException("Unsupported action");UUID.fromString(key);refreshRole()
+        return marketCall("account_action",obj("p_action",action,"p_data",data,"p_key",key)) as? JSONObject
     }
     @Throws(Exception::class) fun send(thread:String,text:String,key:String):JSONObject{
         UUID.fromString(thread);UUID.fromString(key)

@@ -1,1 +1,58 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Staff ও Audit" android:textSize="24sp" android:textColor="@color/ss_ink" android:textStyle="bold"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="বিদ্যমান verified Market account-কে inventory/order status read-only scope। কোনো admin elevation, invitation বা customer private info নয়।" android:textSize="15sp" android:textColor="@color/ss_ink" /><Button android:id="@+id/native_staff_add" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Read-only staff যোগ করুন"/><Button android:id="@+id/native_staff_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="রিফ্রেশ"/><LinearLayout android:id="@+id/native_staff_members" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/><LinearLayout android:id="@+id/native_staff_events" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/><Button android:id="@+id/native_staff_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ফিরে যান"/></LinearLayout>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_paper">
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Staff ও Audit"
+        android:textSize="23sp"
+        android:textColor="@color/ss_white"
+        android:textStyle="bold"
+        android:background="@drawable/ss_banner"
+        android:padding="18dp"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="বিদ্যমান verified Market account-কে inventory/order status read-only scope। কোনো admin elevation, invitation বা customer private info নয়।"
+        android:textSize="15sp"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Button
+        android:id="@+id/native_staff_add"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Read-only staff যোগ করুন"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_staff_refresh"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="রিফ্রেশ"
+        android:layout_marginBottom="10dp" />
+    <LinearLayout
+        android:id="@+id/native_staff_members"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <LinearLayout
+        android:id="@+id/native_staff_events"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <Button
+        android:id="@+id/native_staff_back"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="ফিরে যান"
+        android:layout_marginBottom="10dp" />
+</LinearLayout>

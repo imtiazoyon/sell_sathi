@@ -1,18 +1,130 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/ss_paper">
-  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@color/ss_dark" android:orientation="horizontal" android:padding="14dp" android:gravity="center_vertical">
-    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
-      <TextView android:id="@+id/native_header" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SalesSathi Controller" android:textStyle="bold" android:textColor="@color/ss_white" android:textSize="20sp"/>
-      <TextView android:id="@+id/native_header_scope" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Owner access · SalesSathi" android:textColor="@color/ss_mint" android:textSize="12sp"/>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ss_paper">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:background="@color/ss_white"
+        android:elevation="2dp"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="8dp"
+        android:paddingVertical="6dp">
+        <ImageView
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:src="@drawable/store_icon"
+            android:contentDescription="@null" />
+        <TextView
+            android:id="@+id/native_header"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:text="SalesSathi"
+            android:textStyle="bold"
+            android:textColor="@color/ss_dark"
+            android:textSize="21sp" />
+        <ProgressBar
+            android:id="@+id/native_busy"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:visibility="gone"
+            android:contentDescription="অনুরোধ চলছে"
+            android:indeterminateTint="@color/ss_green" />
+        <ImageButton
+            android:id="@+id/native_header_notifications"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="নোটিফিকেশন"
+            android:src="@drawable/ss_notification_bell"
+            android:visibility="gone" />
     </LinearLayout>
-    <ProgressBar android:id="@+id/native_busy" android:layout_width="28dp" android:layout_height="28dp" android:visibility="gone" android:contentDescription="অনুরোধ চলছে" android:indeterminateTint="@color/ss_mint"/>
-  </LinearLayout>
-  <TextView android:id="@+id/native_notice" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@color/ss_mint" android:textColor="@color/ss_ink" android:padding="10dp" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
-  <ScrollView android:id="@+id/native_scroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true"><FrameLayout android:id="@+id/native_slot" android:layout_width="match_parent" android:layout_height="wrap_content"/></ScrollView>
-  <LinearLayout android:id="@+id/native_nav" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="4dp" android:background="@color/ss_white" android:orientation="horizontal" android:baselineAligned="false">
-    <Button style="@style/NativeNavButton" android:id="@+id/native_nav_home" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Home"/>
-    <Button style="@style/NativeNavButton" android:id="@+id/native_nav_inbox" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Inbox"/>
-    <Button style="@style/NativeNavButton" android:id="@+id/native_nav_agent" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Agent"/>
-    <Button style="@style/NativeNavButton" android:id="@+id/native_nav_orders" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Orders"/>
-    <Button style="@style/NativeNavButton" android:id="@+id/native_nav_settings" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Settings"/>
-  </LinearLayout>
+    <TextView
+        android:id="@+id/native_notice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/ss_mint"
+        android:textColor="@color/ss_ink"
+        android:padding="10dp"
+        android:visibility="gone"
+        android:accessibilityLiveRegion="polite" />
+    <ScrollView
+        android:id="@+id/native_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+        <FrameLayout
+            android:id="@+id/native_slot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </ScrollView>
+    <FrameLayout android:id="@+id/chat_slot" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:visibility="gone" />
+    <LinearLayout
+        android:id="@+id/native_nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="4dp"
+        android:background="@color/ss_white"
+        android:orientation="horizontal"
+        android:baselineAligned="false"
+        android:elevation="6dp">
+        <Button
+            style="@style/NativeNavButton"
+            android:id="@+id/native_nav_home"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="Home"
+            android:drawableTop="@drawable/ss_ic_home"
+            android:drawablePadding="4dp"
+            android:gravity="center" />
+        <Button
+            style="@style/NativeNavButton"
+            android:id="@+id/native_nav_inbox"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="Inbox"
+            android:drawableTop="@drawable/ss_ic_inbox"
+            android:drawablePadding="4dp"
+            android:gravity="center" />
+        <Button
+            style="@style/NativeNavButton"
+            android:id="@+id/native_nav_agent"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="Agent"
+            android:drawableTop="@drawable/ss_ic_agent"
+            android:drawablePadding="4dp"
+            android:gravity="center" />
+        <Button
+            style="@style/NativeNavButton"
+            android:id="@+id/native_nav_orders"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="Orders"
+            android:drawableTop="@drawable/ss_ic_orders"
+            android:drawablePadding="4dp"
+            android:gravity="center" />
+        <Button
+            style="@style/NativeNavButton"
+            android:id="@+id/native_nav_settings"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="Settings"
+            android:drawableTop="@drawable/ss_ic_settings"
+            android:drawablePadding="4dp"
+            android:gravity="center" />
+    </LinearLayout>
 </LinearLayout>

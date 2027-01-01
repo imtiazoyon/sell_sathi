@@ -1,7 +1,106 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
-<TextView android:id="@+id/native_orders_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="অর্ডার" android:textColor="@color/ss_ink" android:textSize="24sp" android:paddingBottom="8dp" android:textStyle="bold"/><TextView android:id="@+id/native_orders_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sample order • আসল টাকা বা ডেলিভারি নয়।" android:textColor="@color/ss_ink" android:textSize="16sp" android:paddingBottom="8dp"/><LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
-<Button android:id="@+id/native_orders_pending" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="0dp" android:padding="2dp" android:textSize="12sp" android:textAllCaps="false" android:text="Pending" />
-<Button android:id="@+id/native_orders_confirmed" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="0dp" android:padding="2dp" android:textSize="12sp" android:textAllCaps="false" android:text="Confirmed" />
-<Button android:id="@+id/native_orders_cancelled" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="0dp" android:padding="2dp" android:textSize="12sp" android:textAllCaps="false" android:text="Cancelled" />
-</LinearLayout><EditText android:id="@+id/native_order_search" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Order # / নাম" android:inputType="text" android:maxLength="100" android:saveEnabled="false" /><Button android:id="@+id/native_orders_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="রিফ্রেশ"/><LinearLayout android:id="@+id/native_order_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-<Button android:id="@+id/native_orders_more" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="আরও অর্ডার" android:visibility="gone"/></LinearLayout>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_paper">
+    <TextView
+        android:id="@+id/native_orders_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="অর্ডার"
+        android:textColor="@color/ss_white"
+        android:textSize="23sp"
+        android:textStyle="bold"
+        android:background="@drawable/ss_banner"
+        android:padding="18dp"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:id="@+id/native_orders_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Sample order • আসল টাকা বা ডেলিভারি নয়।"
+        android:textColor="@color/ss_muted"
+        android:textSize="16sp"
+        android:paddingBottom="8dp"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <LinearLayout
+        android:orientation="horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <Button
+            android:id="@+id/native_orders_pending"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:minWidth="0dp"
+            android:padding="2dp"
+            android:textSize="12sp"
+            android:textAllCaps="false"
+            android:text="Pending"
+            android:layout_marginBottom="10dp"
+            android:layout_marginEnd="4dp" />
+        <Button
+            android:id="@+id/native_orders_confirmed"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:minWidth="0dp"
+            android:padding="2dp"
+            android:textSize="12sp"
+            android:textAllCaps="false"
+            android:text="Confirmed"
+            android:layout_marginBottom="10dp"
+            android:layout_marginEnd="4dp" />
+        <Button
+            android:id="@+id/native_orders_cancelled"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:minWidth="0dp"
+            android:padding="2dp"
+            android:textSize="12sp"
+            android:textAllCaps="false"
+            android:text="Cancelled"
+            android:layout_marginBottom="10dp"
+            android:layout_marginEnd="4dp" />
+    </LinearLayout>
+    <EditText
+        android:id="@+id/native_order_search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="Order # / নাম"
+        android:inputType="text"
+        android:maxLength="100"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_orders_refresh"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="রিফ্রেশ"
+        android:layout_marginBottom="10dp"
+        style="@style/NativePrimaryButton" />
+    <LinearLayout
+        android:id="@+id/native_order_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <Button
+        android:id="@+id/native_orders_more"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="আরও অর্ডার"
+        android:visibility="gone"
+        android:layout_marginBottom="10dp" />
+</LinearLayout>

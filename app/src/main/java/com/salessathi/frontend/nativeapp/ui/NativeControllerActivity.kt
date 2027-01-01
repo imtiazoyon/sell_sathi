@@ -52,6 +52,9 @@ class NativeControllerActivity:Activity(){
  fun interface Done<T>{@Throws(Exception::class) fun accept(value:T)}
  override fun onCreate(state:Bundle?){
   super.onCreate(state);window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);setContentView(R.layout.activity_native_controller);slot=findViewById(R.id.native_slot);vault=SessionVault(this)
+  findViewById<View>(R.id.native_header_notifications).setOnClickListener {
+   if(data!=null && !busy && route!=Route.NOTIFICATIONS) go(Route.NOTIFICATIONS)
+  }
   for(i in navIds.indices){val r=navRoutes[i];findViewById<View>(navIds[i]).setOnClickListener{navigate(r,true)}}
   go(Route.LOGIN);if(vault.hasSaved())restoreSession()
  }
@@ -118,9 +121,26 @@ class NativeControllerActivity:Activity(){
    }
   }
  }
- fun layout(layout:Int):View{slot.removeAllViews();val v=layoutInflater.inflate(layout,slot,false);slot.addView(v);findViewById<ScrollView>(R.id.native_scroll).scrollTo(0,0);return v}
+ fun layout(layout:Int):View {
+  slot.removeAllViews()
+  val chat = layout == R.layout.native_screen_chat
+  val scroll = findViewById<ScrollView>(R.id.native_scroll)
+  val chatSlot = findViewById<FrameLayout>(R.id.chat_slot)
+  scroll.visibility = if (chat) View.GONE else View.VISIBLE
+  chatSlot.visibility = if (chat) View.VISIBLE else View.GONE
+  slot = if (chat) chatSlot else findViewById(R.id.native_slot)
+  val view = layoutInflater.inflate(layout,slot,false)
+  slot.addView(view)
+  scroll.scrollTo(0,0)
+  return view
+ }
  fun rememberHome(){getPreferences(MODE_PRIVATE).edit().remove("root_tab").apply()}
- private fun updateNavigation(){val active=navigation.activeRoot();findViewById<View>(R.id.native_nav).visibility=if(data!=null)View.VISIBLE else View.GONE;for(i in navIds.indices)NativeDesign.nav(findViewById<Button>(navIds[i]),data!=null&&navRoutes[i]==active,!busy&&data!=null)}
+ private fun updateNavigation(){
+  findViewById<View>(R.id.native_header_notifications).apply {
+   visibility=if(data!=null) View.VISIBLE else View.GONE
+   isEnabled=!busy
+  }
+  val active=navigation.activeRoot();findViewById<View>(R.id.native_nav).visibility=if(data!=null)View.VISIBLE else View.GONE;for(i in navIds.indices)NativeDesign.nav(findViewById<Button>(navIds[i]),data!=null&&navRoutes[i]==active,!busy&&data!=null)}
  private fun formDigest():ByteArray=try{val d=MessageDigest.getInstance("SHA-256");captureForm(slot,d);d.digest()}catch(_:Exception){byteArrayOf()}
  private fun captureForm(v:View,digest:MessageDigest){
   if(v is EditText){digest.update(1.toByte());digest.update(v.text.toString().toByteArray(StandardCharsets.UTF_8));digest.update(0.toByte())}
@@ -144,7 +164,7 @@ class NativeControllerActivity:Activity(){
   if(busy)return;route=navigation.open(next,data!=null)
   if(data!=null&&ControllerNavigation.isRoot(route))getPreferences(MODE_PRIVATE).edit().putString("root_tab",route.name).apply()
   formBaseline=null;formSaved=false;updateNavigation()
-  findViewById<TextView>(R.id.native_header_scope).text=if(data!=null)"সংযুক্ত Market · Controller"else "Owner access · SalesSathi";notice("")
+  notice("")
   when(route){
    Route.LOGIN->LoginScreen(this).show();Route.SHOPS->LoginScreen(this).shops(shops);Route.CONNECT->LoginScreen(this).connect()
    Route.HOME->home.show();Route.PRODUCTS->products.show();Route.ORDERS->orders.show();Route.INBOX->inbox.show();Route.CHAT->inbox.showChat()

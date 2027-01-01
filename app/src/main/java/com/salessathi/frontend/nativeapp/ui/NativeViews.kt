@@ -2,7 +2,6 @@ package com.salessathi.frontend.nativeapp.ui
 import android.app.Activity
 import android.content.Context
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.widget.*
 import android.text.*
@@ -24,8 +23,8 @@ object NativeViews {
  }
  @JvmStatic fun card(parent:LinearLayout):LinearLayout {
   val c=parent.context;val box=LinearLayout(c);box.orientation=LinearLayout.VERTICAL
-  box.background=GradientDrawable().apply{setColor(NativeDesign.color(c,R.color.ss_white));cornerRadius=dp(c,16).toFloat();setStroke(dp(c,1),NativeDesign.color(c,R.color.ss_line))}
-  box.setPadding(dp(c,14),dp(c,12),dp(c,14),dp(c,12));val lp=LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(c,10)};parent.addView(box,lp);return box
+  box.setBackgroundResource(R.drawable.ss_panel)
+  box.setPadding(dp(c,16),dp(c,14),dp(c,16),dp(c,14));val lp=LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(c,14)};parent.addView(box,lp);return box
  }
  @JvmStatic fun line(box:LinearLayout,s:String?,bold:Boolean){box.addView(label(box.context,s,if(bold)18 else 15,bold))}
  @JvmStatic fun button(box:LinearLayout,s:String?,action:Runnable):Button {

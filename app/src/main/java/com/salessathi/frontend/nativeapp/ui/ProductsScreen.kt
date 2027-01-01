@@ -1,6 +1,9 @@
 package com.salessathi.frontend.nativeapp.ui
 
 import android.view.View
+import com.salessathi.frontend.nativeapp.data.FinancePolicy
+import java.math.BigDecimal
+import java.math.RoundingMode
 import android.widget.*
 import android.content.Intent
 import android.net.Uri
@@ -56,6 +59,29 @@ class ProductsScreen(@JvmField val a:NativeControllerActivity){
   val v=a.layout(R.layout.native_screen_product_edit);editor=v;val p=edit
   text(v,R.id.native_product_edit_title,if(p==null)"নতুন পণ্য"else "পণ্য #"+p.optString("id"))
   text(v,R.id.native_product_title,value(p,"title"));text(v,R.id.native_product_category,value(p,"category"));text(v,R.id.native_product_price,value(p,"price"));text(v,R.id.native_product_stock,value(p,"stock"));text(v,R.id.native_product_description,value(p,"description"))
+  val cost=v.findViewById<EditText>(R.id.product_unit_cost)
+  val priceField=v.findViewById<EditText>(R.id.native_product_price)
+  val preview=v.findViewById<TextView>(R.id.product_margin_preview)
+  v.findViewById<View>(R.id.product_cost_panel).visibility=if(p==null) View.VISIBLE else View.GONE
+  fun updateMargin(){
+   val selling=priceField.text.toString().toLongOrNull()?.let { BigDecimal.valueOf(it) }
+   val amount=runCatching { FinancePolicy.inputAmount(cost.text.toString(),true) }.getOrNull()
+   preview.setTextColor(a.getColor(R.color.ss_muted))
+   preview.text=when {
+    cost.text.isBlank() -> "খালি রাখলে বিক্রির লাভ নির্ণয় করা যাবে না।"
+    amount==null -> "ক্রয়মূল্যে সর্বোচ্চ দুই ঘর দশমিক দিন।"
+    selling==null || selling.signum()<=0 -> "বিক্রয়মূল্য লিখুন।"
+    else -> {
+     val profit=selling.subtract(amount)
+     val margin=profit.movePointRight(2).divide(selling,1,RoundingMode.HALF_UP)
+     preview.setTextColor(a.getColor(if(profit.signum()<0) R.color.ss_danger else R.color.ss_green))
+     val label=if(profit.signum()<0) "ক্ষতি" else "লাভ"
+     "প্রতি ইউনিটে $label ${FinancePolicy.money(profit.abs())} · মার্জিন $margin%\nছাড় ও অন্যান্য খরচের আগে"
+    }
+   }
+  }
+  watch(cost){updateMargin()}
+  watch(priceField){updateMargin()}
   click(v,R.id.native_photo_pick){
    if(a.isBusy())return@click
    try{val intent=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{type="image/*";addCategory(Intent.CATEGORY_OPENABLE)};a.startActivityForResult(intent,718)}catch(_:Exception){a.notice("ছবি খোলা যায়নি।")}
@@ -69,7 +95,12 @@ class ProductsScreen(@JvmField val a:NativeControllerActivity){
     val data=ControllerApi.obj("title",title,"category",category,"description",description,"price",price,"stock",stock)
     photo?.let{data.put("image","data:image/jpeg;base64,"+Base64.encodeToString(it,Base64.NO_WRAP))}
     if(p!=null){data.put("id",p.getLong("id"));data.put("revision",p.getLong("revision"))}
-    mutation(if(p==null)"product_add"else "product_edit",data,"$title · "+money(price.toDouble())+" · stock $stock")
+    val summary="$title · "+money(price.toDouble())+" · stock $stock"
+    if(p==null && cost.text.isNotBlank()){
+     val amount=try { FinancePolicy.inputAmount(cost.text.toString(),true) }
+      catch(e:java.io.IOException){cost.error=e.message;cost.requestFocus();return@click}
+     addWithCost(data,summary,amount)
+    }else mutation(if(p==null) "product_add" else "product_edit",data,summary)
    }catch(_:Exception){a.notice("নাম, ক্যাটাগরি, দাম, স্টক ও বর্ণনা যাচাই করুন।")}
   }
  }
@@ -91,6 +122,31 @@ class ProductsScreen(@JvmField val a:NativeControllerActivity){
     val data=ControllerApi.obj("id",p.getLong("id"),"revision",p.getLong("revision"),"family",family,"size",size,"color",color)
     a.confirm("Variant পরিবর্তন","SKU #"+p.optString("id")+" · $family $size $color"){val key=keys.get("variant"+data.toString());a.change({a.api.approve(ControllerApi.obj("action","product_variant","key",key,"data",data));keys.clear();true},ControllerNavigation.Route.PRODUCTS)}
    }catch(_:Exception){a.notice("Family-এর সঙ্গে size অথবা color দিন, অথবা তিনটি ঘরই খালি করুন।")}
+  }
+ }
+ private fun addWithCost(data:JSONObject,summary:String,cost:BigDecimal){
+  a.confirm("নতুন পণ্য",summary+"\nক্রয়মূল্য "+FinancePolicy.money(cost)){
+   val key=keys.get("product_add"+data.toString())
+   a.request({
+    val receipt=a.api.action("product_add",data,key)
+    val id=receipt?.optLong("product_id",-1) ?: -1L
+    // Never infer the product by title or retry creation after a cost failure.
+    val saved=try {
+     id>0 && FinancePolicy.reportAmount(a.api.saveCost(id,0,cost.toPlainString(),false),"unit_cost")
+      ?.compareTo(cost)==0
+    }catch(_:Exception){false}
+    saved
+   },{saved->
+    keys.clear()
+    a.markFormClean()
+    discardPhoto()
+    a.go(ControllerNavigation.Route.PRODUCTS)
+    a.refresh()
+    if(!saved) android.app.AlertDialog.Builder(a)
+     .setTitle("ক্রয়মূল্য যাচাই করা যায়নি")
+     .setMessage("পণ্য যোগের অনুরোধ শেষ হয়েছে। আবার যোগ করবেন না। Finance থেকে পণ্য ও ক্রয়মূল্য যাচাই করুন।")
+     .setPositiveButton("ঠিক আছে",null).show()
+   })
   }
  }
  private fun mutation(action:String,payload:JSONObject,message:String){

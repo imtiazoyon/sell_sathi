@@ -1,12 +1,87 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
-  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="মূল দোকানের Automation" android:textColor="@color/ss_ink" android:textSize="24sp" android:textStyle="bold"/>
-  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Original SalesSathi shop · সংযুক্ত Market বা MarketPro নয়। Server-এর scheduled internal check opt-in; কোনো external notification, AI model বা n8n নয়।" android:textColor="@color/ss_muted" android:textSize="15sp" android:paddingBottom="8dp"/>
-  <TextView android:id="@+id/native_automation_state" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/ss_ink" android:accessibilityLiveRegion="polite" android:textStyle="bold"/>
-  <CheckBox android:id="@+id/native_automation_enabled" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="ঘণ্টাভিত্তিক check চালু" android:saveEnabled="false"/>
-  <EditText android:id="@+id/native_automation_threshold" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="কম stock threshold (units)" android:inputType="number" android:maxLength="7" android:saveEnabled="false"/>
-  <Button style="@style/NativePrimaryButton" android:id="@+id/native_automation_save" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Rule সেভ করুন"/>
-  <Button android:id="@+id/native_automation_run" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="এখন check করুন"/>
-  <Button android:id="@+id/native_automation_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Server snapshot রিফ্রেশ"/>
-  <LinearLayout android:id="@+id/native_automation_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-  <Button android:id="@+id/native_automation_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ফিরে যান"/>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_paper">
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="মূল দোকানের Automation"
+        android:textColor="@color/ss_white"
+        android:textSize="23sp"
+        android:textStyle="bold"
+        android:background="@drawable/ss_banner"
+        android:padding="18dp"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Original SalesSathi shop · সংযুক্ত Market বা MarketPro নয়। Server-এর scheduled internal check opt-in; কোনো external notification, AI model বা n8n নয়।"
+        android:textColor="@color/ss_muted"
+        android:textSize="15sp"
+        android:paddingBottom="8dp"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <TextView
+        android:id="@+id/native_automation_state"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/ss_dark"
+        android:accessibilityLiveRegion="polite"
+        android:textStyle="bold"
+        android:layout_marginTop="12dp" />
+    <CheckBox
+        android:id="@+id/native_automation_enabled"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="ঘণ্টাভিত্তিক check চালু"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <EditText
+        android:id="@+id/native_automation_threshold"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="কম stock threshold (units)"
+        android:inputType="number"
+        android:maxLength="7"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <Button
+        style="@style/NativePrimaryButton"
+        android:id="@+id/native_automation_save"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Rule সেভ করুন"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_automation_run"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="এখন check করুন"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_automation_refresh"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Server snapshot রিফ্রেশ"
+        android:layout_marginBottom="10dp" />
+    <LinearLayout
+        android:id="@+id/native_automation_rows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <Button
+        android:id="@+id/native_automation_back"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="ফিরে যান"
+        android:layout_marginBottom="10dp" />
 </LinearLayout>

@@ -1,10 +1,65 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ক্রয়মূল্য সম্পাদনা" android:textSize="24sp" android:textStyle="bold" android:textColor="@color/ss_ink"/>
-<TextView android:id="@+id/native_cost_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textStyle="bold"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="বর্তমান SKU cost; পুরোনো বিক্রির cost snapshot অপরিবর্তিত থাকবে।" android:textColor="@color/ss_muted"/>
-<EditText android:id="@+id/native_cost_amount" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="একক ক্রয়মূল্য ৳" android:inputType="numberDecimal" android:maxLength="12" android:saveEnabled="false"/>
-<Button android:id="@+id/native_cost_save" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/NativePrimaryButton" android:text="Review ও save"/>
-<Button android:id="@+id/native_cost_clear" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="অজানা হিসেবে রাখুন"/>
-<Button android:id="@+id/native_cost_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ফিরে যান"/>
-
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_paper">
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="ক্রয়মূল্য সম্পাদনা"
+        android:textSize="23sp"
+        android:textStyle="bold"
+        android:textColor="@color/ss_white"
+        android:background="@drawable/ss_banner"
+        android:padding="18dp"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:id="@+id/native_cost_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textStyle="bold"
+        android:layout_marginTop="12dp"
+        android:textColor="@color/ss_dark" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="বর্তমান SKU cost; পুরোনো বিক্রির cost snapshot অপরিবর্তিত থাকবে।"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <EditText
+        android:id="@+id/native_cost_amount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="একক ক্রয়মূল্য ৳"
+        android:inputType="numberDecimal"
+        android:maxLength="12"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_cost_save"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        style="@style/NativePrimaryButton"
+        android:text="Review ও save"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_cost_clear"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="অজানা হিসেবে রাখুন"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_cost_back"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="ফিরে যান"
+        android:layout_marginBottom="10dp" />
 </LinearLayout>

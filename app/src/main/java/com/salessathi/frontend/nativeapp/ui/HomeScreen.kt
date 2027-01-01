@@ -24,6 +24,7 @@ class HomeScreen(@JvmField val a:NativeControllerActivity){
  private var days=30
  fun show(){
   val v=a.layout(R.layout.native_screen_home);val l=list(v,R.id.native_home_metrics)
+  HomeProfitPanel(a,l)
   val m=DashboardMetrics.of(a.array("products"),a.array("orders"),a.array("audit"),LocalDate.now(NativeAnalytics.DHAKA))
   metric(l,"এই মাসের রেকর্ডকৃত বিক্রি (sample)","৳"+NumberFormat.getNumberInstance(Locale.US).format(m.sales))
   if(m.undated>0||m.invalidAmount>0)line(l,""+m.undated+"টি payment-এর তারিখ ও "+m.invalidAmount+"টি amount অজানা; মাসের হিসাব থেকে বাদ।",false)
@@ -43,7 +44,16 @@ class HomeScreen(@JvmField val a:NativeControllerActivity){
   val ids=intArrayOf(R.id.native_sales_7,R.id.native_sales_30,R.id.native_sales_90);val periods=intArrayOf(7,30,90)
   for(i in ids.indices){val b=v.findViewById<Button>(ids[i]);b.isSelected=periods[i]==days;b.backgroundTintList=ColorStateList.valueOf(if(periods[i]==days)0xffa9d6bb.toInt() else 0xffe7eee9.toInt())}
   val chart=NativeAnalytics.sales(a.array("orders"),a.array("products"),a.array("audit"),days,LocalDate.now(NativeAnalytics.DHAKA))
-  line(l,chart.from.toString()+" থেকে "+chart.to+" · বাংলাদেশ সময়",false)
+  val panel=card(l)
+  val total=chart.dailyUnits.sum()
+  line(panel,"মোট বিক্রি · $total ইউনিট",true)
+  line(panel,"${chart.from} থেকে ${chart.to} · বাংলাদেশ সময়",false)
+  if(chart.high.isNotEmpty()){
+   val peak=chart.dailyUnits.maxOrNull() ?: 0L
+   val date=chart.from.plusDays(chart.dailyUnits.indexOf(peak).toLong())
+   panel.addView(DailySalesGraph(a,chart),LinearLayout.LayoutParams(-1,dp(a,196)))
+   line(panel,"সর্বোচ্চ · $peak ইউনিট · $date",false)
+  }
   line(l,"বেশি বিক্রি",true)
   if(chart.high.isEmpty())line(l,"এ সময়ে তারিখসহ কোনো paid sale নেই।",false) else for(row in chart.high)bar(l,row,chart.maxUnits,0xff23744e.toInt())
   line(l,"কম বিক্রি (বিক্রি হয়েছে এমন পণ্য)",true)

@@ -1,13 +1,139 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sample COD coupon" android:textSize="24sp" android:textStyle="bold" android:textColor="@color/ss_ink"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="নতুন coupon default disabled; সচেতনভাবে enable করুন। পুরোনো redemption/discount অক্ষত।" android:textColor="@color/ss_muted"/>
-<EditText android:id="@+id/native_coupon_code" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Coupon code (3–20 A-Z/0-9/_/-)" android:maxLength="20" android:inputType="textCapCharacters" android:saveEnabled="false"/>
-<Spinner android:id="@+id/native_coupon_kind" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:contentDescription="Discount type" android:saveEnabled="false"/>
-<EditText android:id="@+id/native_coupon_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Discount amount/percent" android:inputType="number" android:maxLength="9" android:saveEnabled="false"/>
-<EditText android:id="@+id/native_coupon_min" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Minimum subtotal ৳" android:inputType="number" android:maxLength="12" android:saveEnabled="false"/>
-<EditText android:id="@+id/native_coupon_max" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Maximum discount ৳ (optional)" android:inputType="number" android:maxLength="12" android:saveEnabled="false"/>
-<EditText android:id="@+id/native_coupon_start" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="শুরু YYYY-MM-DD" android:inputType="date" android:maxLength="10" android:saveEnabled="false"/>
-<EditText android:id="@+id/native_coupon_end" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="শেষ YYYY-MM-DD" android:inputType="date" android:maxLength="10" android:saveEnabled="false"/>
-<EditText android:id="@+id/native_coupon_uses" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Max uses (1–100)" android:inputType="number" android:maxLength="3" android:saveEnabled="false"/>
-<EditText android:id="@+id/native_coupon_per_buyer" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Per buyer limit" android:inputType="number" android:maxLength="3" android:saveEnabled="false"/>
-<CheckBox android:id="@+id/native_coupon_active" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Coupon enabled" android:saveEnabled="false"/>
-<Button style="@style/NativePrimaryButton" android:id="@+id/native_coupon_save" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Review ও save"/><Button android:id="@+id/native_coupon_edit_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ফিরে যান"/></LinearLayout>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_paper">
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Sample COD coupon"
+        android:textSize="23sp"
+        android:textStyle="bold"
+        android:textColor="@color/ss_white"
+        android:background="@drawable/ss_banner"
+        android:padding="18dp"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="নতুন coupon default disabled; সচেতনভাবে enable করুন। পুরোনো redemption/discount অক্ষত।"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <EditText
+        android:id="@+id/native_coupon_code"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="Coupon code (3–20 A-Z/0-9/_/-)"
+        android:maxLength="20"
+        android:inputType="textCapCharacters"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <Spinner
+        android:id="@+id/native_coupon_kind"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:contentDescription="Discount type"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp"
+        android:backgroundTint="@color/ss_green" />
+    <EditText
+        android:id="@+id/native_coupon_value"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="Discount amount/percent"
+        android:inputType="number"
+        android:maxLength="9"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <EditText
+        android:id="@+id/native_coupon_min"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="Minimum subtotal ৳"
+        android:inputType="number"
+        android:maxLength="12"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <EditText
+        android:id="@+id/native_coupon_max"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="Maximum discount ৳ (optional)"
+        android:inputType="number"
+        android:maxLength="12"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <EditText
+        android:id="@+id/native_coupon_start"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="শুরু YYYY-MM-DD"
+        android:inputType="date"
+        android:maxLength="10"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <EditText
+        android:id="@+id/native_coupon_end"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="শেষ YYYY-MM-DD"
+        android:inputType="date"
+        android:maxLength="10"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <EditText
+        android:id="@+id/native_coupon_uses"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="Max uses (1–100)"
+        android:inputType="number"
+        android:maxLength="3"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <EditText
+        android:id="@+id/native_coupon_per_buyer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="Per buyer limit"
+        android:inputType="number"
+        android:maxLength="3"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <CheckBox
+        android:id="@+id/native_coupon_active"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="Coupon enabled"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <Button
+        style="@style/NativePrimaryButton"
+        android:id="@+id/native_coupon_save"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Review ও save"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_coupon_edit_back"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="ফিরে যান"
+        android:layout_marginBottom="10dp" />
+</LinearLayout>

@@ -1,15 +1,124 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Finance · নথিভুক্ত হিসাব" android:textSize="24sp" android:textStyle="bold" android:textColor="@color/ss_ink"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="নমুনা COD ও খরচের হিসাব। প্রকৃত লাভ বা cash balance নয়।" android:textColor="@color/ss_muted"/>
-<LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content"><Button android:id="@+id/native_finance_7" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="7 দিন"/><Button android:id="@+id/native_finance_30" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="30 দিন"/><Button android:id="@+id/native_finance_90" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="90 দিন"/></LinearLayout><Button android:id="@+id/native_finance_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="রিফ্রেশ"/>
-<LinearLayout android:id="@+id/native_finance_stats" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ক্রয়মূল্য" android:textSize="24sp" android:textStyle="bold" android:textColor="@color/ss_ink"/>
-<EditText android:id="@+id/native_finance_search" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="SKU বা পণ্যের নাম" android:inputType="text" android:maxLength="120" android:saveEnabled="false"/>
-<LinearLayout android:id="@+id/native_finance_products" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-<Button android:id="@+id/native_finance_more" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="আরও পণ্য"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ব্যবসার খরচ" android:textSize="24sp" android:textStyle="bold" android:textColor="@color/ss_ink"/>
-<Button android:id="@+id/native_finance_expense" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/NativePrimaryButton" android:text="নতুন খরচ"/>
-<LinearLayout android:id="@+id/native_finance_expenses" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-<Button android:id="@+id/native_finance_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ফিরে যান"/>
-
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_paper">
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Finance · নথিভুক্ত হিসাব"
+        android:textSize="23sp"
+        android:textStyle="bold"
+        android:textColor="@color/ss_white"
+        android:background="@drawable/ss_banner"
+        android:padding="18dp"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="নমুনা COD ও খরচের হিসাব। প্রকৃত লাভ বা cash balance নয়।"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <LinearLayout
+        android:orientation="horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <Button
+            android:id="@+id/native_finance_7"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="7 দিন"
+            android:layout_marginBottom="10dp"
+            android:layout_marginEnd="4dp" />
+        <Button
+            android:id="@+id/native_finance_30"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="30 দিন"
+            android:layout_marginBottom="10dp"
+            android:layout_marginEnd="4dp" />
+        <Button
+            android:id="@+id/native_finance_90"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="90 দিন"
+            android:layout_marginBottom="10dp"
+            android:layout_marginEnd="4dp" />
+    </LinearLayout>
+    <Button
+        android:id="@+id/native_finance_refresh"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="রিফ্রেশ"
+        android:layout_marginBottom="10dp" />
+    <LinearLayout
+        android:id="@+id/native_finance_stats"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="ক্রয়মূল্য"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:textColor="@color/ss_dark"
+        android:layout_marginTop="12dp" />
+    <EditText
+        android:id="@+id/native_finance_search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="SKU বা পণ্যের নাম"
+        android:inputType="text"
+        android:maxLength="120"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <LinearLayout
+        android:id="@+id/native_finance_products"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <Button
+        android:id="@+id/native_finance_more"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="আরও পণ্য"
+        android:layout_marginBottom="10dp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="ব্যবসার খরচ"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:textColor="@color/ss_dark"
+        android:layout_marginTop="12dp" />
+    <Button
+        android:id="@+id/native_finance_expense"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        style="@style/NativePrimaryButton"
+        android:text="নতুন খরচ"
+        android:layout_marginBottom="10dp" />
+    <LinearLayout
+        android:id="@+id/native_finance_expenses"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <Button
+        android:id="@+id/native_finance_back"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="ফিরে যান"
+        android:layout_marginBottom="10dp" />
 </LinearLayout>

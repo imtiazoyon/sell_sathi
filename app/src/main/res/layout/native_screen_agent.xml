@@ -1,3 +1,70 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
-<TextView android:id="@+id/native_agent_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Owner Agent" android:textColor="@color/ss_ink" android:textSize="24sp" android:paddingBottom="8dp" android:textStyle="bold"/><TextView android:id="@+id/native_agent_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SalesSathi AI • Gemma 4 • পরিবর্তনের আগে অনুমোদন। ব্যক্তিগত তথ্য বা password লিখবেন না।" android:textColor="@color/ss_ink" android:textSize="16sp" android:paddingBottom="8dp"/><Button android:id="@+id/native_agent_new" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="নতুন চ্যাট" /><LinearLayout android:id="@+id/native_agent_messages" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/><LinearLayout android:id="@+id/native_agent_proposal" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/><EditText android:id="@+id/native_agent_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Agent-কে বলুন…" android:inputType="textMultiLine" android:maxLength="1200" android:saveEnabled="false" /><Button style="@style/NativePrimaryButton" android:id="@+id/native_agent_send" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="পাঠান →" />
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_paper">
+    <TextView
+        android:id="@+id/native_agent_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Owner Agent"
+        android:textColor="@color/ss_white"
+        android:textSize="23sp"
+        android:textStyle="bold"
+        android:background="@drawable/ss_banner"
+        android:padding="18dp"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:id="@+id/native_agent_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="SalesSathi AI • Gemma 4 • পরিবর্তনের আগে অনুমোদন। ব্যক্তিগত তথ্য বা password লিখবেন না।"
+        android:textColor="@color/ss_muted"
+        android:textSize="16sp"
+        android:paddingBottom="8dp"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Button
+        android:id="@+id/native_agent_new"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textAllCaps="false"
+        android:text="নতুন চ্যাট"
+        android:layout_marginBottom="10dp" />
+    <LinearLayout
+        android:id="@+id/native_agent_messages"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <LinearLayout
+        android:id="@+id/native_agent_proposal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <EditText
+        android:id="@+id/native_agent_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="Agent-কে বলুন…"
+        android:inputType="textMultiLine"
+        android:maxLength="1200"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <Button
+        style="@style/NativePrimaryButton"
+        android:id="@+id/native_agent_send"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textAllCaps="false"
+        android:text="পাঠান →"
+        android:layout_marginBottom="10dp" />
 </LinearLayout>

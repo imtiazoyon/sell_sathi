@@ -40,9 +40,11 @@ object NativeAnalytics {
     }
     class Sales(@JvmField val from: LocalDate, @JvmField val to: LocalDate,
                 @JvmField val high: List<Sku>, @JvmField val low: List<Sku>,
-                @JvmField val maxUnits: Long, @JvmField val unrecorded: Int, @JvmField val undated: Int)
+                @JvmField val maxUnits: Long, @JvmField val unrecorded: Int, @JvmField val undated: Int,
+                @JvmField val dailyUnits: LongArray)
     @JvmStatic fun sales(orders: JSONArray, products: JSONArray, audit: JSONArray?, days: Int, to: LocalDate): Sales {
         val span = if (days in listOf(7, 30, 90)) days else 30
+        val dailyUnits = LongArray(span)
         val from = to.minusDays(span - 1L); val bySku = HashMap<Long, Sku>(); var missing = 0
         for (i in 0 until orders.length()) {
             val o = orders.optJSONObject(i) ?: continue
@@ -56,6 +58,7 @@ object NativeAnalytics {
                 val id = item.optLong("product_id"); val quantity = item.optLong("quantity")
                 if (id < 1 || quantity < 1) continue
                 val row = bySku.getOrPut(id) { Sku(id, item.optString("title", "Product")) }
+                dailyUnits[(d.toEpochDay() - from.toEpochDay()).toInt()] += quantity
                 row.units += quantity; row.gross += nonNegative(item.optDouble("price", 0.0)) * quantity
             }
         }
@@ -68,6 +71,6 @@ object NativeAnalytics {
             val p = products.optJSONObject(i)
             if (p != null && p.optBoolean("active") && !bySku.containsKey(p.optLong("id"))) unrecorded++
         }
-        return Sales(from, to, high, low, if (rows.isEmpty()) 1L else maxOf(1L, rows[0].units), unrecorded, missing)
+        return Sales(from, to, high, low, if (rows.isEmpty()) 1L else maxOf(1L, rows[0].units), unrecorded, missing, dailyUnits)
     }
 }

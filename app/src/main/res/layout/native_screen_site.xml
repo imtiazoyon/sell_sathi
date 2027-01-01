@@ -1,3 +1,90 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
-<TextView android:id="@+id/native_site_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Website settings" android:textColor="@color/ss_ink" android:textSize="24sp" android:paddingBottom="8dp" android:textStyle="bold"/><TextView android:id="@+id/native_site_connection" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/ss_ink"/><Button android:id="@+id/native_site_audit" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Website activity audit"/><EditText android:id="@+id/native_site_hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Banner title" android:inputType="text" android:maxLength="80" android:saveEnabled="false" /><EditText android:id="@+id/native_site_subtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Banner subtitle" android:inputType="text" android:maxLength="160" android:saveEnabled="false" /><EditText android:id="@+id/native_site_announcement" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="Announcement" android:inputType="text" android:maxLength="100" android:saveEnabled="false" /><CheckBox android:id="@+id/native_site_maintenance" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Pause checkout" /><Button style="@style/NativePrimaryButton" android:id="@+id/native_site_save" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="সেভ করুন" /><Button android:id="@+id/native_site_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="ফিরে যান" />
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ss_gutter"
+    android:paddingEnd="@dimen/ss_gutter"
+    android:paddingTop="16dp"
+    android:paddingBottom="28dp"
+    android:background="@color/ss_paper">
+    <TextView
+        android:id="@+id/native_site_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Website settings"
+        android:textColor="@color/ss_white"
+        android:textSize="23sp"
+        android:textStyle="bold"
+        android:background="@drawable/ss_banner"
+        android:padding="18dp"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:id="@+id/native_site_connection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/ss_muted"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="6dp" />
+    <Button
+        android:id="@+id/native_site_audit"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Website activity audit"
+        android:layout_marginBottom="10dp" />
+    <EditText
+        android:id="@+id/native_site_hero"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="Banner title"
+        android:inputType="text"
+        android:maxLength="80"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <EditText
+        android:id="@+id/native_site_subtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="Banner subtitle"
+        android:inputType="text"
+        android:maxLength="160"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <EditText
+        android:id="@+id/native_site_announcement"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:hint="Announcement"
+        android:inputType="text"
+        android:maxLength="100"
+        android:saveEnabled="false"
+        android:layout_marginBottom="10dp" />
+    <CheckBox
+        android:id="@+id/native_site_maintenance"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Pause checkout"
+        android:layout_marginBottom="10dp"
+        android:minHeight="48dp" />
+    <Button
+        style="@style/NativePrimaryButton"
+        android:id="@+id/native_site_save"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textAllCaps="false"
+        android:text="সেভ করুন"
+        android:layout_marginBottom="10dp" />
+    <Button
+        android:id="@+id/native_site_back"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textAllCaps="false"
+        android:text="ফিরে যান"
+        android:layout_marginBottom="10dp" />
 </LinearLayout>
