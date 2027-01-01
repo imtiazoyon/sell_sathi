@@ -221,6 +221,7 @@ try{
  await s.locator('[data-human-accept]').click({timeout:10000});
  await s.getByText('Connected · Human call',{exact:true}).waitFor({timeout:30000});
  await customer.getByText('Connected · Human call',{exact:true}).waitFor({timeout:30000});
+ for(const page of [s,customer]){assert(await page.locator('[data-human-speaker]').isVisible());assert.equal(await page.locator('[data-human-earpiece]').count(),0);}
  await customer.locator('[data-human-end]').click();
  await s.getByText('Call ended.',{exact:true}).waitFor({timeout:10000});await s.locator('[data-human-end]').click();
  await s.locator('.ss-call-summary').filter({hasText:'Human voice call'}).waitFor({timeout:10000});
