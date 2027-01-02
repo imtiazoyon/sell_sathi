@@ -1,3 +1,4 @@
+import {templateAdminPort} from '../../market-control/modules/template-admin-connection.js';
 import {readStored,writeStored,lockRefresh} from '../../market-control/modules/auth-storage.js';
 // Main Controller session and authenticated API. Market session is separate.
 // Session reset calls feature cleanup; routes and dashboard are initialized by live.js.
@@ -29,7 +30,7 @@ const engine=createMainSession({
  current:()=>controllerState.session,
  assign:s=>{controllerState.session=s;},
  persist:s=>writeStored(storeKey,s,controllerState.recoveryMode&&!!s),
- onClear:cleanup.clearRelatedState,
+ onClear:()=>{templateAdminPort.clear();cleanup.clearRelatedState()},
  showAuth:()=>{controllerState.page='home';show('auth');},
  clearAuth:()=>clearAuth(),
  reload:()=>location.reload(),

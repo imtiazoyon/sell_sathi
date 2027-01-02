@@ -38,7 +38,11 @@ const bounded=(v:unknown,max:number):v is string=>typeof v==='string'&&!!v.trim(
 export function projectCatalog(raw:unknown,expected:HostedBinding):{summary:HostedSummary;products:HostedProduct[]}{
  const x=rec(raw);if(!x||!Array.isArray(x.products)||x.products.length>50)throw Error('Invalid catalog.');
  const summary=projectSummary(x.scope,expected);
- const products=x.products.map(v=>{
+ return {summary,products:projectProducts(x.products)};
+}
+export function projectProducts(raw:unknown):HostedProduct[]{
+ if(!Array.isArray(raw)||raw.length>50)throw Error('Invalid catalog.');
+ const products=raw.map(v=>{
   const p=rec(v);if(!p||!uuid(p.id)||!bounded(p.name,160)||!bounded(p.category,100)||!['draft','published','hidden'].includes(String(p.status))||!Array.isArray(p.variants)||p.variants.length>20)throw Error('Invalid product.');
   const variants=p.variants.map(v=>{
    const a=rec(v);if(!a||!uuid(a.id)||!bounded(a.label,80)||!positive(a.priceMinor)||a.priceMinor>10000000000||!count(a.stock)||a.stock>1000000||!positive(a.revision))throw Error('Invalid variant.');
@@ -48,7 +52,7 @@ export function projectCatalog(raw:unknown,expected:HostedBinding):{summary:Host
   return {id:p.id,name:p.name,category:p.category,status:p.status as HostedProduct['status'],variants};
  });
  if(new Set(products.map(p=>p.id)).size!==products.length)throw Error('Duplicate product.');
- return {summary,products};
+ return products;
 }
 export function prepareVariantChange(product:HostedProduct,variant:HostedVariant,price:string,stock:string):VariantChange{
  if(!product.variants.some(v=>v.id===variant.id&&v.revision===variant.revision)||!/^\d{1,9}(?:\.\d{1,2})?$/.test(price.trim())||!/^\d{1,7}$/.test(stock.trim()))throw Error('সঠিক মূল্য ও স্টক দিন।');

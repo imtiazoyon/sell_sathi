@@ -24,6 +24,7 @@ const entries=[
  ['.typed-build/runtime/controller-ui.js','web/modules/controller/typed/controller-ui-runtime.js'],
  ['.typed-build/runtime/controller-dashboard.js','web/modules/controller/typed/controller-dashboard-runtime.js'],
  ['.typed-build/runtime/controller-photos.js','web/modules/controller/typed/controller-photos-runtime.js'],
+ ['.typed-build/runtime/template-admin-connection.js','web/modules/controller/typed/template-admin-connection.js'],
  ['.typed-build/runtime/connector-runtime.js','web/modules/controller/typed/connector-runtime.js'],
  ['.typed-build/runtime/main-owner.js','web/modules/controller/typed/main-owner-runtime.js'],
  ['.typed-build/runtime/scoped-market-api.js','web/modules/controller/typed/scoped-market-api.js'],
