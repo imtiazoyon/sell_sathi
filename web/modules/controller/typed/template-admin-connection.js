@@ -4,6 +4,8 @@ import { normalSession, invalidRefresh } from './main-session.js';
 export const adminStores = [
     ['boutique', 'Boutique Edit'], ['editorial', 'FORM / STUDIO'], ['seasonal', 'ঋতুর হাট'], ['recipe', 'Pantry & Plate'], ['dining', 'Ember & Olive'], ['daily', 'নিত্যবাড়ি'], ['stylist', 'Style Atlas'], ['artisan', 'Thread and Terra']
 ];
+const ownerActions = ['seller_catalog', 'variant_edit', 'analytics', 'fulfillment', 'chat_send', 'settings_read', 'settings_save', 'audit_read', 'coupons_read', 'coupon_save'];
+const ownerOpsActions = ['orders_page', 'inbox_page', 'inbox_history_page', 'inbox_mark_read', 'finance_report', 'expense_page', 'expense_add', 'expense_void'];
 const obj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v) ? v : null;
 const keyPrefix = 'ss-template-direct-admin-v1:';
 const verifiedStore = (store) => adminStores.some(([id]) => id === store);
@@ -183,8 +185,10 @@ export function createTemplateAdminConnection(p) {
     }
     // Existing authoritative seller RPCs recheck exact store owner for every operation.
     async function action(store, action, data, guard) {
-        if (!['seller_catalog', 'variant_edit', 'analytics'].includes(action))
+        if (!ownerActions.includes(action))
             throw Error('Unsupported action.');
+        if (action === 'fulfillment' && !['confirm', 'pack', 'ship', 'deliver', 'cancel', 'pay', 'receive_return', 'receive_return_damaged', 'refund_preview'].includes(String(data.action)))
+            throw Error('Unsupported owner order action.');
         const { account, valid } = await current(store, guard);
         check(valid);
         const result = await rpc(store, account.access_token, action, data);
@@ -222,5 +226,23 @@ export function createTemplateAdminConnection(p) {
             throw Error('Health unavailable');
         return raw;
     }
-    return { connect, disconnect, clear, list, action, developer, developerPlan, developerHealth };
+    async function wizard(store, action, data, guard) {
+        if (!['list', 'save', 'preview', 'approve', 'launch', 'pause'].includes(action))
+            throw Error('Unsupported wizard action.');
+        const { account, valid } = await current(store, guard);
+        check(valid);
+        const result = await request('/rest/v1/rpc/ss_website_launch_v1', { p_source_slug: 'ss-demo-' + store, p_action: action, p_data: data }, account.access_token);
+        check(valid);
+        return result;
+    }
+    async function ownerOps(store, action, data, guard) {
+        if (!ownerOpsActions.includes(action))
+            throw Error('Unsupported owner operation.');
+        const { account, valid } = await current(store, guard);
+        check(valid);
+        const result = await request('/rest/v1/rpc/ss_template_owner_ops_v1', { p_slug: 'ss-demo-' + store, p_action: action, p_data: data }, account.access_token);
+        check(valid);
+        return result;
+    }
+    return { connect, disconnect, clear, list, action, developer, developerPlan, developerHealth, wizard, ownerOps };
 }
