@@ -12,11 +12,15 @@ const stores=['boutique','editorial','seasonal','recipe','dining','daily','styli
 const products=stores.map((s,i)=>({id,name:'Product '+s,category:'Fixture category',status:'published',variants:[{id:variant,label:'M',priceMinor:10000+i*100,stock:10+i,revision:1}]}));
 await context.route('**/*',async route=>{
  const request=route.request(),url=new URL(request.url());
+ if(url.origin==='https://salessathi-template-storefront.imtiazahmedoyon.workers.dev'&&url.pathname==='/api/owner-developer/health'){
+  if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type'}});
+  assert.equal(url.searchParams.get('store'),'boutique');assert.equal(request.headers().authorization,'Bearer token-0');return route.fulfill({headers:{'Access-Control-Allow-Origin':origin},json:{slug:'ss-demo-boutique',issues:[],productCount:3,lowStock:1,checkedAt:new Date().toISOString()}});
+ }
  if(url.origin==='https://salessathi-template-storefront.imtiazahmedoyon.workers.dev'&&url.pathname==='/api/owner-developer/plan'){
   if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type'}});
   const d=request.postDataJSON();assert.equal(d.store,'boutique');assert.equal(d.consent,true);assert.equal(request.headers().authorization,'Bearer token-0');
-  const before=devStates.get(0)??{headline:'Fixture boutique',accent:'#123456',checkoutEnabled:true};
-  const draft={id:'11111111-1111-4111-8111-111111111111',before,after:{...before,headline:'AI winter'},state:'pending',revision:1,risk:'visual'};devDrafts.set(0,draft);
+  const before=devStates.get(0)??{headline:'Fixture boutique',accent:'#123456',checkoutEnabled:true,heroLayout:'original',gridDensity:'original',cardStyle:'original',typography:'original',sections:[]};
+  const draft={id:'11111111-1111-4111-8111-111111111111',before,after:{...before,headline:'AI winter',heroLayout:'stacked',gridDensity:'compact',cardStyle:'rounded',typography:'modern',sections:[{type:'faq',title:'Returns?',body:'Synthetic answer'}]},state:'pending',revision:1,risk:'visual'};devDrafts.set(0,draft);
   return route.fulfill({headers:{'Access-Control-Allow-Origin':origin},json:{proposal:draft}});
  }
  if(url.origin!==origin)return route.abort();
@@ -39,7 +43,7 @@ await context.route('**/*',async route=>{
   if(url.pathname.endsWith('/auth/v1/logout'))return route.fulfill({status:204,body:''});
   if(url.pathname.endsWith('/ss_owner_developer_v1')){
    const n=stores.indexOf(String(data.p_slug).replace('ss-demo-',''));assert.equal(auth,'token-'+n);
-   const cur=devStates.get(n)??{headline:'Fixture '+stores[n],accent:'#123456',checkoutEnabled:true};
+   const cur=devStates.get(n)??{headline:'Fixture '+stores[n],accent:'#123456',checkoutEnabled:true,heroLayout:'original',gridDensity:'original',cardStyle:'original',typography:'original',sections:[]};
    if(data.p_action==='status')return route.fulfill({json:{current:cur,revision:1,changes:[]}});
    if(data.p_action==='propose'||data.p_action==='rollback'){
     const previous=devDrafts.get(n),after=data.p_action==='rollback'?previous.before:{...cur,...data.p_data};
@@ -77,14 +81,14 @@ try{
   assert.equal(await panel.locator('input[name="adminPassword"]').inputValue(),'');
   assert.equal(await panel.locator('.hosted-template-detail').count(),1);
   if(i===0){
-   const dev=panel.locator('[data-owner-developer]');await dev.getByRole('button',{name:'Developer settings / Refresh'}).click();
-   await dev.getByLabel('Website headline').fill('New Boutique');await dev.getByRole('button',{name:'Create preview'}).click();await dev.getByText('Visual change — Owner approval required').waitFor();
+   const dev=panel.locator('[data-owner-developer]');await dev.getByRole('button',{name:'Run Website health check'}).click();await dev.getByText('Catalog ও storefront assets সচল').waitFor();await dev.getByRole('button',{name:'Developer settings / Refresh'}).click();
+   await dev.getByLabel('Website headline').fill('New Boutique');await dev.getByLabel('Hero layout').selectOption('stacked');await dev.getByLabel('Product grid').selectOption('compact');await dev.getByLabel('Card style').selectOption('rounded');await dev.getByLabel('Typography').selectOption('editorial');await dev.getByRole('button',{name:'Add content section'}).click();await dev.getByLabel('Section type 1').selectOption('faq');await dev.getByLabel('Section title 1').fill('Delivery?');await dev.getByLabel('Section text 1').fill('Sample answer');await dev.getByRole('button',{name:'Create preview'}).click();await dev.getByText('Visual change — Owner approval required').waitFor();
    assert.equal(developerWrites,0);await dev.getByRole('button',{name:'Approve & publish'}).click();await dev.getByText('পরিবর্তন প্রকাশিত।').waitFor();assert.equal(developerWrites,1);
    await dev.getByRole('button',{name:'Preview rollback'}).click();await dev.getByText('Visual change — Owner approval required').waitFor();assert.equal(developerWrites,1);await dev.getByRole('button',{name:'Approve & publish'}).click();await dev.getByText('পরিবর্তন প্রকাশিত।').waitFor();assert.equal(developerWrites,2);assert.equal(devStates.get(0).headline,'Fixture boutique');
    await dev.getByLabel('Sample checkout চালু').uncheck();await dev.getByRole('button',{name:'Create preview'}).click();await dev.getByText('Major change — Owner approval required').waitFor();await dev.getByRole('button',{name:'Reject',exact:true}).click();await dev.getByText('পরিবর্তন বাতিল হয়েছে।').waitFor();assert.equal(developerWrites,2);
    await dev.getByLabel('Ask Owner AI Developer').fill('Change headline to AI winter');assert.equal(await dev.getByRole('button',{name:'Ask AI for preview'}).isDisabled(),true);
    await dev.getByText('এই public design instruction Gemini-তে পাঠাতে সম্মত। ব্যক্তিগত তথ্য বা password দেব না।').click();await dev.getByRole('button',{name:'Ask AI for preview'}).click();await dev.getByText('AI preview প্রস্তুত। এখনো Website বদলায়নি।').waitFor();assert.equal(developerWrites,2);
-   await dev.getByRole('button',{name:'Approve & publish'}).click();await dev.getByText('পরিবর্তন প্রকাশিত।').waitFor();assert.equal(developerWrites,3);assert.equal(devStates.get(0).headline,'AI winter');
+   await dev.getByRole('button',{name:'Approve & publish'}).click();await dev.getByText('পরিবর্তন প্রকাশিত।').waitFor();assert.equal(developerWrites,3);assert.equal(devStates.get(0).headline,'AI winter');assert.equal(devStates.get(0).gridDensity,'compact');assert.equal(devStates.get(0).sections[0].title,'Returns?');
    await panel.getByText('Product boutique · published',{exact:true}).click();await panel.getByRole('button',{name:'Edit',exact:true}).click();
    await panel.getByLabel('Direct variant stock').fill('19');await panel.getByRole('button',{name:'পরিবর্তন যাচাই'}).click();
    assert.equal(edits,0);await panel.getByRole('button',{name:'নিশ্চিত করে Save'}).click();await panel.getByText('পরিবর্তন সংরক্ষিত।').waitFor();assert.equal(edits,1);

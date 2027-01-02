@@ -119,6 +119,10 @@ export function createTemplateAdminConnection(p:Port){
   const raw=obj(await res.json().catch(()=>null));check(valid);if(!res.ok||!raw?.proposal)throw Error('AI developer plan unavailable.');
   return raw.proposal;
  }
- return {connect,disconnect,clear,list,action,developer,developerPlan};
+ async function developerHealth(store:AdminStore,guard:()=>boolean){
+  const {account,valid}=await current(store,guard);check(valid);const res=await p.fetcher('https://salessathi-template-storefront.imtiazahmedoyon.workers.dev/api/owner-developer/health?store='+encodeURIComponent(store),{method:'POST',headers:{Authorization:'Bearer '+account.access_token},credentials:'omit',cache:'no-store',redirect:'error'});
+  const raw=obj(await res.json().catch(()=>null));check(valid);if(!res.ok||raw?.slug!=='ss-demo-'+store)throw Error('Health unavailable');return raw;
+ }
+ return {connect,disconnect,clear,list,action,developer,developerPlan,developerHealth};
 }
 export type TemplateAdminPort=ReturnType<typeof createTemplateAdminConnection>;
