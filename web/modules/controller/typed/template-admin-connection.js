@@ -6,6 +6,8 @@ export const adminStores = [
 ];
 const ownerActions = ['seller_catalog', 'variant_edit', 'analytics', 'fulfillment', 'chat_send', 'settings_read', 'settings_save', 'audit_read', 'coupons_read', 'coupon_save'];
 const ownerOpsActions = ['orders_page', 'inbox_page', 'inbox_history_page', 'inbox_mark_read', 'finance_report', 'expense_page', 'expense_add', 'expense_void'];
+const dynamicCatalogActions = ['category_create', 'category_edit', 'category_remove', 'product_create', 'product_edit', 'variant_add', 'visibility'];
+const verifiedDynamicSlug = (slug) => typeof slug === 'string' && slug.length <= 40 && /^ss-shop-[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$/.test(slug);
 const obj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v) ? v : null;
 const keyPrefix = 'ss-template-direct-admin-v1:';
 const verifiedStore = (store) => adminStores.some(([id]) => id === store);
@@ -227,7 +229,7 @@ export function createTemplateAdminConnection(p) {
         return raw;
     }
     async function wizard(store, action, data, guard) {
-        if (!['list', 'save', 'preview', 'approve', 'launch', 'pause'].includes(action))
+        if (!['list', 'save', 'preview', 'approve', 'launch', 'pause', 'resume', 'set_sample_cod', 'set_human_inbox'].includes(action))
             throw Error('Unsupported wizard action.');
         const { account, valid } = await current(store, guard);
         check(valid);
@@ -244,5 +246,54 @@ export function createTemplateAdminConnection(p) {
         check(valid);
         return result;
     }
-    return { connect, disconnect, clear, list, action, developer, developerPlan, developerHealth, wizard, ownerOps };
+    async function dynamicDeveloper(source, target, action, data, guard) {
+        if (target.length > 40 || !/^ss-shop-[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$/.test(target) || !['status', 'propose', 'approve', 'reject', 'rollback'].includes(action) || Object.hasOwn(data, 'checkoutEnabled'))
+            throw Error('Unsupported launched website developer action.');
+        const { account, valid } = await current(source, guard);
+        check(valid);
+        const result = await request('/rest/v1/rpc/ss_wizard_controller_developer_v1', { p_source_slug: 'ss-demo-' + source, p_target_slug: target, p_action: action, p_data: data }, account.access_token);
+        check(valid);
+        return result;
+    }
+    async function dynamicDeveloperHealth(source, target, guard) {
+        if (target.length > 40 || !/^ss-shop-[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$/.test(target))
+            throw Error('Invalid launched website');
+        const { account, valid } = await current(source, guard);
+        check(valid);
+        const u = 'https://salessathi-template-storefront.imtiazahmedoyon.workers.dev/api/owner-developer/health?store=' + encodeURIComponent(source) + '&target=' + encodeURIComponent(target);
+        const res = await p.fetcher(u, { method: 'POST', headers: { Authorization: 'Bearer ' + account.access_token }, credentials: 'omit', cache: 'no-store', redirect: 'error' });
+        const raw = obj(await res.json().catch(() => null));
+        check(valid);
+        if (!res.ok || raw?.slug !== target)
+            throw Error('Health unavailable');
+        return raw;
+    }
+    async function dynamicSites(source, guard) {
+        const { account, valid } = await current(source, guard);
+        check(valid);
+        const result = await request('/rest/v1/rpc/ss_wizard_controller_sites_v1', { p_source_slug: 'ss-demo-' + source }, account.access_token);
+        check(valid);
+        return result;
+    }
+    async function dynamicAction(source, target, action, data, guard) {
+        if (!verifiedDynamicSlug(target) || ![...ownerActions, ...dynamicCatalogActions].includes(action))
+            throw Error('Unsupported launched website action.');
+        if (action === 'fulfillment' && !['confirm', 'pack', 'ship', 'deliver', 'cancel', 'pay', 'receive_return', 'receive_return_damaged', 'refund_preview'].includes(String(data.action)))
+            throw Error('Unsupported owner fulfillment action.');
+        const { account, valid } = await current(source, guard);
+        check(valid);
+        const result = await request('/rest/v1/rpc/ss_wizard_controller_account_v1', { p_source_slug: 'ss-demo-' + source, p_target_slug: target, p_action: action, p_data: data }, account.access_token);
+        check(valid);
+        return result;
+    }
+    async function dynamicOwnerOps(source, target, action, data, guard) {
+        if (!verifiedDynamicSlug(target) || !ownerOpsActions.includes(action))
+            throw Error('Unsupported launched website operation.');
+        const { account, valid } = await current(source, guard);
+        check(valid);
+        const result = await request('/rest/v1/rpc/ss_wizard_owner_ops_v1', { p_source_slug: 'ss-demo-' + source, p_target_slug: target, p_action: action, p_data: data }, account.access_token);
+        check(valid);
+        return result;
+    }
+    return { connect, disconnect, clear, list, action, developer, developerPlan, developerHealth, wizard, ownerOps, dynamicDeveloper, dynamicDeveloperHealth, dynamicSites, dynamicAction, dynamicOwnerOps };
 }
