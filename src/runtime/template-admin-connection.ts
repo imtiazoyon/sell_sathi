@@ -6,6 +6,10 @@ export const adminStores=[
 ] as const;
 export type AdminStore=typeof adminStores[number][0];
 export type MainIdentity={uid:string;shop:string;token:string};
+const ownerActions=['seller_catalog','variant_edit','analytics','fulfillment','chat_send','settings_read','settings_save','audit_read','coupons_read','coupon_save'] as const;
+type OwnerAction=typeof ownerActions[number];
+const ownerOpsActions=['orders_page','inbox_page','inbox_history_page','inbox_mark_read','finance_report','expense_page','expense_add','expense_void'] as const;
+type OwnerOpsAction=typeof ownerOpsActions[number];
 type Stored={owner:string;account:Session};
 const obj=(v:unknown):Record<string,unknown>|null=>typeof v==='object'&&v!==null&&!Array.isArray(v)?v as Record<string,unknown>:null;
 const keyPrefix='ss-template-direct-admin-v1:';
@@ -102,8 +106,9 @@ export function createTemplateAdminConnection(p:Port){
   check(valid);return result;
  }
  // Existing authoritative seller RPCs recheck exact store owner for every operation.
- async function action(store:AdminStore,action:'seller_catalog'|'variant_edit'|'analytics',data:Record<string,unknown>,guard:()=>boolean){
-  if(!['seller_catalog','variant_edit','analytics'].includes(action))throw Error('Unsupported action.');
+ async function action(store:AdminStore,action:OwnerAction,data:Record<string,unknown>,guard:()=>boolean){
+  if(!ownerActions.includes(action))throw Error('Unsupported action.');
+  if(action==='fulfillment'&&!['confirm','pack','ship','deliver','cancel','pay','receive_return','receive_return_damaged','refund_preview'].includes(String(data.action)))throw Error('Unsupported owner order action.');
   const {account,valid}=await current(store,guard);check(valid);
   const result=await rpc(store,account.access_token,action,data);check(valid);return result;
  }
@@ -119,6 +124,11 @@ export function createTemplateAdminConnection(p:Port){
   const raw=obj(await res.json().catch(()=>null));check(valid);if(!res.ok||!raw?.proposal)throw Error('AI developer plan unavailable.');
   return raw.proposal;
  }
- return {connect,disconnect,clear,list,action,developer,developerPlan};
+ async function ownerOps(store:AdminStore,action:OwnerOpsAction,data:Record<string,unknown>,guard:()=>boolean){
+  if(!ownerOpsActions.includes(action))throw Error('Unsupported owner operation.');
+  const {account,valid}=await current(store,guard);check(valid);
+  const result=await request('/rest/v1/rpc/ss_template_owner_ops_v1',{p_slug:'ss-demo-'+store,p_action:action,p_data:data},account.access_token);check(valid);return result;
+ }
+ return {connect,disconnect,clear,list,action,developer,developerPlan,ownerOps};
 }
 export type TemplateAdminPort=ReturnType<typeof createTemplateAdminConnection>;

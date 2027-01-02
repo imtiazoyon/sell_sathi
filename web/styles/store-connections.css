@@ -68,3 +68,34 @@
 
 .hosted-catalog{border-top:1px solid #dce6dd;margin-top:16px;padding-top:12px;min-width:0}.hosted-catalog-title{justify-content:space-between;gap:10px}.hosted-catalog-title h3{margin:0}.hosted-catalog label{display:block;margin:12px 0;font-weight:650}.hosted-catalog input,.hosted-catalog select{display:block;max-width:100%;width:100%;margin-top:5px;min-width:0}.hosted-variant-list{display:grid;gap:7px;margin-top:15px}.hosted-variant-list h4{margin:0}.hosted-variant-list p{margin:0}.hosted-variant-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #e0e9e2;border-radius:9px;background:#fbfdfb}.hosted-variant-row strong,.hosted-variant-row small{display:block;overflow-wrap:anywhere}.hosted-variant-row button{flex:none}.hosted-variant-editor{margin-top:12px;padding:12px;background:#f1f8f3;border:1px solid #cbded1;border-radius:10px;overflow-wrap:anywhere}.hosted-save-notice{color:#166338;font-weight:650}
 [data-direct-template-admin]>label,[data-direct-template-admin] form label{display:block;margin:10px 0;font-weight:600}[data-direct-template-admin] select,[data-direct-template-admin] input{display:block;width:100%;max-width:100%;min-width:0;margin-top:5px}[data-direct-template-admin] details{margin:10px 0;padding:8px 10px;background:#fff;border:1px solid #dce6dd;border-radius:9px}[data-direct-template-admin] details summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere}[data-direct-template-admin] .hosted-template-detail .hosted-variant-row{margin-top:8px;flex-wrap:wrap}[data-direct-template-admin] .hosted-template-detail .hosted-variant-row span{overflow-wrap:anywhere}[data-direct-template-admin] .hosted-template-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:380px){[data-direct-template-admin] .hosted-template-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.template-owner-desk{border:1px solid #d3d9df;padding:12px;margin:12px 0;min-width:0;border-radius:10px}
+.template-owner-desk *{box-sizing:border-box;min-width:0}
+.template-owner-desk nav button[aria-pressed=true],.tod-thread-list button[aria-pressed=true]{border:2px solid #3168bd;background:#e8f0ff;color:#153a79}
+.tod-panel{margin-top:12px}
+.tod-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:10px 0;align-items:end}
+.tod-form label{display:grid;gap:4px}
+.tod-form input:not([type=checkbox]),.tod-form select,.tod-form textarea{width:100%;max-width:100%}
+.tod-form .tod-check{display:flex;align-items:center;gap:8px}
+.tod-check input{width:auto}
+.tod-error,.tod-ok{padding:10px;border-radius:6px;background:#fff1f1;color:#8b2525}
+.tod-ok{background:#e9faef;color:#15542e}
+.tod-record{padding:10px;margin:8px 0;border:1px solid #d9dee5;border-radius:8px;overflow-wrap:anywhere}
+.tod-record summary{cursor:pointer;font-weight:600}
+.tod-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px}
+.tod-metrics div{padding:10px;border:1px solid #d9dee5;border-radius:6px;display:grid;gap:5px}
+.tod-table{max-width:100%;overflow:auto}
+.tod-table table{width:100%;border-collapse:collapse}
+.tod-table td,.tod-table th{padding:6px;text-align:left;border-bottom:1px solid #d9dee5;white-space:nowrap}
+.tod-inbox{display:grid;grid-template-columns:minmax(130px,1fr) minmax(0,2fr);gap:10px}
+.tod-thread-list{display:grid;align-content:start;gap:6px;max-height:500px;overflow:auto}
+.tod-thread-list button{white-space:normal;text-align:start;overflow-wrap:anywhere}
+.tod-thread-list small{display:block}
+.tod-conversation{display:grid;gap:7px}
+.tod-messages{display:grid;gap:8px;max-height:430px;overflow:auto;background:#f4f6fa;padding:10px}
+.tod-message{max-width:89%;padding:8px;background:#fff;justify-self:start;border-radius:8px;overflow-wrap:anywhere}
+.tod-message.human{justify-self:end;background:#e8f0ff}
+.tod-message p{white-space:pre-wrap;margin:4px 0}
+.template-owner-desk .callout dd{overflow-wrap:anywhere}
+@media(max-width:640px){.tod-inbox{grid-template-columns:minmax(0,1fr)}.tod-thread-list{max-height:220px}}
+
+.tod-unread{font-size:.8rem;background:#e0edff;color:#1f4891;padding:3px 5px;border-radius:8px;white-space:nowrap}
