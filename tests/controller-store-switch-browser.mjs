@@ -78,6 +78,10 @@ const templateIds=['boutique-edit','editorial-fashion','seasonal-grocery','recip
 const businessId=crypto.randomUUID(),linkId=crypto.randomUUID(),workspaceId=crypto.randomUUID();
 const hostedBindings=templateSlugs.map((slug,i)=>({storeId:crypto.randomUUID(),businessId,linkId,workspaceId,slug:'ss-demo-'+slug,templateId:templateIds[i],label:'Hosted '+slug}));
 let delayed=false,releaseLate,startedLate,finishedLate;let hostedReads=0;
+const hostedProducts=hostedBindings.map((b,i)=>({id:crypto.randomUUID(),name:'Product '+b.slug,category:'Clothing',status:'published',variants:[{id:crypto.randomUUID(),label:'Sand / M',priceMinor:120000+i*100,stock:100+i,revision:1}]}));
+const hostedSummary=i=>({...hostedBindings[i],productCount:10,stockCount:hostedProducts[i].variants[0].stock,orderCount:i,pendingCount:0});
+let hostedWrites=0,staleEdit=false,delayWrite=false,writeStarted,writeRelease,writeFinished;
+
 const json=(r,status,value)=>r.fulfill({status,json:value});
 async function makePage(twoStores){
  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
@@ -102,7 +106,19 @@ async function makePage(twoStores){
     const params=req.postDataJSON(),i=hostedBindings.findIndex(b=>b.storeId===params.p_store&&b.businessId===params.p_business&&b.linkId===params.p_link&&b.workspaceId===params.p_workspace);
     if(which!=='a'||identity?.id!==ownerA||i<0)return json(r,403,{message:'Wrong store or owner'});
     hostedReads++;if(delayed&&i===0){startedLate?.();await new Promise(resolve=>{releaseLate=resolve});}
-    try{return await json(r,200,{...hostedBindings[i],productCount:10,stockCount:100+i,orderCount:i,pendingCount:0})}finally{finishedLate?.()}
+    try{return await json(r,200,hostedSummary(i))}finally{finishedLate?.()}
+   }
+   if(endpoint==='rest/v1/rpc/ss_controller_template_catalog_v1'){
+    const params=req.postDataJSON(),i=hostedBindings.findIndex(b=>b.storeId===params.p_store&&b.businessId===params.p_business&&b.linkId===params.p_link&&b.workspaceId===params.p_workspace);
+    if(which!=='a'||identity?.id!==ownerA||i<0)return json(r,403,{code:'42501',message:'Wrong store or owner'});
+    const product=hostedProducts[i],v=product.variants[0];
+    if(params.p_action==='catalog')return json(r,200,{scope:hostedSummary(i),products:[product]});
+    const d=params.p_data;
+    if(params.p_action!=='variant_edit'||d?.confirmed!==true||d.productId!==product.id||d.variantId!==v.id)return json(r,403,{code:'42501',message:'Wrong variant or consent'});
+    if(staleEdit||d.revision!==v.revision||d.expectedStock!==v.stock)return json(r,409,{code:'40001',message:'Stock changed'});
+    hostedWrites++;v.stock=d.stock;v.priceMinor=d.priceMinor;v.revision++;
+    if(delayWrite){writeStarted?.();await new Promise(r=>{writeRelease=r})}
+    try{return await json(r,200,{scope:hostedSummary(i),revision:v.revision})}finally{writeFinished?.()}
    }
    if(endpoint.startsWith('rest/v1/rpc/'))try{const data=await rpc(which,endpoint.split('/').at(-1),req.postDataJSON()||{},identity?.id);if(wrongIdentity&&which==='b'&&endpoint.endsWith('/controller_connector_identity'))data.workspace_id=aIdentity.workspace_id;if(which==='a'&&endpoint.endsWith('/account_snapshot')&&identity?.id===ownerA)data.orders=[...(data.orders||[]),...datedFixtures];return json(r,200,data)}catch(e){return json(r,403,{message:e.message})}
    return json(r,404,{message:'Unknown endpoint'});
@@ -128,9 +144,17 @@ try{
   assert.equal(await p.locator('[data-hosted-store]').count(),0);
   await click(p,'[data-market-open]');await connect(p,pass.a);await click(p,'[data-page=settings]');await click(p,'[data-go=websites]');
   await p.locator('[data-hosted-store]').last().waitFor();assert.equal(await p.locator('[data-hosted-store]').count(),8);
-  for(const slug of templateSlugs){await p.locator('[data-hosted-select="ss-demo-'+slug+'"]').click();await p.locator('[data-hosted-detail="ss-demo-'+slug+'"]').waitFor();assert((await p.locator('[data-hosted-detail]').innerText()).includes((100+templateSlugs.indexOf(slug)).toLocaleString('bn-BD')));assert.equal(await p.locator('[data-hosted-detail]').count(),1)}
+  for(const slug of templateSlugs){await p.locator('[data-hosted-select="ss-demo-'+slug+'"]').click();await p.locator('[data-hosted-detail="ss-demo-'+slug+'"]').waitFor();assert((await p.locator('[data-hosted-detail]').innerText()).includes((100+templateSlugs.indexOf(slug)).toLocaleString('bn-BD')));assert.equal(await p.locator('[data-hosted-detail]').count(),1);await p.locator('[data-hosted-variant="'+hostedProducts[templateSlugs.indexOf(slug)].variants[0].id+'"]').waitFor()}
   for(const width of [320,390,1280]){await p.setViewportSize({width,height:844});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
   await p.setViewportSize({width:390,height:844});
+  // Controller itself can now edit a selected variant; no save before explicit confirmation.
+  await p.locator('[data-hosted-select="ss-demo-boutique"]').click();await p.locator('[data-hosted-variant="'+hostedProducts[0].variants[0].id+'"]').waitFor();
+  const startEdit=async(i,price,stock)=>{await p.locator('[data-hosted-edit="'+hostedProducts[i].variants[0].id+'"]').click();await p.getByLabel('Variant price',{exact:true}).fill(String(price));await p.getByLabel('Variant stock',{exact:true}).fill(String(stock));await p.getByRole('button',{name:'পরিবর্তন যাচাই',exact:true}).click();await p.locator('[data-hosted-confirm]').waitFor()};
+  await startEdit(0,1450,108);await p.locator('[data-hosted-confirm]').getByRole('button',{name:'বাতিল',exact:true}).click();assert.equal(hostedWrites,0);assert.equal(hostedProducts[0].variants[0].stock,100);
+  await startEdit(0,1450,108);await p.locator('[data-hosted-save]').click();await p.getByText('পরিবর্তন সংরক্ষিত।',{exact:true}).waitFor();await p.locator('[data-hosted-variant="'+hostedProducts[0].variants[0].id+'"]').waitFor();assert.equal(hostedWrites,1);assert.equal(hostedProducts[0].variants[0].stock,108);assert.equal(hostedProducts[1].variants[0].stock,101);
+  await startEdit(0,1500,109);staleEdit=true;await p.locator('[data-hosted-save]').click();await p.getByRole('alert').filter({hasText:'ইতিমধ্যে পরিবর্তিত হয়েছে'}).waitFor();assert.equal(hostedWrites,1);staleEdit=false;
+  await p.getByRole('button',{name:'Catalog Refresh',exact:true}).click();await p.locator('[data-hosted-variant="'+hostedProducts[0].variants[0].id+'"]').waitFor();
+  await startEdit(0,1550,110);delayWrite=true;const ws=new Promise(r=>{writeStarted=r});await p.locator('[data-hosted-save]').click();await ws;await p.locator('[data-hosted-select="ss-demo-editorial"]').click();await p.locator('[data-hosted-variant="'+hostedProducts[1].variants[0].id+'"]').waitFor();const wf=new Promise(r=>{writeFinished=r});writeRelease();await wf;await p.waitForTimeout(100);assert.equal(await p.getByText('পরিবর্তন সংরক্ষিত।',{exact:true}).count(),0);assert.equal(hostedProducts[0].variants[0].stock,110);assert.equal(hostedProducts[1].variants[0].stock,101);delayWrite=false;
   // Deliberately deliver Boutique after switching to Editorial on the SAME origin.
   delayed=true;const start=new Promise(r=>{startedLate=r});await p.locator('[data-hosted-select="ss-demo-boutique"]').click();await start;
   await p.locator('[data-hosted-select="ss-demo-editorial"]').click();await p.locator('[data-hosted-detail="ss-demo-editorial"]').waitFor();const end=new Promise(r=>{finishedLate=r});releaseLate();await end;await p.waitForTimeout(100);
@@ -142,8 +166,8 @@ try{
   delayed=false;await click(p,'[data-page=settings]');await click(p,'[data-go=websites]');await p.locator('[data-hosted-store]').last().waitFor();await click(p,'[data-store-select=sample-b]');assert.equal(await p.locator('[data-hosted-store]').count(),0);assert.equal(await p.locator('[data-hosted-detail]').count(),0);
   await p.close();
   const staff=await makePage(false);await login(staff,staffEmail);await click(staff,'[data-page=settings]');assert.equal(await staff.locator('[data-hosted-templates]').count(),0);await staff.close();
-  assert.equal(cross,0);assert.equal(external,0);assert.deepEqual(errors,[]);assert(hostedReads>=10);
-  console.log('PASS: eight mapped hosted websites; actual original Controller Settings, shared origin distinct IDs, stale Boutique response ignored on Editorial and legacy Market, staff denied, 320/390/1280.');
+  assert.equal(cross,0);assert.equal(external,0);assert.deepEqual(errors,[]);assert(hostedReads>=10);assert.equal(hostedWrites,2);
+  console.log('PASS: eight mapped hosted websites; actual original Controller Settings, shared origin distinct IDs, stale Boutique response ignored on Editorial and legacy Market, staff denied, explicit variant confirmation/cancel, stale write rejected, late write never leaks, 320/390/1280.');
  }else{
  const one=await makePage(false);await login(one);await click(one,'[data-page=settings]');await click(one,'[data-go=websites]');
  assert.equal(await one.locator('[data-store-entry]').count(),1);

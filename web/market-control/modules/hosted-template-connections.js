@@ -13,13 +13,16 @@ async function capture(guard){
  const valid=()=>guard()&&sameStore(source,epoch)&&accountGeneration===account&&!!session&&state.role==='admin'&&matches(owner)&&String(state.data.email||'').toLowerCase()===owner.email;
  if(!valid())throw unavailable();return {owner,valid};
 }
+async function scoped(binding,guard,name,extra={}){
+ const {owner,valid}=await capture(guard);
+ const latest=await readHostedTemplateBindings(owner,valid);
+ if(!Array.isArray(latest)||!latest.some(b=>b.storeId===binding.storeId&&b.businessId===binding.businessId&&b.linkId===binding.linkId&&b.workspaceId===binding.workspaceId&&b.slug===binding.slug&&b.templateId===binding.templateId)||!valid())throw unavailable();
+ const data=await rpc(name,{p_store:binding.storeId,p_business:binding.businessId,p_link:binding.linkId,p_workspace:binding.workspaceId,...extra},true,valid);
+ if(!valid())throw unavailable();return data;
+}
 export const hostedTemplatePort={
  async list(guard){const {owner,valid}=await capture(guard);return readHostedTemplateBindings(owner,valid)},
- async summary(binding,guard){
-  const {owner,valid}=await capture(guard);
-  const latest=await readHostedTemplateBindings(owner,valid);
-  if(!Array.isArray(latest)||!latest.some(b=>b.storeId===binding.storeId&&b.businessId===binding.businessId&&b.linkId===binding.linkId&&b.workspaceId===binding.workspaceId&&b.slug===binding.slug&&b.templateId===binding.templateId)||!valid())throw unavailable();
-  const data=await rpc('ss_controller_template_summary_v1',{p_store:binding.storeId,p_business:binding.businessId,p_link:binding.linkId,p_workspace:binding.workspaceId},true,valid);
-  if(!valid())throw unavailable();return data;
- }
+ summary(binding,guard){return scoped(binding,guard,'ss_controller_template_summary_v1')},
+ catalog(binding,guard){return scoped(binding,guard,'ss_controller_template_catalog_v1',{p_action:'catalog',p_data:{}})},
+ edit(binding,change,guard){return scoped(binding,guard,'ss_controller_template_catalog_v1',{p_action:'variant_edit',p_data:{...change,confirmed:true}})}
 };
