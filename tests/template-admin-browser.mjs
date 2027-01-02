@@ -6,7 +6,7 @@ const origin='http://127.0.0.1:38898';
 const browser=await chromium.launch({executablePath:process.env.COMMERCE_CHROMIUM||await bundled.executablePath(),args:[...bundled.args,'--no-proxy-server'],headless:true});
 const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
 const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-let edits=0;
+let edits=0,developerWrites=0;const devStates=new Map(),devDrafts=new Map();
 const id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',variant='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const stores=['boutique','editorial','seasonal','recipe','dining','daily','stylist','artisan'];
 const products=stores.map((s,i)=>({id,name:'Product '+s,category:'Fixture category',status:'published',variants:[{id:variant,label:'M',priceMinor:10000+i*100,stock:10+i,revision:1}]}));
@@ -30,6 +30,20 @@ await context.route('**/*',async route=>{
    return route.fulfill({json:{access_token:'token-'+i,refresh_token:'refresh-'+i,expires_in:3600}});
   }
   if(url.pathname.endsWith('/auth/v1/logout'))return route.fulfill({status:204,body:''});
+  if(url.pathname.endsWith('/ss_owner_developer_v1')){
+   const n=stores.indexOf(String(data.p_slug).replace('ss-demo-',''));assert.equal(auth,'token-'+n);
+   const cur=devStates.get(n)??{headline:'Fixture '+stores[n],accent:'#123456',checkoutEnabled:true};
+   if(data.p_action==='status')return route.fulfill({json:{current:cur,revision:1,changes:[]}});
+   if(data.p_action==='propose'||data.p_action==='rollback'){
+    const previous=devDrafts.get(n),after=data.p_action==='rollback'?previous.before:{...cur,...data.p_data};
+    const draft={id:'11111111-1111-4111-8111-111111111111',before:cur,after,state:'pending',revision:1,risk:cur.checkoutEnabled!==after.checkoutEnabled?'major':'visual'};
+    devDrafts.set(n,draft);return route.fulfill({json:draft});
+   }
+   const draft=devDrafts.get(n);assert.equal(data.p_data.id,draft.id);
+   if(data.p_action==='approve'){developerWrites++;devStates.set(n,draft.after);draft.state='applied';return route.fulfill({json:draft})}
+   if(data.p_action==='reject'){draft.state='rejected';return route.fulfill({json:draft})}
+   throw Error('Unexpected developer request');
+  }
   const number=stores.findIndex(s=>url.pathname.endsWith('ss_'+s+'_account_v1'));
   assert.equal(data.p_slug,'ss-demo-'+stores[number]);
   if(data.p_action==='session')return route.fulfill({json:{verified:true,owner:auth==='token-'+number}});
@@ -56,6 +70,11 @@ try{
   assert.equal(await panel.locator('input[name="adminPassword"]').inputValue(),'');
   assert.equal(await panel.locator('.hosted-template-detail').count(),1);
   if(i===0){
+   const dev=panel.locator('[data-owner-developer]');await dev.getByRole('button',{name:'Developer settings / Refresh'}).click();
+   await dev.getByLabel('Website headline').fill('New Boutique');await dev.getByRole('button',{name:'Create preview'}).click();await dev.getByText('Visual change — Owner approval required').waitFor();
+   assert.equal(developerWrites,0);await dev.getByRole('button',{name:'Approve & publish'}).click();await dev.getByText('পরিবর্তন প্রকাশিত।').waitFor();assert.equal(developerWrites,1);
+   await dev.getByRole('button',{name:'Preview rollback'}).click();await dev.getByText('Visual change — Owner approval required').waitFor();assert.equal(developerWrites,1);await dev.getByRole('button',{name:'Approve & publish'}).click();await dev.getByText('পরিবর্তন প্রকাশিত।').waitFor();assert.equal(developerWrites,2);assert.equal(devStates.get(0).headline,'Fixture boutique');
+   await dev.getByLabel('Sample checkout চালু').uncheck();await dev.getByRole('button',{name:'Create preview'}).click();await dev.getByText('Major change — Owner approval required').waitFor();await dev.getByRole('button',{name:'Reject',exact:true}).click();await dev.getByText('পরিবর্তন বাতিল হয়েছে।').waitFor();assert.equal(developerWrites,2);
    await panel.getByText('Product boutique · published',{exact:true}).click();await panel.getByRole('button',{name:'Edit',exact:true}).click();
    await panel.getByLabel('Direct variant stock').fill('19');await panel.getByRole('button',{name:'পরিবর্তন যাচাই'}).click();
    assert.equal(edits,0);await panel.getByRole('button',{name:'নিশ্চিত করে Save'}).click();await panel.getByText('পরিবর্তন সংরক্ষিত।').waitFor();assert.equal(edits,1);

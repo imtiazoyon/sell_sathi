@@ -107,6 +107,11 @@ export function createTemplateAdminConnection(p:Port){
   const {account,valid}=await current(store,guard);check(valid);
   const result=await rpc(store,account.access_token,action,data);check(valid);return result;
  }
- return {connect,disconnect,clear,list,action};
+ async function developer(store:AdminStore,action:'status'|'propose'|'approve'|'reject'|'rollback',data:Record<string,unknown>,guard:()=>boolean){
+  if(!['status','propose','approve','reject','rollback'].includes(action))throw Error('Unsupported developer action.');
+  const {account,valid}=await current(store,guard);check(valid);
+  const result=await request('/rest/v1/rpc/ss_owner_developer_v1',{p_slug:'ss-demo-'+store,p_action:action,p_data:data},account.access_token);check(valid);return result;
+ }
+ return {connect,disconnect,clear,list,action,developer};
 }
 export type TemplateAdminPort=ReturnType<typeof createTemplateAdminConnection>;
