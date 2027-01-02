@@ -200,5 +200,17 @@ export function createTemplateAdminConnection(p) {
         check(valid);
         return result;
     }
-    return { connect, disconnect, clear, list, action, developer };
+    async function developerPlan(store, instruction, consent, guard) {
+        if (!consent || !instruction.trim() || instruction.length > 500)
+            throw Error('Public design request and consent required.');
+        const { account, valid } = await current(store, guard);
+        check(valid);
+        const res = await p.fetcher('https://salessathi-template-storefront.imtiazahmedoyon.workers.dev/api/owner-developer/plan', { method: 'POST', headers: { Authorization: 'Bearer ' + account.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ store, instruction, consent: true }), credentials: 'omit', cache: 'no-store', redirect: 'error' });
+        const raw = obj(await res.json().catch(() => null));
+        check(valid);
+        if (!res.ok || !raw?.proposal)
+            throw Error('AI developer plan unavailable.');
+        return raw.proposal;
+    }
+    return { connect, disconnect, clear, list, action, developer, developerPlan };
 }
