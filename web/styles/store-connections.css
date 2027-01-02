@@ -60,3 +60,8 @@
     font-size: 0.75rem;
   }
 }
+
+/* Hosted template adapter is separate from the independent Market selector. */
+.hosted-template-panel{margin:20px 0 12px;padding:16px;border:1px solid #dce6dd;border-radius:14px;background:#fbfdfb}
+.hosted-template-panel h3{margin-top:0}.hosted-template-list{display:grid;gap:8px;margin-top:12px}.hosted-template-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;background:#fff;border:1px solid #dce6dd;border-radius:9px}.hosted-template-entry strong,.hosted-template-entry small{display:block;overflow-wrap:anywhere}.hosted-template-entry button[aria-pressed=true]{border-color:#16845a;background:#e0f4e8}.hosted-template-detail{margin-top:14px;padding:14px;background:white;border-radius:9px;border:1px solid #cce3d1}.hosted-template-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.hosted-template-metrics>div{padding:10px 8px;background:#f0f8f1;border-radius:8px;font-size:12px;overflow-wrap:anywhere}.hosted-template-metrics strong{display:block;font-size:21px;margin-top:6px}.hosted-template-detail .actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.hosted-template-panel .row{flex-wrap:wrap}
+@media(max-width:680px){.hosted-template-panel{padding:10px}.hosted-template-entry{padding:9px;gap:8px}.hosted-template-entry button{font-size:12px;flex:none;padding:8px}.hosted-template-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

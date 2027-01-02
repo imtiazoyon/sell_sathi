@@ -3,8 +3,8 @@ import type {Owner} from './main-owner.js';
 type R=Record<string,unknown>;
 const rec=(x:unknown):R|null=>x!==null&&typeof x==='object'&&!Array.isArray(x)?x as R:null;
 const email=(x:unknown)=>typeof x==='string'?x.toLowerCase():'';
-const allowed=new Set(['market_human_call_create','market_human_call_poll','market_human_call_action','market_human_call_history','market_voice_call_records','account_snapshot','account_action','market_chat_list','market_chat_history','market_chat_send','account_product_variant','account_coupons','account_coupon_save','account_agent_order','market_ai_instructions_save','market_chat_mark_read','market_chat_customer_history','market_notification_feed','controller_finance_report','controller_ai_usage_report','controller_backup_snapshot','controller_cost_save','controller_expense_add','controller_expense_void','account_bulk_catalog','controller_staff_owner_list','controller_staff_save','controller_staff_revoke']);
-const forceOwner=new Set(['account_action','market_chat_send','account_product_variant','account_coupon_save','account_agent_order','market_ai_instructions_save','market_chat_mark_read','controller_cost_save','controller_expense_add','controller_expense_void','account_bulk_catalog','controller_staff_owner_list','controller_staff_save','controller_staff_revoke','controller_backup_snapshot','controller_ai_usage_report']);
+const allowed=new Set(['ss_controller_template_summary_v1','market_human_call_create','market_human_call_poll','market_human_call_action','market_human_call_history','market_voice_call_records','account_snapshot','account_action','market_chat_list','market_chat_history','market_chat_send','account_product_variant','account_coupons','account_coupon_save','account_agent_order','market_ai_instructions_save','market_chat_mark_read','market_chat_customer_history','market_notification_feed','controller_finance_report','controller_ai_usage_report','controller_backup_snapshot','controller_cost_save','controller_expense_add','controller_expense_void','account_bulk_catalog','controller_staff_owner_list','controller_staff_save','controller_staff_revoke']);
+const forceOwner=new Set(['ss_controller_template_summary_v1','account_action','market_chat_send','account_product_variant','account_coupon_save','account_agent_order','market_ai_instructions_save','market_chat_mark_read','controller_cost_save','controller_expense_add','controller_expense_void','account_bulk_catalog','controller_staff_owner_list','controller_staff_save','controller_staff_revoke','controller_backup_snapshot','controller_ai_usage_report']);
 type Snapshot=R&{role:'admin';email:string;products:unknown[];orders:unknown[]};
 function snapshot(raw:unknown):Snapshot|null{
  const x=rec(raw);if(!x||x.role!=='admin'||typeof x.email!=='string'||!Array.isArray(x.products)||!Array.isArray(x.orders))return null;
@@ -42,7 +42,7 @@ export function createScopedMarketApi(p:Port){
  }
  async function rpc(n:string,args:unknown={},_account=true,guard:Guard=null){
   const s=p.state();if(!allowed.has(n)||!p.hasSession()||s.role!=='admin')throw Error('Market admin login required.');
-  const scope=capture();if(n==='controller_ai_usage_report'&&scope.source!==p.primaryStore())throw Error('AI usage is only available for the configured primary Market.');
+  const scope=capture();if(n==='ss_controller_template_summary_v1'&&scope.source!==p.primaryStore())throw Error('Hosted templates require the configured primary Market.');if(n==='controller_ai_usage_report'&&scope.source!==p.primaryStore())throw Error('AI usage is only available for the configured primary Market.');
   const owner=await p.ensureMain(forceOwner.has(n));
   const verified=()=>same(scope)&&p.matches(owner)&&p.hasSession()&&p.state().role==='admin'&&email(p.state().data.email)===owner.email;
   if(!verified())throw Error('Market connection changed. Reconnect the admin account.');

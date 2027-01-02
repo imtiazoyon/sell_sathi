@@ -72,6 +72,12 @@ const datedFixtures=[sale(900001,1,10,2),sale(900002,2,7,15),sale(900003,3,20,45
  sale(900007,7,100,100)];
 const browser=await chromium.launch({executablePath:process.env.COMMERCE_CHROMIUM||await bundled.executablePath(),args:[...(bundled?.args||['--no-sandbox']),'--no-proxy-server'],headless:true});
 let cross=0,aiCalls=0,errors=[],wrongIdentity=false,external=0;
+const hostedOnly=process.env.HOSTED_TEMPLATE_ONLY==='1';
+const templateSlugs=['boutique','editorial','seasonal','recipe','dining','daily','stylist','artisan'];
+const templateIds=['boutique-edit','editorial-fashion','seasonal-grocery','recipe-hub','premium-dining','daily-grocery','personal-stylist','artisan-collection'];
+const businessId=crypto.randomUUID(),linkId=crypto.randomUUID(),workspaceId=crypto.randomUUID();
+const hostedBindings=templateSlugs.map((slug,i)=>({storeId:crypto.randomUUID(),businessId,linkId,workspaceId,slug:'ss-demo-'+slug,templateId:templateIds[i],label:'Hosted '+slug}));
+let delayed=false,releaseLate,startedLate,finishedLate;let hostedReads=0;
 const json=(r,status,value)=>r.fulfill({status,json:value});
 async function makePage(twoStores){
  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
@@ -88,6 +94,16 @@ async function makePage(twoStores){
    }
    if(endpoint==='auth/v1/logout'){tokens.delete(token);return r.fulfill({status:204,body:''})}
    if(endpoint==='auth/v1/user')return identity?json(r,200,{id:identity.id,email:identity.email,email_confirmed_at:'2026-01-01T00:00:00Z'}):json(r,401,{message:'Invalid login'});
+   if(endpoint==='rest/v1/rpc/ss_controller_template_connections_v1'){
+    if(which!=='main'||identity?.id!==mainOwner||String(req.postDataJSON().p_shop)!==String(shop))return json(r,403,{message:'Owner binding required'});
+    return json(r,200,hostedOnly?hostedBindings:[]);
+   }
+   if(endpoint==='rest/v1/rpc/ss_controller_template_summary_v1'){
+    const params=req.postDataJSON(),i=hostedBindings.findIndex(b=>b.storeId===params.p_store&&b.businessId===params.p_business&&b.linkId===params.p_link&&b.workspaceId===params.p_workspace);
+    if(which!=='a'||identity?.id!==ownerA||i<0)return json(r,403,{message:'Wrong store or owner'});
+    hostedReads++;if(delayed&&i===0){startedLate?.();await new Promise(resolve=>{releaseLate=resolve});}
+    try{return await json(r,200,{...hostedBindings[i],productCount:10,stockCount:100+i,orderCount:i,pendingCount:0})}finally{finishedLate?.()}
+   }
    if(endpoint.startsWith('rest/v1/rpc/'))try{const data=await rpc(which,endpoint.split('/').at(-1),req.postDataJSON()||{},identity?.id);if(wrongIdentity&&which==='b'&&endpoint.endsWith('/controller_connector_identity'))data.workspace_id=aIdentity.workspace_id;if(which==='a'&&endpoint.endsWith('/account_snapshot')&&identity?.id===ownerA)data.orders=[...(data.orders||[]),...datedFixtures];return json(r,200,data)}catch(e){return json(r,403,{message:e.message})}
    return json(r,404,{message:'Unknown endpoint'});
   }
@@ -107,6 +123,28 @@ async function click(p,s){await p.locator(s+':visible').first().click();await id
 async function login(p,who=email){await p.goto(origin+'/');await p.locator('#auth-form [name=email]').fill(who);await p.locator('#auth-form [name=password]').fill(pass.main);await click(p,'#auth-submit');}
 async function connect(p,password){await p.locator('[data-form=market-connect] [name=password]').fill(password);await click(p,'[data-form=market-connect] button:not(.password-eye).primary');}
 try{
+ if(hostedOnly){
+  const p=await makePage(true);await login(p);await click(p,'[data-page=settings]');await click(p,'[data-go=websites]');
+  assert.equal(await p.locator('[data-hosted-store]').count(),0);
+  await click(p,'[data-market-open]');await connect(p,pass.a);await click(p,'[data-page=settings]');await click(p,'[data-go=websites]');
+  await p.locator('[data-hosted-store]').last().waitFor();assert.equal(await p.locator('[data-hosted-store]').count(),8);
+  for(const slug of templateSlugs){await p.locator('[data-hosted-select="ss-demo-'+slug+'"]').click();await p.locator('[data-hosted-detail="ss-demo-'+slug+'"]').waitFor();assert((await p.locator('[data-hosted-detail]').innerText()).includes((100+templateSlugs.indexOf(slug)).toLocaleString('bn-BD')));assert.equal(await p.locator('[data-hosted-detail]').count(),1)}
+  for(const width of [320,390,1280]){await p.setViewportSize({width,height:844});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+  await p.setViewportSize({width:390,height:844});
+  // Deliberately deliver Boutique after switching to Editorial on the SAME origin.
+  delayed=true;const start=new Promise(r=>{startedLate=r});await p.locator('[data-hosted-select="ss-demo-boutique"]').click();await start;
+  await p.locator('[data-hosted-select="ss-demo-editorial"]').click();await p.locator('[data-hosted-detail="ss-demo-editorial"]').waitFor();const end=new Promise(r=>{finishedLate=r});releaseLate();await end;await p.waitForTimeout(100);
+  assert.equal(await p.locator('[data-hosted-detail="ss-demo-boutique"]').count(),0);assert.equal(await p.locator('[data-hosted-detail="ss-demo-editorial"]').count(),1);
+  // Late response after leaving the hosted view for the legacy Market dashboard.
+  const start2=new Promise(r=>{startedLate=r});await p.locator('[data-hosted-select="ss-demo-boutique"]').click();await start2;
+  await click(p,'[data-page=home]');const end2=new Promise(r=>{finishedLate=r});releaseLate();await end2;await p.waitForTimeout(100);
+  assert.equal(await p.locator('[data-hosted-detail]').count(),0);assert.equal(await p.locator('[data-market-home=products]').innerText(),'৫০০');
+  delayed=false;await click(p,'[data-page=settings]');await click(p,'[data-go=websites]');await p.locator('[data-hosted-store]').last().waitFor();await click(p,'[data-store-select=sample-b]');assert.equal(await p.locator('[data-hosted-store]').count(),0);assert.equal(await p.locator('[data-hosted-detail]').count(),0);
+  await p.close();
+  const staff=await makePage(false);await login(staff,staffEmail);await click(staff,'[data-page=settings]');assert.equal(await staff.locator('[data-hosted-templates]').count(),0);await staff.close();
+  assert.equal(cross,0);assert.equal(external,0);assert.deepEqual(errors,[]);assert(hostedReads>=10);
+  console.log('PASS: eight mapped hosted websites; actual original Controller Settings, shared origin distinct IDs, stale Boutique response ignored on Editorial and legacy Market, staff denied, 320/390/1280.');
+ }else{
  const one=await makePage(false);await login(one);await click(one,'[data-page=settings]');await click(one,'[data-go=websites]');
  assert.equal(await one.locator('[data-store-entry]').count(),1);
  assert.equal(await one.locator('[data-store-select]').count(),0);
@@ -255,4 +293,5 @@ try{
  assert.equal(cross,0);assert.equal(external,0);assert.deepEqual(errors,[]);
  console.log('PASS: setup request download, compatibility fail closed, explicit revocation, primary-only production registry; sample A/B switch, isolated counts and stock write, fresh authentication, secondary AI disabled, reload continuity, staff denied, responsive 320/390/1280, zero cross-project tokens.');
  await p.close();
+ }
 }finally{await browser.close();await Promise.all(Object.values(db).map(x=>x.close()))}
