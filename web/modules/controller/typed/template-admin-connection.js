@@ -213,7 +213,7 @@ export function createTemplateAdminConnection(p) {
         return raw.proposal;
     }
     async function wizard(store, action, data, guard) {
-        if (!['list', 'save', 'preview', 'approve', 'launch', 'pause'].includes(action))
+        if (!['list', 'save', 'preview', 'approve', 'launch', 'pause', 'resume', 'set_sample_cod', 'set_human_inbox'].includes(action))
             throw Error('Unsupported wizard action.');
         const { account, valid } = await current(store, guard);
         check(valid);

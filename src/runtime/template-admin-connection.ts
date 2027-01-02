@@ -119,8 +119,8 @@ export function createTemplateAdminConnection(p:Port){
   const raw=obj(await res.json().catch(()=>null));check(valid);if(!res.ok||!raw?.proposal)throw Error('AI developer plan unavailable.');
   return raw.proposal;
  }
- async function wizard(store:AdminStore,action:'list'|'save'|'preview'|'approve'|'launch'|'pause',data:Record<string,unknown>,guard:()=>boolean){
-  if(!['list','save','preview','approve','launch','pause'].includes(action))throw Error('Unsupported wizard action.');
+ async function wizard(store:AdminStore,action:'list'|'save'|'preview'|'approve'|'launch'|'pause'|'resume'|'set_sample_cod'|'set_human_inbox',data:Record<string,unknown>,guard:()=>boolean){
+  if(!['list','save','preview','approve','launch','pause','resume','set_sample_cod','set_human_inbox'].includes(action))throw Error('Unsupported wizard action.');
   const {account,valid}=await current(store,guard);check(valid);
   const result=await request('/rest/v1/rpc/ss_website_launch_v1',{p_source_slug:'ss-demo-'+store,p_action:action,p_data:data},account.access_token);check(valid);return result;
  }
