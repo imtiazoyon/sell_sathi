@@ -212,5 +212,14 @@ export function createTemplateAdminConnection(p) {
             throw Error('AI developer plan unavailable.');
         return raw.proposal;
     }
-    return { connect, disconnect, clear, list, action, developer, developerPlan };
+    async function wizard(store, action, data, guard) {
+        if (!['list', 'save', 'preview', 'approve', 'launch', 'pause'].includes(action))
+            throw Error('Unsupported wizard action.');
+        const { account, valid } = await current(store, guard);
+        check(valid);
+        const result = await request('/rest/v1/rpc/ss_website_launch_v1', { p_source_slug: 'ss-demo-' + store, p_action: action, p_data: data }, account.access_token);
+        check(valid);
+        return result;
+    }
+    return { connect, disconnect, clear, list, action, developer, developerPlan, wizard };
 }
