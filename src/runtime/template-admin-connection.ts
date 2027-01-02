@@ -10,6 +10,9 @@ const ownerActions=['seller_catalog','variant_edit','analytics','fulfillment','c
 type OwnerAction=typeof ownerActions[number];
 const ownerOpsActions=['orders_page','inbox_page','inbox_history_page','inbox_mark_read','finance_report','expense_page','expense_add','expense_void'] as const;
 type OwnerOpsAction=typeof ownerOpsActions[number];
+const dynamicCatalogActions=['category_create','category_edit','category_remove','product_create','product_edit','variant_add','visibility'] as const;
+type DynamicAccountAction=OwnerAction|typeof dynamicCatalogActions[number];
+const verifiedDynamicSlug=(slug:string)=>typeof slug==='string'&&slug.length<=40&&/^ss-shop-[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$/.test(slug);
 type Stored={owner:string;account:Session};
 const obj=(v:unknown):Record<string,unknown>|null=>typeof v==='object'&&v!==null&&!Array.isArray(v)?v as Record<string,unknown>:null;
 const keyPrefix='ss-template-direct-admin-v1:';
@@ -129,6 +132,21 @@ export function createTemplateAdminConnection(p:Port){
   const {account,valid}=await current(store,guard);check(valid);
   const result=await request('/rest/v1/rpc/ss_template_owner_ops_v1',{p_slug:'ss-demo-'+store,p_action:action,p_data:data},account.access_token);check(valid);return result;
  }
- return {connect,disconnect,clear,list,action,developer,developerPlan,ownerOps};
+ async function dynamicSites(source:AdminStore,guard:()=>boolean){
+  const {account,valid}=await current(source,guard);check(valid);
+  const result=await request('/rest/v1/rpc/ss_wizard_controller_sites_v1',{p_source_slug:'ss-demo-'+source},account.access_token);check(valid);return result;
+ }
+ async function dynamicAction(source:AdminStore,target:string,action:DynamicAccountAction,data:Record<string,unknown>,guard:()=>boolean){
+  if(!verifiedDynamicSlug(target)||!([...ownerActions,...dynamicCatalogActions] as readonly string[]).includes(action))throw Error('Unsupported launched website action.');
+  if(action==='fulfillment'&&!['confirm','pack','ship','deliver','cancel','pay','receive_return','receive_return_damaged','refund_preview'].includes(String(data.action)))throw Error('Unsupported owner fulfillment action.');
+  const {account,valid}=await current(source,guard);check(valid);
+  const result=await request('/rest/v1/rpc/ss_wizard_controller_account_v1',{p_source_slug:'ss-demo-'+source,p_target_slug:target,p_action:action,p_data:data},account.access_token);check(valid);return result;
+ }
+ async function dynamicOwnerOps(source:AdminStore,target:string,action:OwnerOpsAction,data:Record<string,unknown>,guard:()=>boolean){
+  if(!verifiedDynamicSlug(target)||!ownerOpsActions.includes(action))throw Error('Unsupported launched website operation.');
+  const {account,valid}=await current(source,guard);check(valid);
+  const result=await request('/rest/v1/rpc/ss_wizard_owner_ops_v1',{p_source_slug:'ss-demo-'+source,p_target_slug:target,p_action:action,p_data:data},account.access_token);check(valid);return result;
+ }
+ return {connect,disconnect,clear,list,action,developer,developerPlan,ownerOps,dynamicSites,dynamicAction,dynamicOwnerOps};
 }
 export type TemplateAdminPort=ReturnType<typeof createTemplateAdminConnection>;
